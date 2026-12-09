@@ -61,8 +61,8 @@ Remember birthdays, keep in touch, log calls and meetings, plan events, and see 
 <td valign="top">
 
 ### 🎁 Gifts and memories
-- **Gift ideas** for each person, with a reminder 2 weeks before their birthday
-- **Photo memories** on each person's timeline
+- **Gift ideas** for each person, with a reminder 2 weeks before their birthday.
+- **Photo memories** on each person's timeline.
 
 </td>
 </tr>
