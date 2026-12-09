@@ -377,4 +377,4 @@ The tests cover accounts, data isolation between users, admin rights, CSRF, shar
 
 ## Licence and credits
 
-Built for Suriya Constructions' own use. The artwork, icons, text and code are original. Fonts: Barlow and Barlow Condensed (SIL Open Font License), loaded from Google Fonts.
+The artwork, icons, text and code are original. Fonts: Barlow and Barlow Condensed (SIL Open Font License), loaded from Google Fonts.
