@@ -36,7 +36,7 @@ Remember birthdays, keep in touch, log calls and meetings, plan events, and see 
 - Photo, phone, email, city, work, birthday, anniversary, special days, likes, tags and notes
 - **Quick add:** only the name is required, and everything else can wait under *More details*
 - One-tap **Call**, **WhatsApp**, **Email** and **Logged a call**
-- **Import contacts** from Google, iPhone or Android (`.vcf` or CSV), with duplicates skipped
+- **Import contacts** from Google, iPhone or Android (`.vcf`  or CSV), with duplicates skipped
 
 </td>
 <td width="50%" valign="top">
