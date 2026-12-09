@@ -1,89 +1,119 @@
-# Social Link
+<div align="center">
 
-**A private, self-hosted relationship manager for families and small teams.**
-Remember birthdays, keep in touch with the people who matter, log calls and meetings, plan events, and see how everyone you know is connected. Many people can use the same server, and each person's data stays separate.
+<img src="docs/screenshots/banner.png" alt="Social Link" width="100%">
 
-![Today screen](docs/screenshots/today.png)
+<br>
 
-| Network graph | History |
-|---|---|
-| ![Network](docs/screenshots/network.png) | ![History](docs/screenshots/history.png) |
+**A private, self-hosted relationship manager for families and small teams.**<br>
+Remember birthdays, keep in touch, log calls and meetings, plan events, and see how everyone you know is connected.
 
-| Requests (reminders) | Calendar |
-|---|---|
-| ![Requests](docs/screenshots/requests.png) | ![Calendar](docs/screenshots/calendar.png) |
+<br>
 
-| Phone menu | Phone profile |
-|---|---|
-| <img src="docs/screenshots/phone-menu.png" width="260"> | <img src="docs/screenshots/phone-profile.png" width="260"> |
+![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-13%2B-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-ready-000000?logo=vercel&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?logo=pwa&logoColor=white)
+![No build step](https://img.shields.io/badge/front%20end-no%20build%20step-3FD8FF)
 
----
+[**Features**](#-features) · [**Screenshots**](#-screenshots) · [**Quick start**](#-quick-start-try-it-on-your-computer) · [**Deploy with Docker**](#-deploy-on-your-own-server-with-docker-recommended) · [**Deploy on Vercel**](#-deploy-on-vercel) · [**Phone app**](#-phone-app-and-notifications) · [**FAQ**](#-troubleshooting)
 
-## Contents
+</div>
 
-1. [Features](#features)
-2. [Quick start (try it on your computer)](#quick-start-try-it-on-your-computer)
-3. [Deploy on your own server with Docker](#deploy-on-your-own-server-with-docker-recommended)
-4. [Deploy on Vercel](#deploy-on-vercel)
-5. [Phone app and notifications](#phone-app-and-notifications)
-6. [Using Social Link](#using-social-link)
-7. [Settings reference](#settings-reference)
-8. [Backups and restore](#backups-and-restore)
-9. [Updating](#updating)
-10. [Security](#security)
-11. [Project structure](#project-structure)
-12. [API](#api)
-13. [Development and tests](#development-and-tests)
-14. [Troubleshooting](#troubleshooting)
+<br>
+
+<img src="docs/screenshots/today.jpg" alt="Today screen" width="100%">
 
 ---
 
-## Features
+## ✨ Features
 
-**People**
-- Contacts with photo, phone, email, city, work, birthday, anniversary, other special days, likes and dislikes, tags and notes.
-- Quick forms: only the name is required. Every other detail is under **More details**, and you can add it any time.
-- One-tap **Call**, **WhatsApp**, **Email** and **Logged a call** buttons on each profile.
-- **Import contacts** from Google Contacts, iPhone or Android (vCard `.vcf` or CSV). People you already have are skipped.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-**Keeping in touch**
-- Set a "keep in touch every N days" goal for each person, or use the default for their category.
-- **This week, catch up with**: the Today screen shows the 3 people you most need to call, with Call, Logged and Later buttons.
-- **Requests**: due reminders, missed items, people to reconnect with, and upcoming dates, all in one list.
+### 👥 People
+- Photo, phone, email, city, work, birthday, anniversary, special days, likes, tags and notes
+- **Quick add:** only the name is required, and everything else can wait under *More details*
+- One-tap **Call**, **WhatsApp**, **Email** and **Logged a call**
+- **Import contacts** from Google, iPhone or Android (`.vcf` or CSV), with duplicates skipped
 
-**History and events**
-- Log calls, meetings, messages, visits and video calls, either as done or as **missed**.
-- Plan events with people or with a whole circle. Repeating events (weekly, monthly or yearly) are supported.
-- When an event's day has passed, the app asks **Did it happen?** Missed events and missed calls go to a **Missed** tab until you reschedule or dismiss them.
+</td>
+<td width="50%" valign="top">
 
-**Gifts and memories**
-- **Gift ideas** for each person. You get a reminder two weeks before their birthday or anniversary.
-- **Photo memories** on each person's timeline, with the date and a caption.
+### 🔔 Keeping in touch
+- A "keep in touch every *N* days" goal for each person
+- **This week, catch up with**: the 3 people you most need to call
+- **Requests**: Due, Missed, Reconnect and Upcoming in one place
+- Morning **push notifications** on your phone
 
-**Circles and network**
-- **Circles** (groups) such as family, college friends or office team. Pick two circles to see who is in both.
-- **Shared circles**: share a circle with another account, for example a family calendar. They see the members' names, photos and birthdays, and every event in that circle, and they can add and edit those events. They never see phone numbers, notes, history or anyone outside the circle.
-- **Network graph**: people are grouped inside their circles, with photo or initial badges and curved links coloured by relationship type. Tap a person to highlight their connections. Zoom, pan and pinch are supported.
+</td>
+</tr>
+<tr>
+<td valign="top">
 
-**Phone app**
-- Install it on a phone like a normal app (PWA). It works full screen and keeps working briefly offline.
-- **Push notifications**: one short summary each morning with birthdays, today's and tomorrow's events, gift ideas and events to confirm. On Mondays it also lists the 3 people to catch up with.
+### 📅 History and events
+- Log calls, meetings, messages, visits and video calls, as done or **missed**
+- Events with people or a whole circle, which can repeat weekly, monthly or yearly
+- **"Did it happen?"** after the day passes, and a **Missed** tab to reschedule or dismiss
 
-**Accounts and admin**
-- Many users. The first account becomes the **admin**.
-- The admin can create, disable, re-enable, reset passwords for, promote or delete accounts, and read an **audit log**.
-- Sign-up can be `first` (only the first person signs up), `open` (anyone) or `closed` (admin adds people).
-- Change password, or **sign out everywhere**.
-- Export everything as JSON, restore from a backup, load sample data, or erase your data.
+</td>
+<td valign="top">
 
-**Design**
-- An original "night water" game-menu style: big page words, slanted rows, bold condensed type and animated water.
-- Works on desktop, tablet and phone. On phones the menu opens from a ☰ button, and you swipe left or right to switch tabs or months.
-- Keyboard shortcuts on desktop: `1`–`8` menu, `Q`/`E` tabs, `N` new contact, `L` log, `/` search, `↑`/`↓` move, `[`/`]` month, `Esc` close.
+### 🎁 Gifts and memories
+- **Gift ideas** for each person, with a reminder 2 weeks before their birthday
+- **Photo memories** on each person's timeline
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🕸️ Circles and network
+- Circles such as family, college or office; pick two to see who is in both
+- **Shared circles**: a shared family calendar between accounts
+- **Network graph** grouped by circle. Tap anyone to light up their connections
+
+</td>
+<td valign="top">
+
+### 🔐 Accounts and admin
+- Many users, each with fully separate data
+- The admin can create, disable, reset, promote or delete accounts, and read an **audit log**
+- Export to JSON, restore, sample data, erase
+- Works on desktop, tablet and phone. On a phone you get a ☰ menu and swipe between tabs
+
+</td>
+</tr>
+</table>
 
 ---
 
-## Quick start (try it on your computer)
+## 📸 Screenshots
+
+<table>
+<tr>
+<td width="50%"><b>Network: people grouped by circle</b><br><img src="docs/screenshots/network.jpg" alt="Network graph"></td>
+<td width="50%"><b>People and profile</b><br><img src="docs/screenshots/profile.jpg" alt="Profile"></td>
+</tr>
+<tr>
+<td><b>Requests: reminders in one list</b><br><img src="docs/screenshots/requests.jpg" alt="Requests"></td>
+<td><b>Calendar</b><br><img src="docs/screenshots/calendar.jpg" alt="Calendar"></td>
+</tr>
+<tr>
+<td><b>History with inline details</b><br><img src="docs/screenshots/history.jpg" alt="History"></td>
+<td><b>Circles</b><br><img src="docs/screenshots/circles.jpg" alt="Circles"></td>
+</tr>
+</table>
+
+<div align="center">
+<b>On the phone</b><br>
+<img src="docs/screenshots/phone.jpg" alt="Phone screens" width="100%">
+</div>
+
+---
+
+## 🚀 Quick start (try it on your computer)
 
 You need **Node.js 20 or newer** and **PostgreSQL 13 or newer**. Docker is the easiest way to get PostgreSQL.
 
@@ -109,7 +139,7 @@ $env:DATABASE_URL="postgres://postgres:dev@localhost:5432/social"; npm start
 
 ---
 
-## Deploy on your own server with Docker (recommended)
+## 🐳 Deploy on your own server with Docker (recommended)
 
 This runs four containers: the **app**, **PostgreSQL**, **Caddy** (automatic HTTPS certificates) and a **nightly backup** job.
 
@@ -164,7 +194,7 @@ docker compose down               # stop everything (data is kept)
 
 ---
 
-## Deploy on Vercel
+## ▲ Deploy on Vercel
 
 The same code runs on Vercel. Files in `public/` are served as static files, and `api/index.js` runs the API as a serverless function.
 
@@ -190,7 +220,7 @@ The same code runs on Vercel. Files in `public/` are served as static files, and
 
 ---
 
-## Phone app and notifications
+## 📱 Phone app and notifications
 
 1. Open the site on your phone.
 2. **Android (Chrome):** tap **Install app**, or go to **Config › General › Phone app & notifications › Install app**. **iPhone (Safari):** tap **Share › Add to Home Screen**.
@@ -209,7 +239,7 @@ Self-hosted servers send the summary after `PUSH_HOUR` (default 8 AM) in each de
 
 ---
 
-## Using Social Link
+## 🧭 Using Social Link
 
 | Screen | What you do there |
 |---|---|
@@ -232,7 +262,11 @@ Self-hosted servers send the summary after `PUSH_HOUR` (default 8 AM) in each de
 
 ---
 
-## Settings reference
+## ⚙️ Settings reference
+
+<details>
+<summary><b>Show all environment variables</b></summary>
+
 
 All settings are environment variables. For Docker, put them in `.env`.
 
@@ -255,9 +289,11 @@ All settings are environment variables. For Docker, put them in `.env`.
 | `BACKUP_KEEP_DAYS` | `14` | Docker: days of nightly backups to keep |
 | `PORT` | `3000` | Port the app listens on |
 
+</details>
+
 ---
 
-## Backups and restore
+## 💾 Backups and restore
 
 - **Automatic (Docker):** the `backup` container writes a compressed database dump to `./backups/` every night at 02:30 and keeps `BACKUP_KEEP_DAYS` days.
 - **Manual:** `docker compose exec backup sh /backup.sh once`
@@ -268,7 +304,7 @@ Copy the `backups/` folder somewhere off the server too, for example to another 
 
 ---
 
-## Updating
+## 🔄 Updating
 
 ```bash
 cd social-link
@@ -280,7 +316,7 @@ On Vercel, push to the connected branch or run `npx vercel deploy --prod`.
 
 ---
 
-## Security
+## 🛡️ Security
 
 - Passwords are hashed with bcrypt (cost 12). Sessions are signed JWTs in an `httpOnly`, `SameSite=Lax` cookie that is `Secure` in production.
 - **Sign out everywhere** and admin password resets end all existing sessions straight away.
@@ -295,7 +331,11 @@ More details and a checklist are in [SECURITY.md](SECURITY.md).
 
 ---
 
-## Project structure
+## 🗂️ Project structure
+
+<details>
+<summary><b>Show folders and data model</b></summary>
+
 
 ```
 social-link/
@@ -324,9 +364,15 @@ social-link/
 
 **Data model:** one `items` table stores each user's records as JSON (`contact`, `group`, `rel`, `event`, `inter`, `gift`, `memory`, `rstate`, `kt`, `settings`), keyed by `(user_id, id)`. The other tables are `app_users`, `audit_log`, `shares` (shared circles) and `push_subs` (notification devices).
 
+</details>
+
 ---
 
-## API
+## 🔌 API
+
+<details>
+<summary><b>Show all API routes</b></summary>
+
 
 All routes are under `/api`, use JSON, and need the session cookie unless noted.
 
@@ -345,9 +391,11 @@ All routes are under `/api`, use JSON, and need the session cookie unless noted.
 | `GET /cron/daily` | Daily notification job (`Authorization: Bearer $CRON_SECRET`) |
 | `GET/POST/PATCH/DELETE /admin/users…` · `GET /admin/audit` | Admin only |
 
+</details>
+
 ---
 
-## Development and tests
+## 🧪 Development and tests
 
 ```bash
 npm install
@@ -361,7 +409,7 @@ The tests cover accounts, data isolation between users, admin rights, CSRF, shar
 
 ---
 
-## Troubleshooting
+## ❓ Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -375,6 +423,6 @@ The tests cover accounts, data isolation between users, admin rights, CSRF, shar
 
 ---
 
-## Licence and credits
+## 📄 Licence and credits
 
 The artwork, icons, text and code are original. Fonts: Barlow and Barlow Condensed (SIL Open Font License), loaded from Google Fonts.
