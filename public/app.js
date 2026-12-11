@@ -135,6 +135,7 @@ const setTab = (v, name) => { const i = tabsOf(v).indexOf(name); if (i >= 0) ui.
 
 function shell() {
   document.body.classList.remove('auth');
+  Music.start();
   $('#root').innerHTML = `<div class="app"><header class="mbar"><button class="burger" data-act="menu" aria-label="Open menu" aria-expanded="false" aria-controls="sidenav"><i></i><i></i><i></i></button><div class="brand">SOCIAL <b>LINK</b></div><span class="mview" id="mview"></span></header><div class="scrim" data-act="menuClose"></div><nav class="side" id="sidenav" aria-label="Main menu"><div class="brand">SOCIAL <b>LINK</b></div><div id="navlist"></div><div class="me"><b>${esc(S.user.name)}</b>${esc(S.user.email)}${S.user.role === 'admin' ? ' · admin' : ''}<div style="margin-top:8px"><button class="mini" data-act="logout">SIGN OUT</button></div></div></nav><div class="col"><main id="main"></main><footer class="guide" aria-hidden="true"><div class="q" id="gq"></div><div class="k" id="gk"></div></footer></div></div>`;
 }
 function navHTML() { const n = activeReminders().length + missedList().length; return VIEWS.map((v, i) => `<button class="nav ${v[0] === view ? 'on' : ''}" data-go="${v[0]}" style="margin-left:${i * 6}px"${v[0] === view ? ' aria-current="page"' : ''}>${v[1]}${v[0] === 'reminders' && n ? `<span class="badge">${n}</span>` : ''}</button>`).join(''); }
@@ -1000,8 +1001,8 @@ document.addEventListener('click', async e => {
     case 'changePw': { e.preventDefault(); const fd = new FormData($('#pwf')); if (fd.get('next') !== fd.get('next2')) return toast('The new passwords do not match', true); await api('POST', '/api/auth/password', { current: fd.get('current'), next: fd.get('next') }); $('#pwf').reset(); return toast('Password changed. Other devices are signed out.'); }
     case 'menu': { const o = document.body.classList.toggle('navopen'); a.setAttribute('aria-expanded', o); return; }
     case 'menuClose': document.body.classList.remove('navopen'); $('.burger')?.setAttribute('aria-expanded', 'false'); return;
-    case 'logout': await api('POST', '/api/auth/logout'); S.user = null; S.items = new Map(); return authScreen('login', 'Signed out.');
-    case 'logoutAll': await api('POST', '/api/auth/logout-all'); S.user = null; S.items = new Map(); return authScreen('login', 'Signed out on every device.');
+    case 'logout': await api('POST', '/api/auth/logout'); S.user = null; Music.stop(); S.items = new Map(); return authScreen('login', 'Signed out.');
+    case 'logoutAll': await api('POST', '/api/auth/logout-all'); S.user = null; Music.stop(); S.items = new Map(); return authScreen('login', 'Signed out on every device.');
     case 'createUser': { e.preventDefault(); const f2 = $('#nuf'); if (!f2.reportValidity()) return; const fd = new FormData(f2); await api('POST', '/api/admin/users', { name: val(fd, 'name'), email: val(fd, 'email'), password: fd.get('password'), role: val(fd, 'role') }); f2.reset(); return toast('Account created'); }
     case 'uToggle': await api('PATCH', '/api/admin/users/' + id, { disabled: a.dataset.v === '1' }); toast(a.dataset.v === '1' ? 'Account disabled' : 'Account enabled'); return loadAdmin();
     case 'uRole': await api('PATCH', '/api/admin/users/' + id, { role: a.dataset.v }); toast('Role changed'); return loadAdmin();
@@ -1030,6 +1031,7 @@ document.addEventListener('keydown', e => {
   if (e.key >= '1' && e.key <= '8') return go(VIEWS[e.key - 1][0]);
   if (k === 'q') return cycleTab(-1);
   if (k === 'e') return cycleTab(1);
+  if (k === 'm') return Music.toggleMute();
   if (k === 'n') { e.preventDefault(); return contactForm({ cat: 'friend' }); }
   if (k === 'l') { e.preventDefault(); return interForm(ui.sel ? [ui.sel] : []); }
   if (k === 'g' && view === 'groups') return groupForm();
@@ -1071,5 +1073,44 @@ function seaFrame(ts) {
   if (!still) requestAnimationFrame(seaFrame);
 }
 requestAnimationFrame(seaFrame);
+/* ---------- background music ----------
+   The song is a file the user picks on this device. It is kept in this browser's
+   IndexedDB only: never uploaded to the server, never part of the repository. */
+const Music = (() => {
+  const KEY = 'sl.music', a = $('#muAudio'), box = $('#music');
+  if (!a || !box) return { toggleMute() {}, stop() {} };
+  let pref = { vol: 40, muted: false, playing: true }; try { Object.assign(pref, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch { } };
+  const idb = (mode, fn) => new Promise((res, rej) => { const o = indexedDB.open('social-link-music', 1); o.onupgradeneeded = () => o.result.createObjectStore('song'); o.onerror = () => rej(o.error); o.onsuccess = () => { const tx = o.result.transaction('song', mode); const r = fn(tx.objectStore('song')); tx.oncomplete = () => { res(r?.result); o.result.close(); }; tx.onerror = () => rej(tx.error); }; });
+  let url = null, waiting = false;
+  const paint = () => {
+    const has = !!a.src, on = has && !a.paused;
+    box.classList.toggle('on', on); box.classList.toggle('muted', pref.muted);
+    $('#muPlay').disabled = !has; $('#muPlay').textContent = on ? '❚❚' : '▶'; $('#muPlay').setAttribute('aria-label', on ? 'Pause music' : 'Play music');
+    $('#muMute').setAttribute('aria-pressed', String(pref.muted)); $('#muMute').setAttribute('aria-label', pref.muted ? 'Unmute' : 'Mute');
+    $('#muVol').value = pref.muted ? 0 : pref.vol;
+  };
+  const apply = () => { a.volume = Math.max(0, Math.min(1, pref.vol / 100)); a.muted = pref.muted; paint(); };
+  // browsers block sound until the person clicks or presses a key, so wait for that once
+  const kick = () => { if (!waiting) return; waiting = false; removeEventListener('pointerdown', kick, true); removeEventListener('keydown', kick, true); if (a.src && pref.playing && S.user) a.play().catch(() => { }); };
+  const tryPlay = () => { if (!a.src || !pref.playing || !S.user) return; a.play().catch(() => { if (waiting) return; waiting = true; addEventListener('pointerdown', kick, true); addEventListener('keydown', kick, true); }); };
+  const load = (blob, name) => { if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob); a.src = url; $('#muName').textContent = (name || 'Music').replace(/\.[^.]+$/, '').toUpperCase(); $('#muSong').title = 'Change song'; apply(); };
+  a.addEventListener('play', paint); a.addEventListener('pause', paint);
+  $('#muSong').onclick = () => $('#muFile').click();
+  $('#muFile').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (!/^audio\//.test(f.type) && !/\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|webm)$/i.test(f.name)) return toast('Pick an audio file, like an MP3', true);
+    if (f.size > 60 * 1024 * 1024) return toast('That file is over 60 MB. Pick a smaller one.', true);
+    load(f, f.name); pref.playing = true; save(); a.play().catch(() => { }); paint();
+    try { await idb('readwrite', st => st.put({ blob: f, name: f.name }, 'current')); toast('Music saved on this device'); } catch { toast('Playing, but this browser could not save the song for next time', true); }
+  };
+  $('#muPlay').onclick = () => { if (!a.src) return; if (a.paused) { pref.playing = true; a.play().catch(() => toast('Could not play this file', true)); } else { pref.playing = false; a.pause(); } save(); };
+  const toggleMute = () => { pref.muted = !pref.muted; if (!pref.muted && pref.vol === 0) pref.vol = 30; save(); apply(); };
+  $('#muMute').onclick = toggleMute;
+  $('#muVol').oninput = e => { pref.vol = +e.target.value; pref.muted = pref.vol === 0; save(); apply(); };
+  apply();
+  idb('readonly', st => st.get('current')).then(r => { if (r?.blob) { load(r.blob, r.name); tryPlay(); } }).catch(() => { });
+  return { toggleMute, start: tryPlay, stop() { a.pause(); paint(); } };
+})();
 boot();
 })();

@@ -254,6 +254,8 @@ Self-hosted servers send the summary after `PUSH_HOUR` (default 8 AM) in each de
 
 **Profile buttons:** Call · WhatsApp · Email · Logged a call · Log… · Edit · Link (add a relationship) · + Event · + Memory. Below them you'll find the person's details, dates, gift ideas, memories, circles, connections, notes and timeline.
 
+**Background music:** the player at the top right plays a song file you pick (MP3, M4A, OGG or WAV). Click **ADD MUSIC** to choose it. The song is saved only in that browser on that device. It is never uploaded. Use the volume slider, the mute button, or press **M** to mute. Browsers only start sound after your first click or key press, so the music starts then. On phones, use the phone's volume buttons.
+
 **Importing contacts**
 - *Google Contacts:* contacts.google.com › Export › Google CSV or vCard.
 - *iPhone:* Contacts app › Lists › long-press **All Contacts** › Export.

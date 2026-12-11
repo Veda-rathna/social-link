@@ -300,8 +300,31 @@ body.auth .app{display:none}
 .memprev{max-height:140px;max-width:100%;object-fit:contain}
 .chk{display:flex;align-items:center;gap:10px;margin:6px 0;cursor:pointer}.chk input{width:20px;height:20px;accent-color:var(--red)}
 .gcard.shared{border-top-style:dashed}
+/* background music (top right) */
+#music{position:fixed;top:16px;right:22px;z-index:18;display:flex;align-items:center;gap:6px;height:42px;padding:0 14px 0 10px;background:var(--ink);transform:skewX(-12deg);box-shadow:6px 6px 0 var(--red),0 10px 30px rgba(0,0,0,.35)}
+#music>*{transform:skewX(12deg)}
+body.auth #music{display:none}
+.mu-song{display:flex;align-items:center;gap:6px;max-width:170px;height:32px;padding:0 8px;border:0;background:none;color:var(--paper);font:italic 800 16px var(--cond);letter-spacing:.3px;cursor:pointer}
+.mu-song span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mu-song:hover{color:var(--cyan)}
+.mu-ic{color:var(--cyan);font-size:19px}
+#music.on .mu-ic{animation:mubob 1s ease-in-out infinite}
+@keyframes mubob{50%{transform:translateY(-3px) rotate(-8deg)}}
+.mu-b{width:34px;height:32px;display:grid;place-items:center;border:0;background:none;color:var(--paper);font:900 16px/1 Barlow;cursor:pointer;padding:0}
+.mu-b:hover:not(:disabled){color:var(--cyan)}.mu-b:disabled{opacity:.35;cursor:default}
+.mu-b svg{width:22px;height:22px}
+.mu-x{display:none}#music.muted .mu-x{display:inline}#music.muted .mu-w{display:none}#music.muted #muMute{color:var(--red)}
+#muVol{width:96px;height:20px;accent-color:var(--cyan);cursor:pointer;background:none}
+#music.muted #muVol{opacity:.45}
+@media (max-width:760px){
+ #music{top:7px;right:auto;left:50%;margin-left:-6px;height:40px;padding:0 6px;box-shadow:4px 4px 0 var(--red)}
+ .mu-song{max-width:0;padding:0 4px}.mu-song span:last-child{display:none}
+ #muVol{display:none}
+ .mbar .brand{font-size:20px!important}
+}
+@media (max-width:420px){.mbar .brand{display:none}#music{left:64px;margin:0}}
 /* toasts + wipe */
-#toasts{position:fixed;right:0;top:18px;z-index:60;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#toasts{position:fixed;right:0;top:72px;z-index:60;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
 .toast{display:flex;align-items:center;gap:14px;background:var(--paper);color:var(--ink);padding:9px 22px;font:italic 800 18px var(--cond);border-left:6px solid var(--red);animation:tin .35s cubic-bezier(.2,.8,.2,1);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .toast.bad{background:var(--red);color:#fff;border-left-color:var(--ink)}
 .toast button{border:2px solid var(--ink);background:var(--ink);color:var(--paper);font:italic 800 15px var(--cond);padding:2px 10px;cursor:pointer}
@@ -378,6 +401,14 @@ body.auth .app{display:none}
 <aside id="drawer" class="glass" aria-label="Contact profile"></aside>
 <div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
 <div id="wipe" aria-hidden="true"></div>
+<div id="music" role="group" aria-label="Background music">
+ <button class="mu-song" id="muSong" type="button" title="Pick a song file from this device"><span class="mu-ic" aria-hidden="true">♪</span><span id="muName">ADD MUSIC</span></button>
+ <button class="mu-b" id="muPlay" type="button" aria-label="Play music" title="Play / pause" disabled>▶</button>
+ <button class="mu-b" id="muMute" type="button" aria-label="Mute" aria-pressed="false" title="Mute (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/><path class="mu-w" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="mu-x" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+ <input id="muVol" type="range" min="0" max="100" step="1" value="40" aria-label="Music volume">
+ <input id="muFile" type="file" accept="audio/*" hidden>
+ <audio id="muAudio" loop preload="auto"></audio>
+</div>
 <div id="toasts" aria-live="assertive"></div>
 <noscript><p style="padding:40px">Social Link needs JavaScript.</p></noscript>
 <script src="/app.js"></script>
