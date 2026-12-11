@@ -1077,20 +1077,22 @@ requestAnimationFrame(seaFrame);
    The song is a file the user picks on this device. It is kept in this browser's
    IndexedDB only: never uploaded to the server, never part of the repository. */
 const Music = (() => {
-  const KEY = 'sl.music', a = $('#muAudio'), box = $('#music');
+  const KEY = 'sl.music2', a = $('#muAudio'), box = $('#music');
   if (!a || !box) return { toggleMute() {}, stop() {} };
-  let pref = { vol: 40, muted: false, playing: true }; try { Object.assign(pref, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { }
+  let pref = { vol: 60, muted: false, playing: true }; try { Object.assign(pref, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(pref)); } catch { } };
   const idb = (mode, fn) => new Promise((res, rej) => { const o = indexedDB.open('social-link-music', 1); o.onupgradeneeded = () => o.result.createObjectStore('song'); o.onerror = () => rej(o.error); o.onsuccess = () => { const tx = o.result.transaction('song', mode); const r = fn(tx.objectStore('song')); tx.oncomplete = () => { res(r?.result); o.result.close(); }; tx.onerror = () => rej(tx.error); }; });
   let url = null, waiting = false;
   const paint = () => {
     const has = !!a.src, on = has && !a.paused;
     box.classList.toggle('on', on); box.classList.toggle('muted', pref.muted);
-    $('#muPlay').disabled = !has; $('#muPlay').textContent = on ? '❚❚' : '▶'; $('#muPlay').setAttribute('aria-label', on ? 'Pause music' : 'Play music');
+    $('#muPlay').disabled = !has; $('#muPlay').textContent = on ? '❚❚' : '▶'; $('#muSt').textContent = on ? '❚❚' : '▶'; $('#muPlay').setAttribute('aria-label', on ? 'Pause music' : 'Play music');
     $('#muMute').setAttribute('aria-pressed', String(pref.muted)); $('#muMute').setAttribute('aria-label', pref.muted ? 'Unmute' : 'Mute');
     $('#muVol').value = pref.muted ? 0 : pref.vol;
   };
-  const apply = () => { a.volume = Math.max(0, Math.min(1, pref.vol / 100)); a.muted = pref.muted; paint(); };
+  // ears hear loudness on a log scale, so map the slider to decibels (-40 dB … 0 dB) for an even change all the way
+  const gain = v => v <= 0 ? 0 : Math.pow(10, (v - 100) * 0.4 / 20);
+  const apply = () => { a.volume = Math.min(1, gain(pref.vol)); a.muted = pref.muted; paint(); };
   // browsers block sound until the person clicks or presses a key, so wait for that once
   const kick = () => { if (!waiting) return; waiting = false; removeEventListener('pointerdown', kick, true); removeEventListener('keydown', kick, true); if (a.src && pref.playing && S.user) a.play().catch(() => { }); };
   const tryPlay = () => { if (!a.src || !pref.playing || !S.user) return; a.play().catch(() => { if (waiting) return; waiting = true; addEventListener('pointerdown', kick, true); addEventListener('keydown', kick, true); }); };
@@ -1104,6 +1106,12 @@ const Music = (() => {
     load(f, f.name); pref.playing = true; save(); a.play().catch(() => { }); paint();
     try { await idb('readwrite', st => st.put({ blob: f, name: f.name }, 'current')); toast('Music saved on this device'); } catch { toast('Playing, but this browser could not save the song for next time', true); }
   };
+  const compact = matchMedia('(max-width:1100px),(pointer:coarse)');
+  const setOpen = o => { box.classList.toggle('open', o); $('#muDisc').setAttribute('aria-expanded', String(o)); };
+  $('#muDisc').onclick = () => { if (compact.matches) return setOpen(!box.classList.contains('open')); if (!a.src) return $('#muFile').click(); $('#muPlay').click(); };
+  document.addEventListener('pointerdown', e => { if (box.classList.contains('open') && !box.contains(e.target)) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('open')) setOpen(false); });
+  if (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) box.classList.add('ios'); // iOS ignores page volume
   $('#muPlay').onclick = () => { if (!a.src) return; if (a.paused) { pref.playing = true; a.play().catch(() => toast('Could not play this file', true)); } else { pref.playing = false; a.pause(); } save(); };
   const toggleMute = () => { pref.muted = !pref.muted; if (!pref.muted && pref.vol === 0) pref.vol = 30; save(); apply(); };
   $('#muMute').onclick = toggleMute;

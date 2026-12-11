@@ -254,7 +254,7 @@ Self-hosted servers send the summary after `PUSH_HOUR` (default 8 AM) in each de
 
 **Profile buttons:** Call · WhatsApp · Email · Logged a call · Log… · Edit · Link (add a relationship) · + Event · + Memory. Below them you'll find the person's details, dates, gift ideas, memories, circles, connections, notes and timeline.
 
-**Background music:** the player at the top right plays a song file you pick (MP3, M4A, OGG or WAV). Click **ADD MUSIC** to choose it. The song is saved only in that browser on that device. It is never uploaded. Use the volume slider, the mute button, or press **M** to mute. Browsers only start sound after your first click or key press, so the music starts then. On phones, use the phone's volume buttons.
+**Background music:** a vinyl disc at the top right spins while music plays. On a computer, click the disc to play or pause. Next to it are the song name (click it to pick your own song file), mute (or press **M**) and a volume slider that changes loudness evenly. On phones and tablets, tap the disc to open the controls, and tap anywhere else to close them. A site owner can set a default song by putting an audio file and a `default.json` (`{"file":"song.mp3","title":"Song name"}`) in `public/music/`. That folder is ignored by git, so songs never end up in the repository. A song you pick yourself is saved only in that browser. Browsers start sound only after your first click or key press.
 
 **Importing contacts**
 - *Google Contacts:* contacts.google.com › Export › Google CSV or vCard.
