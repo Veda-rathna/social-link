@@ -1109,7 +1109,12 @@ const Music = (() => {
   $('#muMute').onclick = toggleMute;
   $('#muVol').oninput = e => { pref.vol = +e.target.value; pref.muted = pref.vol === 0; save(); apply(); };
   apply();
-  idb('readonly', st => st.get('current')).then(r => { if (r?.blob) { load(r.blob, r.name); tryPlay(); } }).catch(() => { });
+  // a song picked on this device wins; otherwise use the site's default track if the server has one
+  // (public/music/default.json + the audio file; that folder is kept out of git on purpose)
+  const useDefault = () => fetch('/music/default.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
+    if (!d?.file || a.src) return; a.src = '/music/' + encodeURIComponent(d.file); $('#muName').textContent = String(d.title || 'Music').toUpperCase(); $('#muSong').title = 'Pick a different song from this device'; apply(); tryPlay();
+  }).catch(() => { });
+  idb('readonly', st => st.get('current')).then(r => { if (r?.blob) { load(r.blob, r.name); tryPlay(); } else useDefault(); }).catch(useDefault);
   return { toggleMute, start: tryPlay, stop() { a.pause(); paint(); } };
 })();
 boot();
