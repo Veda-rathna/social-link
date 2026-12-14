@@ -200,6 +200,9 @@ main>.head,main>.tabsw,main>.filters{flex:none}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg label{flex-direction:row;align-items:center;gap:6px;background:#e8eefc;padding:6px 12px;cursor:pointer;font-size:var(--fs-s);font-weight:500;color:var(--ink)}
 .seg input{accent-color:var(--red)}
+.catpick label{border-left:4px solid var(--c,#9AA3B8)}.catpick label:has(input:checked){background:var(--ink);color:#fff}
+.row .stamp small{font-size:.7em;opacity:.85}
+.csvfmt{width:100%;border-collapse:collapse;font-size:var(--fs-s);margin:6px 0 10px}.csvfmt th,.csvfmt td{text-align:left;padding:4px 8px;border-bottom:1px solid rgba(201,244,255,.15);vertical-align:top}.csvfmt code{font-size:.95em}
 details.more{grid-column:1/-1;border-top:1px solid #c6d0ea;padding-top:8px}
 details.more summary{cursor:pointer;font:italic 800 18px var(--cond);color:var(--ocean);list-style:none;padding:4px 0}
 details.more summary::before{content:"+ "}details.more[open] summary::before{content:"− "}

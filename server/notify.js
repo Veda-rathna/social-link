@@ -70,7 +70,7 @@ export function digestPicks(items, todayStr, n = 3) {
   const kt = Object.fromEntries(items.filter((x) => x.kind === 'kt').map((x) => [x.id.slice(3), x]));
   return items.filter((c) => c.kind === 'contact' && !c.archived && c.keep !== '0').map((c) => {
     const l = parse(last[c.id]) ?? (c.added ? Date.UTC(new Date(c.added).getUTCFullYear(), new Date(c.added).getUTCMonth(), new Date(c.added).getUTCDate()) : null);
-    const ds = l === null ? 999 : Math.max(0, dayDiff(l, t)); const k = Number(c.keep) || KEEP[c.cat] || 30;
+    const ds = l === null ? 999 : Math.max(0, dayDiff(l, t)); const ks = (Array.isArray(c.cats) && c.cats.length ? c.cats : [c.cat]).map((x) => KEEP[x]).filter(Boolean); const k = Number(c.keep) || (ks.length ? Math.min(...ks) : 30);
     return { c, ds, k };
   }).filter((x) => x.ds > x.k && !(kt[x.c.id]?.snooze && parse(kt[x.c.id].snooze) > t)).sort((a, b) => b.ds / b.k - a.ds / a.k).slice(0, n);
 }

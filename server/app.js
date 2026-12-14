@@ -296,7 +296,7 @@ export function createApp() {
 
   // ---- shared circles: an owner shares one circle with another account ----
   const shareLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many share requests. Try again later.' } });
-  const SHARED_CONTACT_FIELDS = ['id', 'kind', 'name', 'cat', 'photo', 'birthday', 'anniv'];
+  const SHARED_CONTACT_FIELDS = ['id', 'kind', 'name', 'cat', 'cats', 'photo', 'birthday', 'anniv'];
   const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
   async function shareRow(ownerId, groupId, memberId) {
     const { rows } = await q('SELECT 1 FROM shares WHERE owner_id=$1 AND group_id=$2 AND member_id=$3', [ownerId, groupId, memberId]);

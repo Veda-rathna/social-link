@@ -1,0 +1,7 @@
+name,nickname,categories,phone,email,birthday,anniversary,city,hometown,work,education,tags,likes,dislikes,keep_in_touch_days,notes
+Arun Kumar,Arun,close;college,+91 90000 00001,arun.kumar@example.com,1986-03-14,,Chennai,Madurai,Software lead,Anna University 2008,"cricket, hostel",Filter coffee,Long phone calls,15,Room-mate in the first-year hostel.
+Selvi Murugan,Selvi akka,family,+91 90000 00002,,1975-08-02,2000-05-21,Madurai,Madurai,School teacher,,,Gardening,Crowds,30,"Cousin. Call on Sundays, she worries otherwise."
+Karthik Subramaniam,Karthi,office;friend,+91 90000 00003,karthik.s@example.com,1990-11-09,,Trichy,Trichy,Site engineer,NIT Trichy,bike trips,Royal Enfield rides,Paperwork,,Worked together on the villa project.
+Ravi Shankar,Sir,mentor;college,+91 90000 00004,ravi.shankar@example.com,--06-25,,Salem,,Retired professor,IIT Madras,,Chess,Shortcuts,60,Final-year project guide. Birthday known but not the year.
+Meena Lakshmi,Meenu,school;close,+91 90000 00005,,25/12/1986,,Tirunelveli,Tirunelveli,Paediatrician,,,"Travel, photography",Late replies,,Class topper. Date written as day/month/year.
+Vijay Anand,,,+91 90000 00006,vijay.anand@example.com,,,Chennai,,Bank manager,,,,,,No category here: the importer uses the one you pick on screen.
