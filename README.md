@@ -36,7 +36,8 @@ Remember birthdays, keep in touch, log calls and meetings, plan events, and see 
 - Photo, phone, email, city, work, birthday, anniversary, special days, likes, tags and notes
 - **Quick add:** only the name is required, and everything else can wait under *More details*
 - One-tap **Call**, **WhatsApp**, **Email** and **Logged a call**
-- **Import contacts** from Google, iPhone or Android (`.vcf`  or CSV), with duplicates skipped
+- **Several categories per person**, such as *Close* and *College* at once
+- **Import contacts** from Google, iPhone or Android (`.vcf` or CSV), or your own spreadsheet, with duplicates skipped
 
 </td>
 <td width="50%" valign="top">
@@ -244,7 +245,7 @@ Self-hosted servers send the summary after `PUSH_HOUR` (default 8 AM) in each de
 | Screen | What you do there |
 |---|---|
 | **Today** | Counts, the next birthdays and dates (tap a card to flip it), the 3 people to catch up with this week, the next 14 days, and anything missed |
-| **People** | Search, filter by category, and sort by name, by longest since you talked, or by next date. Tap a person to open their profile |
+| **People** | Search, filter by category (a person in two categories shows up under both), and sort by name, by longest since you talked, or by next date. Tap a person to open their profile |
 | **History** | Every call, meeting and past event, with tabs: All, Calls, Meetings, Events, Missed. Tap a row to see details and actions under it |
 | **Circles** | Your groups. Edit, **Share**, or open a circle in the graph. Pick two cards to see who is in both. Circles shared with you appear at the top |
 | **Network** | The relationship graph. Tap a person or a circle chip, search by name, or turn on **Names** |
@@ -261,6 +262,37 @@ Self-hosted servers send the summary after `PUSH_HOUR` (default 8 AM) in each de
 - *iPhone:* Contacts app › Lists › long-press **All Contacts** › Export.
 - *Android:* Contacts › Fix & manage › Export to file (`.vcf`).
 - Then go to **Config › Data › Import contacts**, choose the file, tap **Check file**, then **Import**.
+
+**Importing from your own spreadsheet (CSV)**
+
+Make a sheet in Excel or Google Sheets and save it as **CSV UTF-8**. The first row holds the column names. Only `name` is needed; leave out any column you don't use, in any order. Download [`sample-contacts.csv`](public/sample-contacts.csv) to start from (it is also under **Config › Data › Import contacts › CSV format and a sample file**).
+
+| Column | Example | Notes |
+|---|---|---|
+| `name` | Arun Kumar | Required. Or use `first name` and `last name` columns |
+| `nickname` | Arun | |
+| `categories` | `close;college` | One or more of `family`, `close`, `friend`, `college`, `school`, `office`, `mentor`, `known`. Put a **semicolon** between several. The first one sets the person's colour |
+| `phone` | +91 90000 00001 | |
+| `email` | arun@example.com | |
+| `birthday` | 1986-03-14 | `YYYY-MM-DD` is safest. `25/12/1986` is read as day/month/year. `--06-25` means the year is unknown |
+| `anniversary` | 2010-05-21 | Same formats as birthday |
+| `city` | Chennai | Current city |
+| `hometown` | Madurai | |
+| `work` | Software lead | |
+| `education` | Anna University 2008 | |
+| `tags` | `"cricket, hostel"` | Comma separated, inside quotes |
+| `likes` · `dislikes` | Filter coffee | |
+| `keep_in_touch_days` | 15 | `0` turns reminders off; empty uses the category default |
+| `notes` | Room-mate in first year | |
+
+```csv
+name,nickname,categories,phone,birthday,city
+Arun Kumar,Arun,close;college,+91 90000 00001,1986-03-14,Chennai
+Selvi Murugan,Selvi akka,family,+91 90000 00002,1975-08-02,Madurai
+Vijay Anand,,,+91 90000 00006,,Chennai
+```
+
+Rows with no category get the one you pick on the import screen. People whose name or phone number is already in your list are skipped. Google Contacts exports work too, and a Google label with the same name as a category (for example *Family*) is picked up.
 
 ---
 

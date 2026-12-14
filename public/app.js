@@ -18,6 +18,13 @@ const md = d => (d.getMonth() + 1) + '/' + d.getDate();
 const fmtLong = d => ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()] + ', ' + d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear();
 const CATS = {family:['FAMILY','#E5173F'],close:['CLOSE','#3FD8FF'],friend:['FRIEND','#5B8CFF'],college:['COLLEGE','#8C5CFF'],school:['SCHOOL','#FF8A2A'],office:['OFFICE','#F5C842'],mentor:['MENTOR','#33D69F'],acquaintance:['KNOWN','#9AA3B8']};
 const KEEP = {family:30,close:15,friend:30,college:30,school:60,office:45,mentor:60,acquaintance:120};
+// A contact can be in several categories. New records keep them in `cats` (an array); `cat` always holds the
+// first one, so older records with only `cat` keep working and nothing has to be migrated in the database.
+function catsOf(c) { const a = (Array.isArray(c?.cats) ? c.cats : [c?.cat]).filter(k => CATS[k]); return [...new Set(a)]; }
+const catCol = c => CATS[catsOf(c)[0]]?.[1] || '#3FD8FF';
+const catNames = (c, sep = ' · ') => catsOf(c).map(k => CATS[k][0]).join(sep);
+// match a category written by a person ("Family", "known", "acquaintance") to its key
+function catKey(v) { v = String(v || '').trim().toLowerCase(); if (!v) return ''; if (CATS[v]) return v; for (const [k, x] of Object.entries(CATS)) if (x[0].toLowerCase() === v) return k; return { colleague: 'office', work: 'office', friends: 'friend', 'close friend': 'close', relative: 'family', teacher: 'mentor', classmate: 'school' }[v] || ''; }
 const RELS = {friend:'#5B8CFF',close:'#3FD8FF',family:'#E5173F',spouse:'#FF2E8A',sibling:'#E5173F',colleague:'#F5C842',classmate:'#8C5CFF',mentor:'#33D69F',introduced:'#C9F4FF'};
 const KINDS = ['call','meeting','message','visit','video call'];
 const initials = n => (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
@@ -82,7 +89,7 @@ const inters = () => cache().ints;
 const firstName = id => (get(id)?.name || '').split(' ')[0];
 function lastSeen(cid) { const l = cache().last[cid]; if (l) return parse(l); const c = get(cid); return c?.added ? new Date(c.added) : null; }
 function daysSince(cid) { const d = lastSeen(cid); return d ? Math.max(0, diff(d, today())) : 999; }
-function keepDays(c) { return Number(c.keep) || KEEP[c.cat] || 30; }
+function keepDays(c) { const k = catsOf(c).map(x => KEEP[x]); return Number(c.keep) || (k.length ? Math.min(...k) : 30); } // closest category sets the default
 function nextOcc(dateStr) { const d = parse(dateStr); if (!d) return null; const t = today(); let n = new Date(t.getFullYear(), d.getMonth(), d.getDate()); if (n < t) n = new Date(t.getFullYear() + 1, d.getMonth(), d.getDate()); return n; }
 function datesOf(c) { const a = []; if (c.birthday) a.push({ key: 'bday', label: 'Birthday', date: c.birthday }); if (c.anniv) a.push({ key: 'anniv', label: 'Anniversary', date: c.anniv }); (c.dates || []).forEach((d, i) => d && d.date && a.push({ key: 'd' + i, label: d.label || 'Special day', date: d.date })); return a.filter(x => parse(x.date)); }
 function nextDate(c) { let best = null; for (const d of datesOf(c)) { const n = nextOcc(d.date); if (!best || n < best.n) best = { n, d }; } return best; }
@@ -164,7 +171,7 @@ const head = (t, sub, tools = '') => `<div class="head"><div><h1 class="vh">${t}
 const B = (txt, act, cls = '', data = '') => `<button class="btn ${cls}" data-act="${act}" ${data}><span>${txt}</span></button>`;
 const body = html => `<div class="scroll">${html}</div>`;
 function tabsw(v, counts = {}) { const t = tabsOf(v); if (!t.length) return ''; const cur = Math.min(ui.tab[v] || 0, t.length - 1); return `<div class="tabsw" role="tablist"><span class="kc" aria-hidden="true">Q</span><div class="pills">${t.map((x, i) => `<button class="pill ${i === cur ? 'on' : ''}" role="tab" aria-selected="${i === cur}" data-tab="${i}">${x}${counts[x] ? `<span class="n">${counts[x]}</span>` : ''}</button>`).join('')}</div><span class="kc" aria-hidden="true">E</span><div class="dots" aria-hidden="true">${t.map((x, i) => `<i class="${i === cur ? 'on' : ''}"></i>`).join('')}</div></div>`; }
-function avatar(c, cls = '') { const col = CATS[c.cat]?.[1] || '#3FD8FF'; const p = safePhoto(c.photo); return p ? `<div class="av ${cls}"><img alt="" src="${p}"></div>` : `<div class="av ${cls}" style="color:${col}">${esc(initials(c.name))}</div>`; }
+function avatar(c, cls = '') { const col = catCol(c); const p = safePhoto(c.photo); return p ? `<div class="av ${cls}"><img alt="" src="${p}"></div>` : `<div class="av ${cls}" style="color:${col}">${esc(initials(c.name))}</div>`; }
 function emptyState() { return `<div class="glass empty"><div class="sect">Nothing here yet</div><p class="muted">Add your first contact, or load sample people to try every screen.</p><div class="tools" style="justify-content:center;margin-top:12px">${B('+ NEW CONTACT', 'newContact', 'red')}${B('LOAD SAMPLE DATA', 'sample', 'cy')}</div></div>`; }
 const ago = n => n > 500 ? 'never' : n === 0 ? 'today' : n === 1 ? 'yesterday' : n + 'd ago';
 
@@ -194,7 +201,7 @@ function vPeople() {
   const ps = people(); if (!ps.length) return head('PEOPLE', 'No contacts yet') + body(emptyState());
   const q = ui.q.toLowerCase();
   const gname = id => all('group').filter(g => (g.members || []).includes(id)).map(g => g.name).join(' ');
-  let list = ps.filter(c => (ui.cat === 'all' || c.cat === ui.cat) && (!ui.late || daysSince(c.id) > keepDays(c)) && (!q || [c.name, c.nick, c.city, c.work, c.edu, c.tags, c.notes, c.phone, gname(c.id)].join(' ').toLowerCase().includes(q)));
+  let list = ps.filter(c => (ui.cat === 'all' || catsOf(c).includes(ui.cat)) && (!ui.late || daysSince(c.id) > keepDays(c)) && (!q || [c.name, c.nick, c.city, c.work, c.edu, c.tags, c.notes, c.phone, gname(c.id)].join(' ').toLowerCase().includes(q)));
   if (ui.sort === 'last') list.sort((a, b) => daysSince(b.id) - daysSince(a.id));
   if (ui.sort === 'next') list.sort((a, b) => (nextDate(a)?.n || 9e15) - (nextDate(b)?.n || 9e15));
   if (ui.sort === 'recent') list.sort((a, b) => daysSince(a.id) - daysSince(b.id));
@@ -203,13 +210,13 @@ function vPeople() {
   body(`<div class="rows" data-list>${list.map((c, i) => rowHTML(c, i)).join('') || '<p class="muted">Nobody matches that search.</p>'}</div>`);
 }
 function rowHTML(c, i) {
-  const col = CATS[c.cat]?.[1] || '#3FD8FF', on = ui.sel === c.id, ds = daysSince(c.id), late = ds > keepDays(c), nd = nextDate(c), left = nd ? diff(today(), nd.n) : null;
-  return `<button class="row ${on ? 'on' : ''}" style="--i:${Math.min(i, 14)}" data-open="${c.id}"><div class="slice" style="background:linear-gradient(100deg,${col} 0 62%,transparent 62%)">${avatar(c)}</div><div class="stamp" style="color:${on ? 'var(--ink)' : col}">${CATS[c.cat]?.[0] || ''}</div><div class="who"><div class="nm">${esc(c.name)}</div><div class="ds">${esc([c.city, c.work].filter(Boolean).join(' · '))}</div></div><div class="stats"><div class="stat"><span class="k">NEXT DATE</span><span class="v" style="color:${on ? 'var(--ink)' : 'var(--aqua)'}">${left === null ? '—' : left === 0 ? 'TODAY' : left + 'd'}</span></div><div class="stat"><span class="k">LAST TALK</span><span class="v" style="color:${late ? 'var(--red)' : on ? 'var(--ink)' : 'var(--gold)'}">${ago(ds)}</span></div></div></button>`;
+  const col = catCol(c), cs = catsOf(c), on = ui.sel === c.id, ds = daysSince(c.id), late = ds > keepDays(c), nd = nextDate(c), left = nd ? diff(today(), nd.n) : null;
+  return `<button class="row ${on ? 'on' : ''}" style="--i:${Math.min(i, 14)}" data-open="${c.id}"><div class="slice" style="background:linear-gradient(100deg,${col} 0 62%,transparent 62%)">${avatar(c)}</div><div class="stamp" style="color:${on ? 'var(--ink)' : col}">${cs.length ? CATS[cs[0]][0] + (cs.length > 1 ? ` <small title="${esc(catNames(c, ', '))}">+${cs.length - 1}</small>` : '') : ''}</div><div class="who"><div class="nm">${esc(c.name)}</div><div class="ds">${esc([c.city, c.work].filter(Boolean).join(' · '))}</div></div><div class="stats"><div class="stat"><span class="k">NEXT DATE</span><span class="v" style="color:${on ? 'var(--ink)' : 'var(--aqua)'}">${left === null ? '—' : left === 0 ? 'TODAY' : left + 'd'}</span></div><div class="stat"><span class="k">LAST TALK</span><span class="v" style="color:${late ? 'var(--red)' : on ? 'var(--ink)' : 'var(--gold)'}">${ago(ds)}</span></div></div></button>`;
 }
 
 function openProfile(id, quiet) {
   const c = get(id); if (!c) return closeProfile(); ui.sel = id;
-  const col = CATS[c.cat]?.[1] || '#3FD8FF';
+  const col = catCol(c);
   const rels = all('rel').filter(r => r.a === id || r.b === id).map(r => ({ r, o: get(r.a === id ? r.b : r.a) })).filter(x => x.o);
   const groups = all('group').filter(g => (g.members || []).includes(id));
   const ints = inters().filter(x => (x.people || []).includes(id));
@@ -219,7 +226,7 @@ function openProfile(id, quiet) {
   const tel = (c.phone || '').replace(/[^\d+]/g, ''), wa = tel.replace(/^\+/, '');
   const missing = ['phone', 'birthday', 'city', 'work'].filter(k => !c[k]);
   $('#drawer').innerHTML = `<button class="btn sm x" data-act="close"><span>CLOSE ✕</span></button>
-  <div class="pf-cat" style="color:${col}">${CATS[c.cat]?.[0] || ''}</div>
+  <div class="pf-cat" style="color:${col}">${catNames(c)}</div>
   <div class="pf-top">${avatar(c)}<div><div class="pf-name">${esc(c.name)}</div><div class="muted">Last talked ${ago(daysSince(c.id))}</div></div></div>
   <div class="tools pf-sec pfgrid">${tel ? `<a class="mini" href="tel:${esc(tel)}">📞 CALL</a><a class="mini" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WHATSAPP</a>` : ''}${c.email ? `<a class="mini" href="mailto:${esc(c.email)}">EMAIL</a>` : ''}<button class="mini" data-act="quickLog" data-id="${id}">✓ LOGGED A CALL</button></div>
   <div class="tools pf-sec pfgrid">${B('LOG…', 'logInter', 'red sm', `data-id="${id}"`)}${B('EDIT', 'editContact', 'sm', `data-id="${id}"`)}${B('LINK', 'newRel', 'sm', `data-id="${id}"`)}${B('+ EVENT', 'newEventWith', 'sm', `data-id="${id}"`)}${B('+ MEMORY', 'newMemory', 'sm cy', `data-id="${id}"`)}</div>
@@ -309,7 +316,7 @@ function startNet() {
   gs.forEach((g, i) => { const a = i / gs.length * Math.PI * 2 - Math.PI / 2; cl[g.id] = { id: g.id, g, x: Math.cos(a) * R, y: Math.sin(a) * R, col: safeColor(g.color) }; });
   cl._none = { id: '_none', g: null, x: 0, y: 0, col: '#9AA3B8' };
   const nodes = [], idx = {};
-  ps.forEach((c, i) => { const ck = cl[home[c.id]] || cl._none; const a = i * 2.399, rr = 14 * Math.sqrt(i % 12 + 1); const n = { id: c.id, c, cl: ck, x: ck.x + Math.cos(a) * rr, y: ck.y + Math.sin(a) * rr, vx: 0, vy: 0, r: 16 + Math.min(6, (k.relc[c.id] || 0)), col: CATS[c.cat]?.[1] || '#3FD8FF' }; idx[c.id] = n; nodes.push(n); });
+  ps.forEach((c, i) => { const ck = cl[home[c.id]] || cl._none; const a = i * 2.399, rr = 14 * Math.sqrt(i % 12 + 1); const n = { id: c.id, c, cl: ck, x: ck.x + Math.cos(a) * rr, y: ck.y + Math.sin(a) * rr, vx: 0, vy: 0, r: 16 + Math.min(6, (k.relc[c.id] || 0)), col: catCol(c) }; idx[c.id] = n; nodes.push(n); });
   const edges = all('rel').filter(r => idx[r.a] && idx[r.b] && r.a !== r.b).map(r => ({ s: idx[r.a], t: idx[r.b], col: RELS[r.type] || '#C9F4FF', type: r.type }));
   const nb = {}; for (const e of edges) { (nb[e.s.id] = nb[e.s.id] || new Set()).add(e.t.id); (nb[e.t.id] = nb[e.t.id] || new Set()).add(e.s.id); }
   N = { cv, ctx, nodes, edges, idx, nb, cl, cam: { x: 0, y: 0, k: 1 }, target: null, drag: null, hover: null, sel: ui.sel && idx[ui.sel] ? ui.sel : null, group: ui.pendingGroup || ui.netGroup || '', find: '', alpha: 0, raf: 0, dirty: true };
@@ -334,7 +341,7 @@ function startNet() {
   const hit = (px, py) => { const p = toW(px, py); let best = null, bd = 1e9; for (const n of nodes) { const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < n.r + 8 / N.cam.k && d < bd) { bd = d; best = n; } } return best; };
   const zoomAt = (f, px = W() / 2, py = H() / 2) => { N.target = null; const before = toW(px, py); N.cam.k = Math.min(3.5, Math.max(.25, N.cam.k * f)); N.cam.x = px - W() / 2 - before.x * N.cam.k; N.cam.y = py - H() / 2 - before.y * N.cam.k; N.dirty = true; };
   N.zoom = f => zoomAt(f);
-  const info = n => { if (!n) { $('#netinfo').innerHTML = ''; return; } const c = n.c; const list = [...(N.nb[c.id] || [])].map(id => { const e = edges.find(e => (e.s.id === c.id && e.t.id === id) || (e.t.id === c.id && e.s.id === id)); return { o: get(id), type: e?.type }; }).filter(x => x.o); $('#netinfo').innerHTML = `<div class="glass panel" style="padding:12px 14px"><div style="display:flex;gap:10px;align-items:center">${avatar(c)}<div><div style="font:italic 900 22px/1 var(--cond)">${esc(c.name)}</div><div class="muted">${CATS[c.cat]?.[0] || ''}${n.cl.g ? ' · ' + esc(n.cl.g.name) : ''}</div></div></div><div style="margin:8px 0;max-height:150px;overflow:auto">${list.map(x => `<button class="mini" data-netsel="${x.o.id}" style="margin:2px"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${RELS[x.type] || '#C9F4FF'}"></i>${esc(x.o.name)}</button>`).join('') || '<span class="muted">No links yet</span>'}</div><div class="tools"><button class="mini" data-open="${c.id}">OPEN PROFILE</button><button class="mini" data-act="newRel" data-id="${c.id}">+ LINK</button></div></div>`; };
+  const info = n => { if (!n) { $('#netinfo').innerHTML = ''; return; } const c = n.c; const list = [...(N.nb[c.id] || [])].map(id => { const e = edges.find(e => (e.s.id === c.id && e.t.id === id) || (e.t.id === c.id && e.s.id === id)); return { o: get(id), type: e?.type }; }).filter(x => x.o); $('#netinfo').innerHTML = `<div class="glass panel" style="padding:12px 14px"><div style="display:flex;gap:10px;align-items:center">${avatar(c)}<div><div style="font:italic 900 22px/1 var(--cond)">${esc(c.name)}</div><div class="muted">${catNames(c)}${n.cl.g ? ' · ' + esc(n.cl.g.name) : ''}</div></div></div><div style="margin:8px 0;max-height:150px;overflow:auto">${list.map(x => `<button class="mini" data-netsel="${x.o.id}" style="margin:2px"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${RELS[x.type] || '#C9F4FF'}"></i>${esc(x.o.name)}</button>`).join('') || '<span class="muted">No links yet</span>'}</div><div class="tools"><button class="mini" data-open="${c.id}">OPEN PROFILE</button><button class="mini" data-act="newRel" data-id="${c.id}">+ LINK</button></div></div>`; };
   N.select = id => { N.sel = id; info(idx[id]); N.dirty = true; };
   let down = null, moved = false, pinch = null; const pts = new Map();
   cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { const [p1, p2] = [...pts.values()]; pinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y) }; down = null; return; } const r = cv.getBoundingClientRect(); const px = e.clientX - r.left, py = e.clientY - r.top; down = { px, py, cx: N.cam.x, cy: N.cam.y, n: hit(px, py) }; moved = false; N.target = null; cv.style.cursor = 'grabbing'; };
@@ -440,7 +447,7 @@ function cfgPanel(k) {
   switch (k) {
     case 'timing': return `<div class="sect">REMINDER TIMING</div><form id="setf" class="fg" style="max-width:520px"><label>Days before each important date<input name="offsets" value="${esc(st.offsets.join(', '))}" inputmode="numeric"></label><label>Days before each event<input name="eoffsets" value="${esc(st.eventOffsets.join(', '))}"></label><div class="full">${B('SAVE', 'saveSettings', 'red')}</div></form><p class="muted">Example: 7, 3, 1, 0 reminds a week before, three days before, the day before and on the day. Each contact can override this in its edit form.</p>`;
     case 'app': return appPanel();
-    case 'contacts': return `<div class="sect">IMPORT CONTACTS</div><p class="muted" style="margin-top:0"><b>Google Contacts:</b> contacts.google.com › Export › Google CSV or vCard.<br><b>iPhone:</b> Contacts app › Lists › long-press All Contacts › Export.<br><b>Android:</b> Contacts › Fix &amp; manage › Export to file (.vcf).</p><div class="fg" style="max-width:560px"><label class="full">File (.vcf or .csv)<input type="file" id="ctf" accept=".vcf,.vcard,.csv,text/vcard,text/x-vcard,text/csv"></label><label>Put new people in<select id="ctcat">${Object.entries(CATS).map(([k, v]) => `<option value="${k}" ${k === 'acquaintance' ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label><div class="full">${B('CHECK FILE', 'ctPreview', 'cy')}</div></div><div id="ctres"></div>`;
+    case 'contacts': return `<div class="sect">IMPORT CONTACTS</div><p class="muted" style="margin-top:0"><b>Google Contacts:</b> contacts.google.com › Export › Google CSV or vCard.<br><b>iPhone:</b> Contacts app › Lists › long-press All Contacts › Export.<br><b>Android:</b> Contacts › Fix &amp; manage › Export to file (.vcf).</p><div class="fg" style="max-width:560px"><label class="full">File (.vcf or .csv)<input type="file" id="ctf" accept=".vcf,.vcard,.csv,text/vcard,text/x-vcard,text/csv"></label><label>Category for people the file gives none<select id="ctcat">${Object.entries(CATS).map(([k, v]) => `<option value="${k}" ${k === 'acquaintance' ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label><div class="full">${B('CHECK FILE', 'ctPreview', 'cy')}</div></div><div id="ctres"></div>${csvHelp()}`;
     case 'about': return `<div class="sect">ABOUT</div><p>Social Link keeps your contacts, circles, history and reminders on <b>your own server</b>. Every account's data is separate; only you can see your records.</p><p class="muted">${S.items.size} records in your account. Visual style inspired by stylish game menus; all artwork and text here are original.</p>`;
     case 'profile': return `<div class="sect">PROFILE</div><dl class="kv" style="margin-left:0"><dt>Name</dt><dd>${esc(u.name)}</dd><dt>Email</dt><dd>${esc(u.email)}</dd><dt>Role</dt><dd>${u.role === 'admin' ? 'Administrator' : 'User'}</dd><dt>Member since</dt><dd>${u.createdAt ? esc(new Date(u.createdAt).toLocaleDateString()) : ''}</dd></dl>`;
     case 'password': return `<div class="sect">CHANGE PASSWORD</div><form id="pwf" class="fg" style="max-width:420px;grid-template-columns:1fr"><label>Current password<input type="password" name="current" autocomplete="current-password" required></label><label>New password (8+ characters)<input type="password" name="next" autocomplete="new-password" minlength="8" required></label><label>Repeat new password<input type="password" name="next2" autocomplete="new-password" minlength="8" required></label><div>${B('CHANGE PASSWORD', 'changePw', 'red')}</div></form>`;
@@ -475,7 +482,7 @@ function contactForm(c = {}) {
   const st = settings(); const hasMore = ['nick','email','city','home','work','edu','anniv','met','metWhere','metHow','likes','dislikes','tags','notes','keep','photo'].some(k => c[k]) || c.dates?.length || c.offsets?.length;
   modal(`<h2>${c.id ? 'EDIT CONTACT' : 'NEW CONTACT'}</h2><form class="fg">
   <label class="full">Name *<input name="name" required maxlength="120" value="${esc(c.name)}" autocomplete="off"></label>
-  <label>Category<select name="cat">${Object.entries(CATS).map(([k, v]) => `<option value="${k}" ${c.cat === k ? 'selected' : ''}>${v[0][0] + v[0].slice(1).toLowerCase()}</option>`).join('')}</select></label>
+  <div class="full"><span class="lbl">Categories (pick one or more)</span><div class="seg catpick">${Object.entries(CATS).map(([k, v]) => `<label style="--c:${v[1]}"><input type="checkbox" name="cats" value="${k}" ${catsOf(c).includes(k) ? 'checked' : ''}>${v[0][0] + v[0].slice(1).toLowerCase()}</label>`).join('')}</div></div>
   <label>Phone<input name="phone" value="${esc(c.phone)}" inputmode="tel" placeholder="+91 …"></label>
   <label>Birthday<input type="date" name="birthday" value="${esc(c.birthday)}"></label>
   ${more(`<label>Nickname<input name="nick" value="${esc(c.nick)}"></label><label>Email<input name="email" type="email" value="${esc(c.email)}"></label>
@@ -484,12 +491,13 @@ function contactForm(c = {}) {
   <label>Anniversary<input type="date" name="anniv" value="${esc(c.anniv)}"></label><label>Other date: name<input name="dlabel" value="${esc(c.dates?.[0]?.label)}" placeholder="e.g. Work anniversary"></label><label>Other date<input type="date" name="ddate" value="${esc(c.dates?.[0]?.date)}"></label>
   <label>First met on<input type="date" name="met" value="${esc(c.met)}"></label><label>Where we met<input name="metWhere" value="${esc(c.metWhere)}"></label><label>How we met<input name="metHow" value="${esc(c.metHow)}"></label>
   <label>Likes<input name="likes" value="${esc(c.likes)}"></label><label>Dislikes<input name="dislikes" value="${esc(c.dislikes)}"></label><label>Tags (comma separated)<input name="tags" value="${esc(c.tags)}"></label>
-  <label>Keep in touch every … days (0 = off)<input name="keep" inputmode="numeric" value="${esc(c.keep ?? '')}" placeholder="${KEEP[c.cat || 'friend']} (default)"></label>
+  <label>Keep in touch every … days (0 = off)<input name="keep" inputmode="numeric" value="${esc(c.keep ?? '')}" placeholder="${catsOf(c).length ? keepDays({ cats: catsOf(c) }) : KEEP.friend} (default)"></label>
   <label>Remind … days before dates<input name="offsets" value="${esc((c.offsets || []).join(', '))}" placeholder="${st.offsets.join(', ')} (default)"></label>
   <label>Photo<input type="file" name="photo" accept="image/*"></label>
   <label class="full">Notes and memories<textarea name="notes" rows="3">${esc(c.notes)}</textarea></label>`, hasMore)}
   ${actions('delContact', c.id)}</form>`,
-  async fd => { const it = { ...c, id: c.id || uid('c'), kind: 'contact', added: c.added || Date.now() }; for (const k of ['name','nick','cat','phone','email','city','home','work','edu','birthday','anniv','met','metWhere','metHow','likes','dislikes','tags','notes']) it[k] = val(fd, k);
+  async fd => { const it = { ...c, id: c.id || uid('c'), kind: 'contact', added: c.added || Date.now() }; for (const k of ['name','nick','phone','email','city','home','work','edu','birthday','anniv','met','metWhere','metHow','likes','dislikes','tags','notes']) it[k] = val(fd, k);
+    const picked = fd.getAll('cats').filter(k => CATS[k]); it.cats = [...catsOf(c).filter(k => picked.includes(k)), ...picked.filter(k => !catsOf(c).includes(k))]; // keep the existing first category first if (!it.cats.length) it.cats = ['friend']; it.cat = it.cats[0];
     it.keep = val(fd, 'keep'); const o = val(fd, 'offsets'); it.offsets = o ? o.split(/[ ,]+/).map(Number).filter(n => n >= 0 && n < 366) : null;
     it.dates = val(fd, 'ddate') ? [{ label: val(fd, 'dlabel') || 'Special day', date: val(fd, 'ddate') }] : [];
     const f = fd.get('photo'); if (f && f.size) it.photo = await shrink(f);
@@ -546,13 +554,13 @@ function sampleItems() {
   const tag = uid('s');
   // name, category, city, work, education, birthday offset (days from today), birth year, likes, dislikes, nickname, note
   const P = [
-    ['Arun Kumar','close','Chennai','Software lead at a product company','Anna University 2008',3,1986,'Cricket, filter coffee, old Ilaiyaraaja songs','Long phone calls','Arun','Hostel roommate for four years. Always the first to call on birthdays.'],
+    ['Arun Kumar','close;college','Chennai','Software lead at a product company','Anna University 2008',3,1986,'Cricket, filter coffee, old Ilaiyaraaja songs','Long phone calls','Arun','Hostel roommate for four years. Always the first to call on birthdays.'],
     ['Priya Raman','college','Coimbatore','Data analyst','Anna University 2008',11,1987,'Carnatic music, travel','Spicy food','Priya','Sang at every college culturals. Moved to Coimbatore in 2019.'],
     ['Selvi Murugan','family','Madurai','School teacher','',0,1975,'Gardening, temple visits','Crowds','Selvi akka','Cousin. Grows jasmine and sends a basket every Pongal.'],
-    ['Karthik Subramaniam','office','Trichy','Site engineer','NIT Trichy',26,1990,'Royal Enfield trips','Paperwork','Karthi','Handled the Srirangam villa project. Very good with labour teams.'],
+    ['Karthik Subramaniam','office;friend','Trichy','Site engineer','NIT Trichy',26,1990,'Royal Enfield trips','Paperwork','Karthi','Handled the Srirangam villa project. Very good with labour teams.'],
     ['Ravi Shankar','mentor','Salem','Retired professor of structures','IIT Madras',44,1958,'Tamil literature, chess','Shortcuts','Sir','Final-year project guide. Still reviews tricky slab designs when asked.'],
     ['Meena Lakshmi','school','Tirunelveli','Paediatrician','St. Xavier\'s school',6,1986,'Travel, photography','Late replies','Meenu','Class topper. Opened her own clinic in 2025.'],
-    ['Suresh Babu','close','Chennai','Civil contractor','',19,1984,'Cricket, biryani','Politics talk','Suresh','Neighbour from Velachery days. Plays Sunday cricket every week.'],
+    ['Suresh Babu','close;friend','Chennai','Civil contractor','',19,1984,'Cricket, biryani','Politics talk','Suresh','Neighbour from Velachery days. Plays Sunday cricket every week.'],
     ['Divya Krishnan','college','Bengaluru','UX designer','Anna University 2008',52,1988,'Painting, indie films','Cold coffee','Divs','Designed the logo for the alumni meet.'],
     ['Vijay Anand','friend','Chennai','Bank branch manager','',90,1983,'Movies, first-day shows','Waiting','Vijay','Helps with loan questions. Introduced through Suresh.'],
     ['Lakshmi Devi','family','Madurai','Home maker','',33,1952,'Temples, cooking','Travel','Periamma','Aunt. Call every other Sunday; she worries otherwise.'],
@@ -611,7 +619,7 @@ function sampleItems() {
   const ids = P.map((p, i) => tag + 'c' + i);
   const out = [];
   P.forEach((p, i) => {
-    const c = { id: ids[i], kind: 'contact', name: p[0], cat: p[1], city: p[2], work: p[3], edu: p[4], birthday: bd(p[5], p[6]), likes: p[7], dislikes: p[8], nick: p[9], notes: p[10],
+    const c = { id: ids[i], kind: 'contact', name: p[0], cats: p[1].split(';'), cat: p[1].split(';')[0], city: p[2], work: p[3], edu: p[4], birthday: bd(p[5], p[6]), likes: p[7], dislikes: p[8], nick: p[9], notes: p[10],
       phone: '+91 9' + String(840000000 + i * 104729).slice(0, 9), email: p[0].toLowerCase().replace(/[^a-z]+/g, '.').replace(/\.$/, '') + '@example.com',
       home: pick(['Madurai', 'Tirunelveli', 'Chennai', 'Coimbatore', 'Trichy', 'Salem', 'Thanjavur']), added: Date.now() - 864e5 * (200 + i * 7),
       met: ymd(addDays(t, -365 * ri(2, 22) - ri(0, 300))), metWhere: p[4] || p[2], metHow: pick(['Through work', 'Same hostel wing', 'Family function', 'Introduced by a friend', 'Neighbours', 'Site visit', 'Cricket ground', 'Classmates']),
@@ -794,11 +802,15 @@ function memoryView(m) {
 }
 
 /* ---------- import contacts from vCard (.vcf) or CSV (Google, Outlook, phone exports) ---------- */
+const CSV_COLS = [['name', 'Required. Full name. Or use first name / last name columns.', 'Arun Kumar'], ['nickname', '', 'Arun'], ['categories', 'One or more of: ' + Object.values(CATS).map(v => v[0].toLowerCase()).join(', ') + '. Separate several with a semicolon.', 'close;college'], ['phone', '', '+91 90000 00001'], ['email', '', 'arun@example.com'], ['birthday', 'YYYY-MM-DD is safest. 25/12/1986 is read as day/month/year. --06-25 means no year.', '1986-03-14'], ['anniversary', 'Same as birthday.', '2010-05-21'], ['city', 'Current city.', 'Chennai'], ['hometown', '', 'Madurai'], ['work', '', 'Software lead'], ['education', '', 'Anna University 2008'], ['tags', 'Comma separated, inside quotes.', '"cricket, hostel"'], ['likes', '', 'Filter coffee'], ['dislikes', '', 'Long calls'], ['keep_in_touch_days', 'Number of days. 0 turns reminders off. Empty uses the category default.', '15'], ['notes', '', 'Room-mate in first year']];
+const csvHelp = () => `<details class="more" style="margin-top:16px;max-width:760px"><summary>CSV format and a sample file</summary><p class="muted" style="margin:8px 0">The first row holds the column names. Only <b>name</b> is required; leave out any column you don't need, in any order. Upper or lower case both work. Save the file as <b>CSV UTF-8</b> from Excel or Google Sheets. People whose name or phone number is already in your list are skipped.</p><p style="margin:6px 0">${`<a class="btn cy sm" href="/sample-contacts.csv" download="social-link-sample-contacts.csv"><span>DOWNLOAD SAMPLE CSV</span></a>`}</p><div style="overflow-x:auto"><table class="csvfmt"><thead><tr><th>Column</th><th>Example</th><th>Notes</th></tr></thead><tbody>${CSV_COLS.map(([k, n, ex]) => `<tr><td><code>${k}</code></td><td>${esc(ex)}</td><td class="muted">${esc(n)}</td></tr>`).join('')}</tbody></table></div><p class="muted" style="margin:6px 0"><b>Several categories:</b> write them in one cell with a semicolon between them, like <code>family;close</code>. The first one sets the person's colour. Google Contacts labels with the same names (Family, Friend, …) are picked up too.</p></details>`;
 function normDate(v) {
   v = String(v || '').trim(); let m;
   if ((m = v.match(/^(\d{4})-?(\d{2})-?(\d{2})/))) return parse(`${m[1]}-${m[2]}-${m[3]}`) ? `${m[1]}-${m[2]}-${m[3]}` : '';
   if ((m = v.match(/^--(\d{2})-?(\d{2})/))) return `1900-${m[1]}-${m[2]}`;
-  if ((m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) return `${m[3]}-${pad(m[1])}-${pad(m[2])}`;
+  // 25/12/1990 or 25-12-1990: day first (Indian and UK order). If the first number can only be a month
+  // (the second is over 12, as in US exports like 12/25/1990), read it month first instead.
+  if ((m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/))) { let [d, mo] = [+m[1], +m[2]]; if (mo > 12 && d <= 12) [d, mo] = [mo, d]; const s = `${m[3]}-${pad(mo)}-${pad(d)}`; return parse(s) ? s : ''; }
   return '';
 }
 function parseVcf(text) {
@@ -843,11 +855,14 @@ function parseCsvRows(text) {
 }
 function parseCsv(text) {
   const rows = parseCsvRows(text); if (rows.length < 2) return [];
-  const h = rows[0].map(x => x.trim().toLowerCase());
+  const h = rows[0].map(x => x.trim().toLowerCase().replace(/[_\s]+/g, ' '));
   const col = (r, ...res) => { for (const re of res) for (let i = 0; i < h.length; i++) if (re.test(h[i]) && (r[i] || '').trim()) return r[i].split(' ::: ')[0].trim(); return ''; };
+  const whole = (r, re) => { for (let i = 0; i < h.length; i++) if (re.test(h[i]) && (r[i] || '').trim()) return r[i]; return ''; };
   return rows.slice(1).map(r => {
     const name = col(r, /^name$/, /^full name$/, /^display name$/) || [col(r, /^first name$/, /^given name$/), col(r, /^middle name$/, /^additional name$/), col(r, /^last name$/, /^family name$/)].filter(Boolean).join(' ');
-    return { name, phone: col(r, /^phone 1 - value$/, /^mobile phone$/, /^(mobile|phone|phone number|mobile number|primary phone)$/, /phone/), email: col(r, /^e-mail 1 - value$/, /^e-?mail( address)?$/, /e-?mail/), birthday: normDate(col(r, /^birthday$/, /date of birth|^dob$|birth/)), city: col(r, /^address 1 - city$/, /^(home )?city$/), work: col(r, /^organization name$/, /^organization 1 - name$/, /^(company|organization|organisation)$/), notes: col(r, /^notes?$/), nick: col(r, /^nickname$/) };
+    // several categories in one cell: "close;college" (also | , or Google's " ::: " between labels). Unknown words are skipped.
+    const cats = [...new Set(whole(r, /^(categories|category|cats?|labels|group membership)$/).split(/\s*(?:;|\||,|:::)\s*/).map(catKey).filter(Boolean))];
+    return { name, cats, anniv: normDate(col(r, /^anniversary$/)), home: col(r, /^(hometown|home town|native)$/), edu: col(r, /^(education|school|college)$/), tags: col(r, /^tags$/), likes: col(r, /^likes$/), dislikes: col(r, /^dislikes$/), keep: (col(r, /^keep in touch( days)?$/, /^keep$/).match(/^\d{1,3}$/) || [''])[0], phone: col(r, /^phone 1 - value$/, /^mobile phone$/, /^(mobile|phone|phone number|mobile number|primary phone)$/, /phone/), email: col(r, /^e-mail 1 - value$/, /^e-?mail( address)?$/, /e-?mail/), birthday: normDate(col(r, /^birthday$/, /date of birth|^dob$|birth/)), nick: col(r, /^nickname$/, /^nick$/), city: col(r, /^address 1 - city$/, /^(home )?city$/), work: col(r, /^organization name$/, /^organization 1 - name$/, /^(company|organization|organisation)$/), notes: col(r, /^notes?$/) };
   }).filter(c => c.name);
 }
 async function readContactsFile(file) {
@@ -948,7 +963,7 @@ document.addEventListener('click', async e => {
     case 'tabPrev': return cycleTab(-1);
     case 'tabNext': return cycleTab(1);
     case 'toggleLate': ui.late = !ui.late; return refresh();
-    case 'newContact': return contactForm({ cat: 'friend' });
+    case 'newContact': return contactForm({ cat: 'friend', cats: ['friend'] });
     case 'editContact': return contactForm(get(id));
     case 'openSel': return openProfile(id);
     case 'quickLog': return quickLog(id);
@@ -1000,10 +1015,11 @@ document.addEventListener('click', async e => {
     case 'editMemory': { const m = get(id); return m && memoryForm(m.contact, m); }
     case 'delMemory': closeModal(); return removeWithUndo([get(id)], 'Memory deleted');
     case 'ctPreview': { const file = $('#ctf')?.files?.[0]; if (!file) return toast('Pick a file first', true); if (file.size > 30e6) return toast('That file is too big (30 MB max)', true); const r = await readContactsFile(file); ui.ctImport = r;
-      $('#ctres').innerHTML = r.fresh.length ? `<div class="glass panel" style="margin-top:12px"><p><b>${r.fresh.length} new ${r.fresh.length === 1 ? 'person' : 'people'}</b> found${r.dup.length ? `, ${r.dup.length} already in your list (skipped)` : ''}.</p><p class="muted" style="font-size:var(--fs-s)">${r.fresh.slice(0, 12).map(c => esc(c.name)).join(', ')}${r.fresh.length > 12 ? '…' : ''}</p>${B('IMPORT ' + r.fresh.length, 'ctImport', 'red')}</div>` : `<p class="muted" style="margin-top:12px">No new people found in that file${r.dup.length ? ` (${r.dup.length} are already in your list)` : ''}.</p>`; return; }
+      $('#ctres').innerHTML = r.fresh.length ? `<div class="glass panel" style="margin-top:12px"><p><b>${r.fresh.length} new ${r.fresh.length === 1 ? 'person' : 'people'}</b> found${r.dup.length ? `, ${r.dup.length} already in your list (skipped)` : ''}.${(n => n ? ` ${n} have categories in the file; the rest go in the category picked above.` : '')(r.fresh.filter(c => c.cats?.length).length)}</p><p class="muted" style="font-size:var(--fs-s)">${r.fresh.slice(0, 12).map(c => esc(c.name)).join(', ')}${r.fresh.length > 12 ? '…' : ''}</p>${B('IMPORT ' + r.fresh.length, 'ctImport', 'red')}</div>` : `<p class="muted" style="margin-top:12px">No new people found in that file${r.dup.length ? ` (${r.dup.length} are already in your list)` : ''}.</p>`; return; }
     case 'ctImport': { const r = ui.ctImport; if (!r?.fresh.length) return; a.disabled = true; const cat = $('#ctcat')?.value || 'acquaintance'; toast('Importing ' + r.fresh.length + ' people…'); const items = [];
       for (const c of r.fresh) { let photo = ''; if (c.photoSrc) { const im = await loadImage(c.photoSrc); if (im) { const cv = document.createElement('canvas'); cv.width = cv.height = 160; const k = Math.max(160 / im.width, 160 / im.height); cv.getContext('2d').drawImage(im, (160 - im.width * k) / 2, (160 - im.height * k) / 2, im.width * k, im.height * k); photo = cv.toDataURL('image/jpeg', .85); } }
-        items.push({ id: uid('c'), kind: 'contact', added: Date.now(), cat, name: c.name.slice(0, 120), nick: c.nick || '', phone: c.phone || '', email: c.email || '', birthday: c.birthday || '', anniv: c.anniv || '', city: c.city || '', work: c.work || '', notes: (c.notes || '').slice(0, 4000), photo }); }
+        const cats = c.cats?.length ? c.cats : [cat];
+        items.push({ id: uid('c'), kind: 'contact', added: Date.now(), cats, cat: cats[0], home: c.home || '', edu: c.edu || '', tags: c.tags || '', likes: c.likes || '', dislikes: c.dislikes || '', keep: c.keep || '', name: c.name.slice(0, 120), nick: c.nick || '', phone: c.phone || '', email: c.email || '', birthday: c.birthday || '', anniv: c.anniv || '', city: c.city || '', work: c.work || '', notes: (c.notes || '').slice(0, 4000), photo }); }
       await bulk(items); ui.ctImport = null; return toast('Imported ' + items.length + ' people'); }
     case 'install': if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; refresh(); } return;
     case 'pushOn': return pushOn();
@@ -1053,7 +1069,7 @@ document.addEventListener('keydown', e => {
   if (k === 'q') return cycleTab(-1);
   if (k === 'e') return cycleTab(1);
   if (k === 'm') return Music.toggleMute();
-  if (k === 'n') { e.preventDefault(); return contactForm({ cat: 'friend' }); }
+  if (k === 'n') { e.preventDefault(); return contactForm({ cat: 'friend', cats: ['friend'] }); }
   if (k === 'l') { e.preventDefault(); return interForm(ui.sel ? [ui.sel] : []); }
   if (k === 'g' && view === 'groups') return groupForm();
   if (k === 'k' && view === 'network') return relForm(ui.sel || people()[0]?.id);
