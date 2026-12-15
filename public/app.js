@@ -1,5 +1,6 @@
 (() => {
 'use strict';
+{ const de = document.documentElement; if (document.fonts && document.fonts.status !== 'loaded') { de.classList.add('fl'); Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]).then(() => de.classList.remove('fl')); } }
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -37,6 +38,15 @@ function catKey(v) { v = String(v || '').trim().toLowerCase(); if (!v) return ''
 const RELS = {friend:'#5B8CFF',close:'#3FD8FF',family:'#E5173F',spouse:'#FF2E8A',sibling:'#E5173F',colleague:'#F5C842',classmate:'#8C5CFF',mentor:'#33D69F',introduced:'#C9F4FF'};
 const KINDS = ['call','meeting','message','visit','video call'];
 const initials = n => (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const ICO = {
+  play: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>',
+  pause: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z" fill="currentColor"/></svg>',
+  up: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15.5 12 8l7 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  down: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5 12 16l7-7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  phone: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h3l1.5 4.2-2.1 1.4a11 11 0 0 0 5.9 5.9l1.4-2.1 4.2 1.5v3a2 2 0 0 1-2.1 2A16.5 16.5 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z" fill="currentColor"/></svg>',
+  plus: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+  minus: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+};
 const safeColor = c => /^#[0-9a-fA-F]{3,8}$/.test(c || '') ? c : '#3FD8FF';
 const hex6 = c => { c = safeColor(c); return c.length === 4 ? '#' + c.slice(1).replace(/./g, x => x + x) : c.slice(0, 7); }; // for canvas colours that get an alpha suffix
 const safePhoto = p => typeof p === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(p) ? p : '';
@@ -272,8 +282,8 @@ function openProfile(id, quiet) {
   $('#drawer').innerHTML = `<button class="btn sm x" data-act="close"><span>CLOSE ✕</span></button>
   <div class="pf-cat" style="color:${col}">${topCat(c) ? CATS[topCat(c)][0] : ''}${catsRanked(c).length > 1 ? `<small> · also ${catsRanked(c).slice(1).map(k => CATS[k][0].toLowerCase()).join(', ')}</small>` : ''}</div>
   <div class="pf-top">${avatar(c)}<div><div class="pf-name">${esc(c.name)}</div><div class="muted">Last talked ${ago(daysSince(c.id))}</div></div></div>
-  <div class="tools pf-sec pfgrid">${tel ? `<a class="mini" href="tel:${esc(tel)}">📞 CALL</a><a class="mini" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WHATSAPP</a>` : ''}${c.email ? `<a class="mini" href="mailto:${esc(c.email)}">EMAIL</a>` : ''}<button class="mini" data-act="quickLog" data-id="${id}">✓ LOGGED A CALL</button></div>
-  <div class="tools pf-sec pfgrid">${B('LOG…', 'logInter', 'red sm', `data-id="${id}"`)}${B('EDIT', 'editContact', 'sm', `data-id="${id}"`)}${B('LINK', 'newRel', 'sm', `data-id="${id}"`)}${B('+ EVENT', 'newEventWith', 'sm', `data-id="${id}"`)}${B('+ MEMORY', 'newMemory', 'sm cy', `data-id="${id}"`)}</div>
+  ${tel || c.email ? `<div class="tools pf-sec pfgrid">${tel ? `<a class="mini" href="tel:${esc(tel)}">${ICO.phone} CALL</a><a class="mini" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WHATSAPP</a>` : ''}${c.email ? `<a class="mini" href="mailto:${esc(c.email)}">EMAIL</a>` : ''}</div>` : ''}
+  <div class="tools pf-sec pfgrid">${B('✓ LOGGED A CALL', 'quickLog', 'cy sm', `data-id="${id}" title="Log a call with ${esc(c.name)} today"`)}${B('LOG…', 'logInter', 'red sm', `data-id="${id}" title="Log a call, meeting or visit with details"`)}${B('EDIT', 'editContact', 'sm', `data-id="${id}"`)}${B('LINK', 'newRel', 'sm', `data-id="${id}"`)}${B('+ EVENT', 'newEventWith', 'sm', `data-id="${id}"`)}${B('+ MEMORY', 'newMemory', 'sm', `data-id="${id}"`)}</div>
   ${missing.length ? `<p class="muted pf-sec">Add ${missing.join(', ')} any time with <button class="mini" data-act="editContact" data-id="${id}">EDIT</button></p>` : ''}
   <dl class="kv">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
   ${c.tags ? `<div class="pf-sec">${String(c.tags).split(',').map(t => t.trim()).filter(Boolean).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>` : ''}
@@ -353,7 +363,7 @@ function vNetwork() {
   const types = [...new Set(all('rel').map(r => r.type))];
   return head('NETWORK', `${people().length} people · ${all('rel').length} links · ${gs.length} circles`, `<label class="search"><span class="vh">Find a person</span><input id="nq" placeholder="Find a person…" autocomplete="off"></label>` + B('+ LINK', 'newRel', 'red')) +
   `<div class="filters netchips"><button class="chip ${!ui.netGroup ? 'on' : ''}" data-netg="">ALL</button>${gs.map(g => `<button class="chip ${ui.netGroup === g.id ? 'on' : ''}" data-netg="${g.id}" style="border-color:${safeColor(g.color)}"><i style="background:${safeColor(g.color)}"></i>${esc(g.name)}</button>`).join('')}</div>` +
-  `<div class="scroll" style="overflow:hidden"><div class="netcol">` + (people().length ? `<div class="netwrap" style="flex:1"><canvas id="net" aria-label="Relationship network"></canvas><div class="netinfo" id="netinfo"></div><div class="netctl"><button class="mini" data-act="netZoom" data-v="1.25" aria-label="Zoom in">＋</button><button class="mini" data-act="netZoom" data-v="0.8" aria-label="Zoom out">－</button><button class="mini" data-act="netFit">FIT</button><button class="mini ${ui.netNames ? 'on' : ''}" data-act="netNames">NAMES</button></div></div><div class="legend">${types.map(k => `<span><i style="background:${RELS[k] || '#C9F4FF'}"></i>${esc(k)}</span>`).join('')}<span class="muted">Tap a person to see their connections · tap empty space to clear</span></div>` : emptyState()) + `</div></div>`;
+  `<div class="scroll" style="overflow:hidden"><div class="netcol">` + (people().length ? `<div class="netwrap" style="flex:1"><canvas id="net" aria-label="Relationship network"></canvas><div class="netinfo" id="netinfo"></div><div class="netctl"><button class="mini" data-act="netZoom" data-v="1.25" aria-label="Zoom in">${ICO.plus}</button><button class="mini" data-act="netZoom" data-v="0.8" aria-label="Zoom out">${ICO.minus}</button><button class="mini" data-act="netFit">FIT</button><button class="mini ${ui.netNames ? 'on' : ''}" data-act="netNames">NAMES</button></div></div><div class="legend">${types.map(k => `<span><i style="background:${RELS[k] || '#C9F4FF'}"></i>${esc(k)}</span>`).join('')}<span class="muted">Tap a person to see their connections · tap empty space to clear</span></div>` : emptyState()) + `</div></div>`;
 }
 function startNet() {
   try { drawNet(); } catch (err) {
@@ -523,7 +533,7 @@ function catsPanel() {
   const order = catOrder(), counts = {}; for (const c of people()) for (const k of catsOf(c)) counts[k] = (counts[k] || 0) + 1;
   const multi = people().filter(c => catsOf(c).length > 1).length;
   return `<div class="sect">CATEGORY ORDER</div><p class="muted" style="margin-top:0">When a person is in more than one category, only the highest one shows: in lists, colours and the network.${multi ? ` ${multi} ${multi === 1 ? 'person is' : 'people are'} in more than one.` : ''} Drag a row by its handle, or use the arrows.</p>
-  <ol class="catord" id="catord">${order.map((k, i) => `<li class="co" data-k="${k}" style="--c:${CATS[k][1]}"><button class="co-h" type="button" aria-label="Drag ${CATS[k][0].toLowerCase()} to a new place" title="Drag"><i></i><i></i><i></i></button><span class="co-n">${i + 1}</span><span class="co-name">${CATS[k][0]}</span><span class="co-cnt">${counts[k] || 0} ${counts[k] === 1 ? 'person' : 'people'}</span><span class="co-mv"><button class="mini" type="button" data-act="catMove" data-k="${k}" data-v="-1" aria-label="Move ${CATS[k][0].toLowerCase()} up" ${i === 0 ? 'disabled' : ''}>▲</button><button class="mini" type="button" data-act="catMove" data-k="${k}" data-v="1" aria-label="Move ${CATS[k][0].toLowerCase()} down" ${i === order.length - 1 ? 'disabled' : ''}>▼</button></span></li>`).join('')}</ol>
+  <ol class="catord" id="catord">${order.map((k, i) => `<li class="co" data-k="${k}" style="--c:${CATS[k][1]}"><button class="co-h" type="button" aria-label="Drag ${CATS[k][0].toLowerCase()} to a new place" title="Drag"><i></i><i></i><i></i></button><span class="co-n">${i + 1}</span><span class="co-name">${CATS[k][0]}</span><span class="co-cnt">${counts[k] || 0} ${counts[k] === 1 ? 'person' : 'people'}</span><span class="co-mv"><button class="mini" type="button" data-act="catMove" data-k="${k}" data-v="-1" aria-label="Move ${CATS[k][0].toLowerCase()} up" ${i === 0 ? 'disabled' : ''}>${ICO.up}</button><button class="mini" type="button" data-act="catMove" data-k="${k}" data-v="1" aria-label="Move ${CATS[k][0].toLowerCase()} down" ${i === order.length - 1 ? 'disabled' : ''}>${ICO.down}</button></span></li>`).join('')}</ol>
   <div class="sect" style="margin-top:24px">RECONNECT AFTER</div><p class="muted" style="margin-top:0">Days without a call or meeting before someone shows in Requests › Reconnect. Turn a category off to never get these reminders for it. If a person is in several categories, the shortest time is used; a number set on the person wins.</p>
   <div class="setlist">${order.map(k => { const v = catKeep(k), on = v > 0; return `<div class="setrow kp${on ? '' : ' off'}" style="--c:${CATS[k][1]}" data-k="${k}"><span class="st-t"><b><i class="dot"></i>${CATS[k][0]}</b><small>${on ? 'every ' + v + ' days' : 'off'}${v !== KEEP[k] && on ? ' · default ' + KEEP[k] : ''}</small></span><span class="step"><button type="button" class="stb" data-act="keepStep" data-k="${k}" data-v="-1" aria-label="Fewer days" ${on ? '' : 'disabled'}>−</button><input type="number" min="1" max="999" inputmode="numeric" data-keep="${k}" value="${on ? v : KEEP[k]}" aria-label="Days for ${CATS[k][0].toLowerCase()}" ${on ? '' : 'disabled'}><button type="button" class="stb" data-act="keepStep" data-k="${k}" data-v="1" aria-label="More days" ${on ? '' : 'disabled'}>+</button><em>days</em></span><span class="sw"><input type="checkbox" data-keepon="${k}" ${on ? 'checked' : ''} aria-label="Reconnect reminders for ${CATS[k][0].toLowerCase()}"><i aria-hidden="true"></i></span></div>`; }).join('')}</div>
   <div class="tools" style="margin-top:16px">${B('RESET TO DEFAULTS', 'catReset', 'sm')}</div>`;
@@ -1221,7 +1231,8 @@ document.addEventListener('keydown', e => {
 /* ---------- living water: light rays, bubbles, falling shards, ripples ---------- */
 const sea = $('#sea'), sx = sea.getContext('2d'); let bubbles = [], shards = [], ripples = [], sparks = [];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function sizeSea() { const dpr = Math.min(2, devicePixelRatio || 1); sea.width = innerWidth * dpr; sea.height = innerHeight * dpr; sx.setTransform(dpr, 0, 0, dpr, 0, 0);
+let seaGrad = null;
+function sizeSea() { const dpr = Math.min(1.5, devicePixelRatio || 1); seaGrad = null; sea.width = innerWidth * dpr; sea.height = innerHeight * dpr; sx.setTransform(dpr, 0, 0, dpr, 0, 0);
   bubbles = Array.from({ length: Math.round(innerWidth / 45) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 4, s: .2 + Math.random() * .6, w: Math.random() * 6 }));
   shards = Array.from({ length: Math.round(innerWidth / 70) }, () => newShard(true)); }
 function newShard(any) { const s = 4 + Math.random() * 16; return { x: Math.random() * innerWidth, y: any ? Math.random() * innerHeight : -30, s, vy: .25 + Math.random() * .7, vx: (Math.random() - .5) * .3, a: Math.random() * 6.28, va: (Math.random() - .5) * .03, k: Math.random(), pts: [[0, -s], [s * .45, s * .3], [-s * .35, s * .6]] }; }
@@ -1231,7 +1242,7 @@ function ripple(x, y) { if (!still) ripples.push({ x, y, t: 0 }); }
 function burst(x, y) { if (still) return; for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 5; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: Math.random() * 6, life: 1, s: 4 + Math.random() * 8 }); } ripple(x, y); }
 function seaFrame(ts) {
   const t = ts / 1000, W = innerWidth, H = innerHeight; sx.clearRect(0, 0, W, H);
-  const g = sx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#071647'); g.addColorStop(1, '#040A2C'); sx.fillStyle = g; sx.fillRect(0, 0, W, H);
+  if (!seaGrad) { seaGrad = sx.createLinearGradient(0, 0, 0, H); seaGrad.addColorStop(0, '#071647'); seaGrad.addColorStop(1, '#040A2C'); } sx.fillStyle = seaGrad; sx.fillRect(0, 0, W, H);
   sx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 6; i++) { const x = W * (.1 + i * .17) + Math.sin(t * .25 + i) * 60; sx.fillStyle = `rgba(63,216,255,${.035 + .02 * Math.sin(t * .6 + i * 1.7)})`; sx.beginPath(); sx.moveTo(x - 30, 0); sx.lineTo(x + 60, 0); sx.lineTo(x - 140 + Math.sin(t * .3 + i) * 40, H); sx.lineTo(x - 300 + Math.sin(t * .3 + i) * 40, H); sx.fill(); }
   sx.strokeStyle = 'rgba(201,244,255,.05)'; sx.lineWidth = 2; for (let k = 0; k < 5; k++) { sx.beginPath(); for (let x = 0; x <= W; x += 24) { const y = H * .12 + k * 26 + Math.sin(x / 90 + t * .8 + k) * 8 + Math.sin(x / 37 - t * 1.3) * 4; x ? sx.lineTo(x, y) : sx.moveTo(x, y); } sx.stroke(); }
@@ -1259,7 +1270,7 @@ const Music = (() => {
   const paint = () => {
     const has = !!a.src, on = has && !a.paused;
     box.classList.toggle('on', on); box.classList.toggle('muted', pref.muted);
-    $('#muPlay').disabled = !has; $('#muPlay').textContent = on ? '❚❚' : '▶'; $('#muSt').textContent = on ? '❚❚' : '▶'; $('#muPlay').setAttribute('aria-label', on ? 'Pause music' : 'Play music');
+    $('#muPlay').disabled = !has; if (paint.on !== on) { paint.on = on; $('#muPlay').innerHTML = on ? ICO.pause : ICO.play; $('#muSt').innerHTML = on ? ICO.pause : ICO.play; } $('#muPlay').setAttribute('aria-label', on ? 'Pause music' : 'Play music');
     $('#muMute').setAttribute('aria-pressed', String(pref.muted)); $('#muMute').setAttribute('aria-label', pref.muted ? 'Unmute' : 'Mute');
     $('#muVol').value = pref.muted ? 0 : pref.vol;
   };

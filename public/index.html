@@ -23,7 +23,10 @@
  --fs-xs:13px;--fs-s:15px;--fs-m:17px;--fs-l:22px;--fs-xl:30px}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
-body{background:var(--abyss);color:var(--paper);font:var(--fs-m)/1.45 Barlow,system-ui,sans-serif}
+body{background:var(--abyss);color:var(--paper);font:var(--fs-m)/1.45 Barlow,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;-webkit-tap-highlight-color:transparent}
+#root{transition:opacity .3s}html.fl #root{opacity:0}
+.ico{width:1em;height:1em;flex:none;display:inline-block;vertical-align:-.12em}
+img{-webkit-user-drag:none;user-select:none}
 button,input,select,textarea{font:inherit;color:inherit}
 select option{background:#fff;color:var(--ink)}
 a{color:var(--cyan)}
@@ -204,7 +207,7 @@ main>.head,main>.tabsw,main>.filters{flex:none}
 .pf-top .av{width:84px;height:84px;font-size:34px;transform:none;border:3px solid var(--cyan)}
 .pf-name{font:italic 900 36px/.95 var(--cond)}
 .kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:3px 12px;font-size:var(--fs-s);margin:0 0 16px}
-.kv dt{color:var(--soft)}.kv dd{margin:0}
+.kv dt{color:var(--soft)}.kv dd{margin:0;overflow-wrap:anywhere}
 .tl{border-left:2px solid var(--cyan);margin-left:6px;padding-left:16px}
 .tl div{position:relative;margin-bottom:10px;font-size:var(--fs-s)}
 .tl div::before{content:"";position:absolute;left:-22px;top:6px;width:9px;height:9px;background:var(--pink);transform:rotate(45deg)}
@@ -461,8 +464,7 @@ body.auth #music,#drawer.open~#music{display:none}
 .row:hover .r-av .av,.row.on .r-av .av{transform:scale(1.07)}
 .row.on .r-av .av{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--c,#3FD8FF)}
 .row .who{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0;padding-right:10px}
-.row .nm{font:italic 800 24px/1 var(--cond);transition:letter-spacing .3s}
-.row:hover .nm{letter-spacing:.01em}
+.row .nm{font:italic 800 24px/1 var(--cond)}
 .row .ds{display:flex;align-items:center;gap:8px;font-size:var(--fs-xs);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .r-cat{flex:none;font:italic 800 13px/1 var(--cond);letter-spacing:.06em;color:var(--ink);background:var(--c,#3FD8FF);padding:3px 7px 2px;font-style:italic}
 .row .stats{display:flex;gap:22px;padding-right:24px;align-items:center}
@@ -527,6 +529,15 @@ body.auth #music,#drawer.open~#music{display:none}
 .cfg small{display:block;font-size:var(--fs-xs);opacity:.7;line-height:1.3;margin-top:2px}
 .pf-cat small{font:italic 700 .8em var(--cond);opacity:.75;color:var(--soft)}
 @media (max-width:760px){.setrow{flex-wrap:wrap;padding:10px 12px}.setrow.kp .st-t{flex-basis:calc(100% - 70px)}.setrow.kp .step{order:3;margin-left:auto}.co-cnt{display:none}}
+
+/* sharper: icons sized to their buttons, readable sub-headings over the giant words, visible faces on circle cards */
+.mu-b .ico{width:22px;height:22px}.mu-disc .mu-st .ico{width:10px;height:10px;vertical-align:-1px}
+.co-mv .mini .ico{width:16px;height:16px}.netctl .mini .ico{width:16px;height:16px}
+.pfgrid .mini .ico{width:15px;height:15px;margin-right:2px}
+.head .sub{text-shadow:0 1px 3px rgba(4,10,44,.9),0 0 12px rgba(4,10,44,.6)}
+.faces .av{background:#18215f;border:2px solid var(--ink);box-shadow:0 0 0 1px rgba(201,244,255,.25)}
+.gcard.sel .faces .av{border-color:var(--paper)}
+.mini,.btn,.chip,.pill,.nav,.tile,.row,.hrow,.qrow,.cfg,.day,.gcard,.card2,.li.click,.gp,.dchip,.stb,.co-h{touch-action:manipulation}
 /* ---------- polish round: motion for every screen (all of it switches off with reduced motion) ---------- */
 /* buttons answer the finger */
 .btn:active{transform:skewX(-12deg) translateY(1px) scale(.96)}
@@ -558,7 +569,7 @@ body.navopen .nav{animation:slidein .36s cubic-bezier(.2,.8,.2,1) both;animation
 .anim .tabsw{animation:qfade .4s .05s both}
 .anim .filters>*{animation:qbtn .35s cubic-bezier(.2,.8,.2,1) both;animation-delay:.14s}
 .anim .sect{animation:sectin .5s cubic-bezier(.2,.8,.2,1) both}
-@keyframes sectin{from{opacity:0;translate:-24px 0;letter-spacing:.3em}}
+@keyframes sectin{from{opacity:0;translate:-24px 0}}
 .anim .li,.anim .gp{animation:slidein .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms + 150ms)}
 .anim .hbars div{animation:barup .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*60ms + 200ms);transform-origin:bottom}
 @keyframes barup{from{scale:1 0}}
@@ -636,6 +647,23 @@ body.navopen .nav{animation:slidein .36s cubic-bezier(.2,.8,.2,1) both;animation
  #drawer .x{top:10px;right:10px}
  .mx{top:6px;right:6px}
 }
+/* phones: a tap must not leave a row or card stuck in its hover pose */
+@media (hover:none){
+ .row:not(.on):hover{transform:skewX(-10deg);background:var(--ink)}.row:not(.on):hover .r-av .av{transform:none}
+ .hrow:not(.on):hover{transform:none}.hrow:hover::before{transform:none}
+ .qrow:not(.on):hover{transform:none;background:none}.qrow:not(.on):hover::before{transform:skewX(-12deg) scaleY(0)}.qrow:hover .qst{transform:none}
+ .tile:hover{transform:skewX(-10deg);background:var(--ink)}
+ .card2:hover .in{translate:none}
+ .li.click:hover{transform:skewX(-8deg);background:var(--ink)}
+ .gcard:hover{transform:none}.gcard:hover .faces .av{margin-right:-6px}
+ .mem:hover{transform:none;box-shadow:none}
+ .day:hover{transform:none}
+ .btn:hover{transform:skewX(-12deg)}
+ .nav:not(.on):hover{transform:skewX(-10deg) rotate(-3deg);color:var(--aqua)}
+ .cfg:hover,.gp:hover,.tl div:hover,.calhead .side:hover{transform:none}
+ .mx:hover{transform:none;background:none}
+ .chip:hover:not(.on){background:rgba(4,10,44,.6)}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -648,10 +676,10 @@ body.navopen .nav{animation:slidein .36s cubic-bezier(.2,.8,.2,1) both;animation
 <div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
 <div id="wipe" aria-hidden="true"></div>
 <div id="music" role="group" aria-label="Background music">
- <button class="mu-disc" id="muDisc" type="button" aria-label="Music" aria-expanded="false" aria-controls="muPanel" title="Play / pause"><span class="vinyl" aria-hidden="true"></span><span class="mu-st" id="muSt" aria-hidden="true">▶</span></button>
+ <button class="mu-disc" id="muDisc" type="button" aria-label="Music" aria-expanded="false" aria-controls="muPanel" title="Play / pause"><span class="vinyl" aria-hidden="true"></span><span class="mu-st" id="muSt" aria-hidden="true"></span></button>
  <div class="mu-panel" id="muPanel">
   <button class="mu-song" id="muSong" type="button" title="Pick a song file from this device"><span id="muName">ADD MUSIC</span></button>
-  <button class="mu-b" id="muPlay" type="button" aria-label="Play music" title="Play / pause" disabled>▶</button>
+  <button class="mu-b" id="muPlay" type="button" aria-label="Play music" title="Play / pause" disabled></button>
   <button class="mu-b" id="muMute" type="button" aria-label="Mute" aria-pressed="false" title="Mute (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/><path class="mu-w" d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="mu-x" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   <input id="muVol" type="range" min="0" max="100" step="1" value="60" aria-label="Music volume">
   <span class="mu-hint">Use your phone's volume buttons</span>
