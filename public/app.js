@@ -146,7 +146,7 @@ function shell() {
   $('#root').innerHTML = `<div class="app"><header class="mbar"><button class="burger" data-act="menu" aria-label="Open menu" aria-expanded="false" aria-controls="sidenav"><i></i><i></i><i></i></button><div class="brand">SOCIAL <b>LINK</b></div><span class="mview" id="mview"></span></header><div class="scrim" data-act="menuClose"></div><nav class="side" id="sidenav" aria-label="Main menu"><div class="brand">SOCIAL <b>LINK</b></div><div id="navlist"></div><div class="me"><b>${esc(S.user.name)}</b>${esc(S.user.email)}${S.user.role === 'admin' ? ' · admin' : ''}<div style="margin-top:8px"><button class="mini" data-act="logout">SIGN OUT</button></div></div></nav><div class="col"><main id="main"></main><footer class="guide" aria-hidden="true"><div class="q" id="gq"></div><div class="k" id="gk"></div></footer></div></div>`;
 }
 function navHTML() { const n = activeReminders().length + missedList().length; return VIEWS.map((v, i) => `<button class="nav ${v[0] === view ? 'on' : ''}" data-go="${v[0]}" style="margin-left:${i * 6}px"${v[0] === view ? ' aria-current="page"' : ''}>${v[1]}${v[0] === 'reminders' && n ? `<span class="badge">${n}</span>` : ''}</button>`).join(''); }
-function go(v) { if (v === view) return; view = v; history.replaceState(null, '', '#' + v); window.scrollTo(0, 0); const w = $('#wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); setTimeout(() => refresh(true), 230); }
+function go(v) { if (v === view) return; view = v; if (v === 'reminders') ui.qsel = null; history.replaceState(null, '', '#' + v); window.scrollTo(0, 0); const w = $('#wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); setTimeout(() => refresh(true), 230); }
 function refresh(anim) {
   if (!S.user || !$('#main')) return;
   ver++;
@@ -417,7 +417,8 @@ function vReminders() {
   if (t === 'Missed') rows = ms.map(m => ({ id: 'm_' + m.id, ref: m.id, title: m.title, deadline: m.date, chip: m.kind === 'event' ? (m.confirmed ? 'Missed' : 'Confirm?') : 'Call back', miss: true, sub: m.kind === 'event' ? (m.confirmed ? 'You marked this as missed. Reschedule it, or dismiss.' : 'This day has passed. Did it happen?') + (m.who ? ' · with ' + m.who : '') : 'You tried and could not reach them' + (m.x.note ? ' · ' + m.x.note : ''), kind: m.kind === 'event' ? 'me' : 'mi', confirmed: m.confirmed, cid: m.kind === 'inter' ? m.x.people?.[0] : null }));
   if (t === 'Reconnect') rows = [...od].sort((a, b) => (a.ds > 500) - (b.ds > 500) || b.ds - a.ds || (a.c.name || '').localeCompare(b.c.name || '')).map(x => ({ id: 'kt_' + x.c.id, title: x.c.name, tag: 'CATCH UP', task: 'Catch up with ' + x.c.name, deadline: null, chip: x.ds > 500 ? 'New' : x.ds + 'd', sub: (x.ds > 500 ? 'No call or meeting logged yet' : 'Last talked ' + x.ds + ' days ago') + ' · goal every ' + x.k + ' days', cid: x.c.id, kind: 'k' }));
   if (t === 'Upcoming') rows = upcomingDates(60).map(u => ({ id: u.key, title: u.c.name + ' · ' + u.d.label, deadline: u.occ, chip: u.left === 0 ? 'Today' : 'In ' + u.left + 'd', sub: 'Reminders ' + (u.c.offsets?.length ? u.c.offsets : settings().offsets).join(', ') + ' days before' + (u.turning ? ' · turns ' + u.turning : ''), cid: u.c.id, kind: 'u' }));
-  if (!rows.find(r => r.id === ui.qsel)) ui.qsel = rows[0]?.id || null;
+  if (!rows.find(r => r.id === ui.qsel)) ui.qsel = null; // every request starts closed; it opens only when picked
+  const just = ui.qjust; ui.qjust = null; // animate the row and its task only when they were just opened
   const sel = rows.find(r => r.id === ui.qsel);
   const acts = s => {
     if (s.kind === 'r') return B('DONE', 'rDone', 'red sm', `data-key="${esc(s.id)}"`) + B('TOMORROW', 'rSnooze', 'sm', `data-key="${esc(s.id)}"`);
@@ -426,9 +427,9 @@ function vReminders() {
     if (s.kind === 'mi') return B('CALLED BACK', 'calledBack', 'red sm', `data-id="${s.ref}"`) + B('REMIND ME TOMORROW', 'callTomorrow', 'sm', `data-id="${s.ref}"`) + B('DISMISS', 'missDismiss', 'sm', `data-id="${s.ref}"`);
     return '';
   };
-  const taskBox = sel ? `<div class="task inline-detail" style="margin:4px 0 10px"><h3>Task</h3><p><b>${esc(sel.task || sel.title)}</b><br><span class="muted">${esc(sel.sub)}</span></p><div class="tools">${acts(sel)}${sel.cid ? B('OPEN PROFILE', 'openSel', 'sm wh', `data-id="${sel.cid}"`) : ''}${sel.ev ? B('EDIT EVENT', 'editEvent', 'sm wh', `data-id="${sel.ev}"`) : ''}</div></div>` : '';
+  const taskBox = sel ? `<div class="task inline-detail${sel.id === just ? ' just' : ''}" id="qtask" style="margin:4px 0 10px"><h3>Task</h3><p><b>${esc(sel.task || sel.title)}</b><br><span class="muted">${esc(sel.sub)}</span></p><div class="tools">${acts(sel)}${sel.cid ? B('OPEN PROFILE', 'openSel', 'sm wh', `data-id="${sel.cid}"`) : ''}${sel.ev ? B('EDIT EVENT', 'editEvent', 'sm wh', `data-id="${sel.ev}"`) : ''}</div></div>` : '';
   return head('REQUESTS', `${act.length} due · ${ms.length} missed · ${od.length} to reconnect`, B('+ LOG MISSED CALL', 'logMissed', 'sm')) + tabsw('reminders', { Due: act.length, Missed: ms.length }) +
-  body(`<div class="qh"><span>No.</span><span>Request</span><span style="text-align:center">Date</span><span style="text-align:center">Status</span></div><div class="rows" data-list style="gap:2px;padding-left:0">${rows.map((r, i) => `<button class="qrow ${r.id === ui.qsel ? 'on' : ''}" style="--i:${Math.min(i, 14)}" data-qsel="${esc(r.id)}"><span class="no">${pad(i + 1)}</span><span class="ttl"><span class="nm">${esc(r.title)}</span>${r.tag ? `<i class="qtag" title="${esc(r.task)}">${r.tag}</i>` : ''}</span><span class="dl">${r.deadline ? md(r.deadline) : '—'}</span><span class="qst ${r.miss ? 'miss' : ''}">${esc(r.chip)}</span></button>${r.id === ui.qsel ? taskBox : ''}`).join('') || `<p class="muted" style="padding:10px 16px">${{ Due: 'Nothing due. Calm water.', Missed: 'Nothing missed. Past events you did not confirm, and missed calls, appear here.', Reconnect: 'No one is overdue.', Upcoming: 'No dates in the next 60 days.' }[t]}</p>`}</div>`);
+  body(`<div class="qh"><span>No.</span><span>Request</span><span style="text-align:center">Date</span><span style="text-align:center">Status</span></div><div class="rows" data-list style="gap:2px;padding-left:0">${rows.map((r, i) => `<button class="qrow ${r.id === ui.qsel ? 'on' : ''}${r.id === just ? ' just' : ''}" style="--i:${Math.min(i, 14)}" aria-expanded="${r.id === ui.qsel}"${r.id === ui.qsel ? ' aria-controls="qtask"' : ''} data-qsel="${esc(r.id)}"><span class="no">${pad(i + 1)}</span><span class="ttl"><span class="nm">${esc(r.title)}</span>${r.tag ? `<i class="qtag" title="${esc(r.task)}">${r.tag}</i>` : ''}</span><span class="dl">${r.deadline ? md(r.deadline) : '—'}</span><span class="qst ${r.miss ? 'miss' : ''}${r.chip === 'Today' ? ' today' : ''}">${esc(r.chip)}</span></button>${r.id === ui.qsel ? taskBox : ''}`).join('') || `<p class="muted" style="padding:10px 16px">${{ Due: 'Nothing due. Calm water.', Missed: 'Nothing missed. Past events you did not confirm, and missed calls, appear here.', Reconnect: 'No one is overdue.', Upcoming: 'No dates in the next 60 days.' }[t]}</p>`}</div>`);
 }
 
 const CFG = {
@@ -926,6 +927,8 @@ document.addEventListener('touchend', e => { if (!sw) return; const p = e.change
   if (tabsOf(view).length) cycleTab(dir); }, { passive: true });
 
 /* ---------- events ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const QLEAVE = new Set(['rDone', 'rSnooze', 'ktSnooze', 'eventDone', 'eventSkip', 'calledBack', 'callTomorrow', 'missDismiss']);
 function cycleTab(d) { const t = tabsOf(view); if (!t.length) return; ui.tab[view] = ((ui.tab[view] || 0) + d + t.length) % t.length; refresh(true); }
 function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
 // delete with an Undo button
@@ -949,7 +952,9 @@ document.addEventListener('click', async e => {
   const tb = e.target.closest('[data-tab]'); if (tb) { ui.tab[view] = Number(tb.dataset.tab); return refresh(true); }
   const o = e.target.closest('[data-open]'); if (o && !e.target.closest('[data-act]')) { openProfile(o.dataset.open); return; }
   const hs = e.target.closest('[data-hsel]'); if (hs) { ui.hsel = ui.hsel === hs.dataset.hsel ? null : hs.dataset.hsel; ui.revealDetail = true; return refresh(); }
-  const qs = e.target.closest('[data-qsel]'); if (qs) { ui.qsel = qs.dataset.qsel; ui.revealDetail = true; return refresh(); }
+  const qs = e.target.closest('[data-qsel]'); if (qs) { const id = qs.dataset.qsel;
+    if (ui.qsel === id) { const box = $('.task.inline-detail'); if (box && !still) { box.classList.add('closing'); qs.classList.add('closing'); await sleep(200); } ui.qsel = null; return refresh(); } // tap again to close
+    ui.qsel = ui.qjust = id; ui.revealDetail = true; return refresh(); }
   const cf = e.target.closest('[data-cfg]'); if (cf) { ui.cfg[tabOf('settings')] = cf.dataset.cfg; return refresh(); }
   const d = e.target.closest('[data-day]'); if (d) { ui.selDay = d.dataset.day; return refresh(); }
   const ng = e.target.closest('[data-netg]'); if (ng) { ui.netGroup = ng.dataset.netg; $$('[data-netg]').forEach(b => b.classList.toggle('on', b === ng)); return N?.focusGroup && N.focusGroup(ui.netGroup); }
@@ -958,6 +963,8 @@ document.addEventListener('click', async e => {
   const f = e.target.closest('[data-flip]'); if (f && !e.target.closest('[data-act],[data-open],a')) { const k = f.dataset.flip; ui.flip.has(k) ? ui.flip.delete(k) : ui.flip.add(k); f.classList.toggle('flip'); return; }
   if (e.target === $('#modal')) return closeModal();
   const a = e.target.closest('[data-act]'); if (!a) return; const id = a.dataset.id;
+  // Requests: the finished request slides away before the list redraws
+  if (view === 'reminders' && !still && QLEAVE.has(a.dataset.act) && a.closest('.task')) { $$('.qrow.on,.task.inline-detail').forEach(x => x.classList.add('leave')); await sleep(260); }
   try {
   switch (a.dataset.act) {
     case 'tabPrev': return cycleTab(-1);
