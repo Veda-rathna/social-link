@@ -544,8 +544,7 @@ body.navopen .nav{animation:slidein .36s cubic-bezier(.2,.8,.2,1) both;animation
 .skel i{height:56px;transform:skewX(-12deg);background:linear-gradient(100deg,rgba(7,7,13,.85) 30%,rgba(63,216,255,.16) 50%,rgba(7,7,13,.85) 70%) 0 0/300% 100%;animation:skel 1.3s linear infinite}
 .skel i:nth-child(odd){width:96%}.skel i:nth-child(3n){width:88%}
 @keyframes skel{from{background-position:100% 0}to{background-position:0 0}}
-/* network canvas fades in while the camera zooms */
-.anim #net{animation:qfade .6s both}
+/* network: the camera zooms in on arrival (the canvas itself is never hidden) */
 .netctl .mini{min-width:40px;justify-content:center}.netctl .mini.on{background:var(--paper);color:var(--ink)}
 /* sign-in screen */
 .authword{animation:authword 1s cubic-bezier(.2,.8,.2,1) both}

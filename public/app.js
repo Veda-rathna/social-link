@@ -29,6 +29,7 @@ const RELS = {friend:'#5B8CFF',close:'#3FD8FF',family:'#E5173F',spouse:'#FF2E8A'
 const KINDS = ['call','meeting','message','visit','video call'];
 const initials = n => (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const safeColor = c => /^#[0-9a-fA-F]{3,8}$/.test(c || '') ? c : '#3FD8FF';
+const hex6 = c => { c = safeColor(c); return c.length === 4 ? '#' + c.slice(1).replace(/./g, x => x + x) : c.slice(0, 7); }; // for canvas colours that get an alpha suffix
 const safePhoto = p => typeof p === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(p) ? p : '';
 function toast(t, bad, action) {
   const el = document.createElement('div'); el.className = 'toast' + (bad ? ' bad' : ''); const s = document.createElement('span'); s.textContent = t; el.append(s);
@@ -336,15 +337,21 @@ function vNetwork() {
   `<div class="scroll" style="overflow:hidden"><div class="netcol">` + (people().length ? `<div class="netwrap" style="flex:1"><canvas id="net" aria-label="Relationship network"></canvas><div class="netinfo" id="netinfo"></div><div class="netctl"><button class="mini" data-act="netZoom" data-v="1.25" aria-label="Zoom in">＋</button><button class="mini" data-act="netZoom" data-v="0.8" aria-label="Zoom out">－</button><button class="mini" data-act="netFit">FIT</button><button class="mini ${ui.netNames ? 'on' : ''}" data-act="netNames">NAMES</button></div></div><div class="legend">${types.map(k => `<span><i style="background:${RELS[k] || '#C9F4FF'}"></i>${esc(k)}</span>`).join('')}<span class="muted">Tap a person to see their connections · tap empty space to clear</span></div>` : emptyState()) + `</div></div>`;
 }
 function startNet() {
-  const cv = $('#net'); if (!cv) return; const ctx = cv.getContext('2d');
+  try { drawNet(); } catch (err) {
+    stopNet(); const w = $('.netwrap'); if (w) w.innerHTML = `<div class="glass empty" style="margin-top:20px"><div class="sect">The network could not be drawn on this device</div><p class="muted">${esc(err.message || '')}</p><p class="muted">Try updating the browser, or open Circles to see who is in each group.</p>${B('OPEN CIRCLES', 'goCircles', 'sm')}</div>`;
+    console.error(err);
+  }
+}
+function drawNet() {
+  const cv = $('#net'); if (!cv) return; const ctx = cv.getContext('2d'); if (!ctx) throw new Error('This browser has no drawing surface for the graph.');
   const ps = people(), { gs, home } = netClusters(), k = cache();
   const W = () => cv.clientWidth, H = () => cv.clientHeight;
   // cluster centres on a ring, "no circle" in the middle
   const cl = {}; const R = 80 + gs.length * 30;
-  gs.forEach((g, i) => { const a = i / gs.length * Math.PI * 2 - Math.PI / 2; cl[g.id] = { id: g.id, g, x: Math.cos(a) * R, y: Math.sin(a) * R, col: safeColor(g.color) }; });
+  gs.forEach((g, i) => { const a = i / gs.length * Math.PI * 2 - Math.PI / 2; cl[g.id] = { id: g.id, g, x: Math.cos(a) * R, y: Math.sin(a) * R, col: hex6(g.color) }; });
   cl._none = { id: '_none', g: null, x: 0, y: 0, col: '#9AA3B8' };
   const nodes = [], idx = {};
-  ps.forEach((c, i) => { const ck = cl[home[c.id]] || cl._none; const a = i * 2.399, rr = 14 * Math.sqrt(i % 12 + 1); const n = { id: c.id, c, cl: ck, x: ck.x + Math.cos(a) * rr, y: ck.y + Math.sin(a) * rr, vx: 0, vy: 0, r: 16 + Math.min(6, (k.relc[c.id] || 0)), col: catCol(c) }; idx[c.id] = n; nodes.push(n); });
+  ps.forEach((c, i) => { const ck = cl[home[c.id]] || cl._none; const a = i * 2.399, rr = 14 * Math.sqrt(i % 12 + 1); const n = { id: c.id, c, cl: ck, x: ck.x + Math.cos(a) * rr, y: ck.y + Math.sin(a) * rr, vx: 0, vy: 0, r: 16 + Math.min(6, (k.relc[c.id] || 0)), col: hex6(catCol(c)) }; idx[c.id] = n; nodes.push(n); });
   const edges = all('rel').filter(r => idx[r.a] && idx[r.b] && r.a !== r.b).map(r => ({ s: idx[r.a], t: idx[r.b], col: RELS[r.type] || '#C9F4FF', type: r.type }));
   const nb = {}; for (const e of edges) { (nb[e.s.id] = nb[e.s.id] || new Set()).add(e.t.id); (nb[e.t.id] = nb[e.t.id] || new Set()).add(e.s.id); }
   N = { cv, ctx, nodes, edges, idx, nb, cl, cam: { x: 0, y: 0, k: 1 }, target: null, drag: null, hover: null, sel: ui.sel && idx[ui.sel] ? ui.sel : null, group: ui.pendingGroup || ui.netGroup || '', find: '', alpha: 0, raf: 0, dirty: true };
@@ -365,7 +372,7 @@ function startNet() {
   const size = () => { const dpr = devicePixelRatio || 1; cv.width = W() * dpr; cv.height = H() * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); N.dirty = true; };
   size(); fitCam(false);
   if (!still && $('#main').classList.contains('anim')) { const t = { ...N.cam }; N.cam = { ...t, k: t.k * .55 }; N.target = t; } // zoom in on arrival
-  N.ro = new ResizeObserver(size); N.ro.observe(cv);
+  if ('ResizeObserver' in window) { N.ro = new ResizeObserver(size); N.ro.observe(cv); } else { addEventListener('resize', size); N.ro = { disconnect: () => removeEventListener('resize', size) }; }
   const toW = (px, py) => ({ x: (px - W() / 2 - N.cam.x) / N.cam.k, y: (py - H() / 2 - N.cam.y) / N.cam.k });
   const hit = (px, py) => { const p = toW(px, py); let best = null, bd = 1e9; for (const n of nodes) { const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < n.r + 8 / N.cam.k && d < bd) { bd = d; best = n; } } return best; };
   const zoomAt = (f, px = W() / 2, py = H() / 2) => { N.target = null; const before = toW(px, py); N.cam.k = Math.min(3.5, Math.max(.25, N.cam.k * f)); N.cam.x = px - W() / 2 - before.x * N.cam.k; N.cam.y = py - H() / 2 - before.y * N.cam.k; N.dirty = true; };
@@ -386,7 +393,7 @@ function startNet() {
   const loop = () => {
     if (N.target) { const t = N.target; N.cam.x += (t.x - N.cam.x) * .18; N.cam.y += (t.y - N.cam.y) * .18; N.cam.k += (t.k - N.cam.k) * .18; if (Math.abs(t.k - N.cam.k) < .002 && Math.abs(t.x - N.cam.x) < .5) { N.cam = { ...t }; N.target = null; } N.dirty = true; }
     if (N.drag) H0 = hulls();
-    if (N.dirty && !document.hidden) { draw(); N.dirty = false; }
+    if (N.dirty && !document.hidden) { N.dirty = false; try { draw(); } catch (err) { console.error(err); } }
     N.raf = requestAnimationFrame(loop);
   };
   const focusSet = () => { const f = N.sel || N.hover?.id; if (f) return new Set([f, ...(N.nb[f] || [])]); if (N.find) return new Set(nodes.filter(n => (n.c.name || '').toLowerCase().includes(N.find)).map(n => n.id)); if (N.group) return new Set(nodes.filter(n => (get(N.group)?.members || []).includes(n.id)).map(n => n.id)); return null; };
@@ -1016,6 +1023,7 @@ document.addEventListener('click', async e => {
     case 'newContact': return contactForm({ cat: 'friend', cats: ['friend'] });
     case 'editContact': return contactForm(get(id));
     case 'openSel': return openProfile(id);
+    case 'goCircles': return go('groups');
     case 'openMissed': setTab('reminders', 'Missed'); ui.qsel = ui.qjust = id; ui.revealDetail = true; if (view === 'reminders') return refresh(true); return go('reminders', true);
     case 'quickLog': return quickLog(id);
     case 'delContact': { closeModal(); closeProfile(); const c = get(id); const rels = all('rel').filter(r => r.a === id || r.b === id); const groups = all('group').filter(g2 => (g2.members || []).includes(id)).map(g2 => JSON.parse(JSON.stringify(g2)));
@@ -1142,7 +1150,7 @@ function sizeSea() { const dpr = Math.min(2, devicePixelRatio || 1); sea.width =
   bubbles = Array.from({ length: Math.round(innerWidth / 45) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 4, s: .2 + Math.random() * .6, w: Math.random() * 6 }));
   shards = Array.from({ length: Math.round(innerWidth / 70) }, () => newShard(true)); }
 function newShard(any) { const s = 4 + Math.random() * 16; return { x: Math.random() * innerWidth, y: any ? Math.random() * innerHeight : -30, s, vy: .25 + Math.random() * .7, vx: (Math.random() - .5) * .3, a: Math.random() * 6.28, va: (Math.random() - .5) * .03, k: Math.random(), pts: [[0, -s], [s * .45, s * .3], [-s * .35, s * .6]] }; }
-addEventListener('resize', () => { sizeSea(); placePill(); }); sizeSea();
+addEventListener('resize', () => { sizeSea(); placePill(); if (still) requestAnimationFrame(seaFrame); }); sizeSea();
 document.fonts?.ready.then(() => placePill()); // pill widths change once the menu font arrives
 function ripple(x, y) { if (!still) ripples.push({ x, y, t: 0 }); }
 function burst(x, y) { if (still) return; for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 5; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: Math.random() * 6, life: 1, s: 4 + Math.random() * 8 }); } ripple(x, y); }
