@@ -21,8 +21,17 @@ const KEEP = {family:30,close:15,friend:30,college:30,school:60,office:45,mentor
 // A contact can be in several categories. New records keep them in `cats` (an array); `cat` always holds the
 // first one, so older records with only `cat` keep working and nothing has to be migrated in the database.
 function catsOf(c) { const a = (Array.isArray(c?.cats) ? c.cats : [c?.cat]).filter(k => CATS[k]); return [...new Set(a)]; }
-const catCol = c => CATS[catsOf(c)[0]]?.[1] || '#3FD8FF';
-const catNames = (c, sep = ' · ') => catsOf(c).map(k => CATS[k][0]).join(sep);
+// Category priority (Config › Categories & reconnect): a person in several categories shows only the highest one
+const DEF_ORDER = Object.keys(CATS);
+let orderMemo = null;
+function catOrder() { const st = get('settings'); const raw = Array.isArray(st?.catOrder) ? st.catOrder : []; const key = raw.join(','); if (orderMemo?.key === key) return orderMemo.list; const list = [...new Set([...raw.filter(k => CATS[k]), ...DEF_ORDER])]; orderMemo = { key, list, rank: Object.fromEntries(list.map((k, i) => [k, i])) }; return list; }
+const catRank = k => { catOrder(); return orderMemo.rank[k] ?? 99; };
+const catsRanked = c => catsOf(c).sort((a, b) => catRank(a) - catRank(b));
+const topCat = c => catsRanked(c)[0] || '';
+const catCol = c => CATS[topCat(c)]?.[1] || '#3FD8FF';
+const catNames = (c, sep = ' · ') => catsRanked(c).map(k => CATS[k][0]).join(sep);
+// days before someone shows in Reconnect, per category (0 = never); a contact's own number wins
+const catKeep = k => { const v = get('settings')?.keepDays?.[k]; return v === undefined || v === null || v === '' ? KEEP[k] : Number(v); };
 // match a category written by a person ("Family", "known", "acquaintance") to its key
 function catKey(v) { v = String(v || '').trim().toLowerCase(); if (!v) return ''; if (CATS[v]) return v; for (const [k, x] of Object.entries(CATS)) if (x[0].toLowerCase() === v) return k; return { colleague: 'office', work: 'office', friends: 'friend', 'close friend': 'close', relative: 'family', teacher: 'mentor', classmate: 'school' }[v] || ''; }
 const RELS = {friend:'#5B8CFF',close:'#3FD8FF',family:'#E5173F',spouse:'#FF2E8A',sibling:'#E5173F',colleague:'#F5C842',classmate:'#8C5CFF',mentor:'#33D69F',introduced:'#C9F4FF'};
@@ -98,7 +107,9 @@ const inters = () => cache().ints;
 const firstName = id => (get(id)?.name || '').split(' ')[0];
 function lastSeen(cid) { const l = cache().last[cid]; if (l) return parse(l); const c = get(cid); return c?.added ? new Date(c.added) : null; }
 function daysSince(cid) { const d = lastSeen(cid); return d ? Math.max(0, diff(d, today())) : 999; }
-function keepDays(c) { const k = catsOf(c).map(x => KEEP[x]); return Number(c.keep) || (k.length ? Math.min(...k) : 30); } // closest category sets the default
+// keep-in-touch goal in days, 0 = not tracked. The closest category sets the default; categories set to 0 (off) are skipped.
+function keepDays(c) { if (c.keep === '0' || c.keep === 0) return 0; if (Number(c.keep) > 0) return Number(c.keep); const cs = catsOf(c); if (!cs.length) return catKeep('friend'); const k = cs.map(catKeep).filter(n => n > 0); return k.length ? Math.min(...k) : 0; }
+const isLate = c => { const k = keepDays(c); return k > 0 && daysSince(c.id) > k; };
 function nextOcc(dateStr) { const d = parse(dateStr); if (!d) return null; const t = today(); let n = new Date(t.getFullYear(), d.getMonth(), d.getDate()); if (n < t) n = new Date(t.getFullYear() + 1, d.getMonth(), d.getDate()); return n; }
 function datesOf(c) { const a = []; if (c.birthday) a.push({ key: 'bday', label: 'Birthday', date: c.birthday }); if (c.anniv) a.push({ key: 'anniv', label: 'Anniversary', date: c.anniv }); (c.dates || []).forEach((d, i) => d && d.date && a.push({ key: 'd' + i, label: d.label || 'Special day', date: d.date })); return a.filter(x => parse(x.date)); }
 function nextDate(c) { let best = null; for (const d of datesOf(c)) { const n = nextOcc(d.date); if (!best || n < best.n) best = { n, d }; } return best; }
@@ -112,7 +123,7 @@ function activeReminders() {
   for (const g of giftReminders()) { const same = out.find(r => r.key === g.key.slice(5)); if (same) same.stage += ' · Gift ideas: ' + giftsOf(g.c.id).filter(x => !x.given).slice(0, 3).map(x => x.text).join(', '); else out.push(g); }
   return out.sort((a, b) => a.left - b.left);
 }
-function overdue() { const t = today(); return people().filter(c => !c.archived && c.keep !== '0').map(c => ({ c, ds: daysSince(c.id), k: keepDays(c) })).filter(x => { const rs = get('kt_' + x.c.id); return x.ds > x.k && !(rs && rs.snooze && parse(rs.snooze) > t); }).sort((a, b) => (b.ds / b.k) - (a.ds / a.k)); }
+function overdue() { const t = today(); return people().filter(c => !c.archived && keepDays(c) > 0).map(c => ({ c, ds: daysSince(c.id), k: keepDays(c) })).filter(x => { const rs = get('kt_' + x.c.id); return x.ds > x.k && !(rs && rs.snooze && parse(rs.snooze) > t); }).sort((a, b) => (b.ds / b.k) - (a.ds / a.k)); }
 // Missed: events whose day has passed without being marked met or skipped (last 120 days), and calls logged as missed and not yet followed up
 function missedList() {
   const t = today(), out = [];
@@ -226,7 +237,7 @@ function vPeople() {
   const ps = people(); if (!ps.length) return head('PEOPLE', 'No contacts yet') + body(emptyState());
   const q = ui.q.toLowerCase();
   const gname = id => all('group').filter(g => (g.members || []).includes(id)).map(g => g.name).join(' ');
-  let list = ps.filter(c => (ui.cat === 'all' || catsOf(c).includes(ui.cat)) && (!ui.late || daysSince(c.id) > keepDays(c)) && (!q || [c.name, c.nick, c.city, c.work, c.edu, c.tags, c.notes, c.phone, gname(c.id)].join(' ').toLowerCase().includes(q)));
+  let list = ps.filter(c => (ui.cat === 'all' || catsOf(c).includes(ui.cat)) && (!ui.late || isLate(c)) && (!q || [c.name, c.nick, c.city, c.work, c.edu, c.tags, c.notes, c.phone, gname(c.id)].join(' ').toLowerCase().includes(q)));
   if (ui.sort === 'last') list.sort((a, b) => daysSince(b.id) - daysSince(a.id));
   if (ui.sort === 'next') list.sort((a, b) => (nextDate(a)?.n || 9e15) - (nextDate(b)?.n || 9e15));
   if (ui.sort === 'recent') list.sort((a, b) => daysSince(a.id) - daysSince(b.id));
@@ -235,8 +246,16 @@ function vPeople() {
   body(`<div class="rows" data-list>${list.map((c, i) => rowHTML(c, i)).join('') || `<div class="glass empty"><div class="sect">Nobody matches</div><p class="muted">Try another name, city, work or tag${ui.cat !== 'all' || ui.late ? ', or clear the filters' : ''}.</p>${B(ui.cat !== 'all' || ui.late ? 'CLEAR SEARCH AND FILTERS' : 'CLEAR SEARCH', 'clearSearch', 'sm')}</div>`}</div>`);
 }
 function rowHTML(c, i) {
-  const col = catCol(c), cs = catsOf(c), on = ui.sel === c.id, ds = daysSince(c.id), late = ds > keepDays(c), nd = nextDate(c), left = nd ? diff(today(), nd.n) : null;
-  return `<button class="row ${on ? 'on' : ''}" style="--i:${Math.min(i, 14)}" data-open="${c.id}"><div class="slice" style="background:linear-gradient(100deg,${col} 0 62%,transparent 62%)">${avatar(c)}</div><div class="stamp" style="color:${on ? 'var(--ink)' : col}">${cs.length ? CATS[cs[0]][0] + (cs.length > 1 ? ` <small title="${esc(catNames(c, ', '))}">+${cs.length - 1}</small>` : '') : ''}</div><div class="who"><div class="nm">${esc(c.name)}</div><div class="ds">${esc([c.city, c.work].filter(Boolean).join(' · '))}</div></div><div class="stats"><div class="stat"><span class="k">NEXT DATE</span><span class="v" style="color:${on ? 'var(--ink)' : 'var(--aqua)'}">${left === null ? '—' : left === 0 ? 'TODAY' : left + 'd'}</span></div><div class="stat"><span class="k">LAST TALK</span><span class="v" style="color:${late ? 'var(--red)' : on ? 'var(--ink)' : 'var(--gold)'}">${ago(ds)}</span></div></div></button>`;
+  const col = catCol(c), top = topCat(c), on = ui.sel === c.id, ds = daysSince(c.id), k = keepDays(c), late = k > 0 && ds > k, nd = nextDate(c), left = nd ? diff(today(), nd.n) : null;
+  const pct = k > 0 && ds <= 500 ? Math.min(100, Math.round(ds / k * 100)) : 0, meter = pct >= 100 ? 'var(--red)' : pct >= 75 ? 'var(--gold)' : 'var(--cyan)';
+  const sub = [c.city, c.work].filter(Boolean).join(' · ');
+  return `<button class="row ${on ? 'on' : ''}${late ? ' late' : ''}" style="--i:${Math.min(i, 14)};--c:${col}" data-open="${c.id}" aria-label="${esc(c.name)}${top ? ', ' + CATS[top][0].toLowerCase() : ''}, last talked ${ago(ds)}">`
+   + `<span class="r-av">${avatar(c)}</span>`
+   + `<span class="who"><span class="nm">${esc(c.name)}</span><span class="ds">${top ? `<i class="r-cat">${CATS[top][0]}</i>` : ''}<span class="r-sub">${esc(sub)}</span></span></span>`
+   + `<span class="stats"><span class="stat"><span class="k">NEXT DATE</span><span class="v nd">${left === null ? '—' : left === 0 ? 'TODAY' : left + 'd'}${nd && left !== null && left <= 7 ? ` <small>${esc(nd.d.label.toLowerCase())}</small>` : ''}</span></span>`
+   + `<span class="stat"><span class="k">LAST TALK</span><span class="v lt">${ago(ds)}</span></span></span>`
+   + (k > 0 ? `<span class="r-meter" title="${ds > 500 ? 'Not logged yet' : ds + ' of ' + k + ' days'}"><i style="width:${pct}%;background:${meter}"></i></span>` : '')
+   + `</button>`;
 }
 
 function openProfile(id, quiet) {
@@ -247,11 +266,11 @@ function openProfile(id, quiet) {
   const ints = inters().filter(x => (x.people || []).includes(id));
   const evs = all('event').filter(e => (e.people || []).includes(id) && e.date).sort((a, b) => b.date.localeCompare(a.date));
   const tl = [...ints.map(x => ({ d: x.date, t: `<b${isMissed(x) ? ' style="color:#ff8aa0"' : ''}>${isMissed(x) ? 'MISSED ' : ''}${esc((x.type || '').toUpperCase())}</b> ${esc(x.note || '')}` })), ...evs.map(e => ({ d: e.date, t: `<b>EVENT</b> ${esc(e.title)}${e.status === 'met' ? ' · met' : e.status === 'missed' ? ' · <span style="color:#ff8aa0">missed</span>' : ''}` })), ...memoriesOf(id).map(m => ({ d: m.date, t: `<button class="tlmem" data-act="viewMemory" data-id="${m.id}">${safePhoto(m.photo) ? `<img alt="" src="${safePhoto(m.photo)}">` : ''}<span><b>MEMORY</b> ${esc(m.text || '')}</span></button>` })), ...(c.met ? [{ d: c.met, t: `<b>FIRST MET</b> ${esc(c.metWhere || '')} ${esc(c.metHow || '')}` }] : [])].filter(x => parse(x.d)).sort((a, b) => b.d.localeCompare(a.d));
-  const kv = [['Nickname', c.nick], ['Phone', c.phone], ['Email', c.email], ['City', c.city], ['Hometown', c.home], ['Work', c.work], ['Education', c.edu], ['First met', c.met && fmt(parse(c.met)) + (c.metWhere ? ' · ' + c.metWhere : '')], ['How', c.metHow], ['Likes', c.likes], ['Dislikes', c.dislikes], ['Keep in touch', c.keep === '0' ? 'off' : 'every ' + keepDays(c) + ' days']].filter(x => x[1]);
+  const kv = [['Nickname', c.nick], ['Phone', c.phone], ['Email', c.email], ['City', c.city], ['Hometown', c.home], ['Work', c.work], ['Education', c.edu], ['First met', c.met && fmt(parse(c.met)) + (c.metWhere ? ' · ' + c.metWhere : '')], ['How', c.metHow], ['Likes', c.likes], ['Dislikes', c.dislikes], ['Keep in touch', keepDays(c) ? 'every ' + keepDays(c) + ' days' : 'off']].filter(x => x[1]);
   const tel = (c.phone || '').replace(/[^\d+]/g, ''), wa = tel.replace(/^\+/, '');
   const missing = ['phone', 'birthday', 'city', 'work'].filter(k => !c[k]);
   $('#drawer').innerHTML = `<button class="btn sm x" data-act="close"><span>CLOSE ✕</span></button>
-  <div class="pf-cat" style="color:${col}">${catNames(c)}</div>
+  <div class="pf-cat" style="color:${col}">${topCat(c) ? CATS[topCat(c)][0] : ''}${catsRanked(c).length > 1 ? `<small> · also ${catsRanked(c).slice(1).map(k => CATS[k][0].toLowerCase()).join(', ')}</small>` : ''}</div>
   <div class="pf-top">${avatar(c)}<div><div class="pf-name">${esc(c.name)}</div><div class="muted">Last talked ${ago(daysSince(c.id))}</div></div></div>
   <div class="tools pf-sec pfgrid">${tel ? `<a class="mini" href="tel:${esc(tel)}">📞 CALL</a><a class="mini" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WHATSAPP</a>` : ''}${c.email ? `<a class="mini" href="mailto:${esc(c.email)}">EMAIL</a>` : ''}<button class="mini" data-act="quickLog" data-id="${id}">✓ LOGGED A CALL</button></div>
   <div class="tools pf-sec pfgrid">${B('LOG…', 'logInter', 'red sm', `data-id="${id}"`)}${B('EDIT', 'editContact', 'sm', `data-id="${id}"`)}${B('LINK', 'newRel', 'sm', `data-id="${id}"`)}${B('+ EVENT', 'newEventWith', 'sm', `data-id="${id}"`)}${B('+ MEMORY', 'newMemory', 'sm cy', `data-id="${id}"`)}</div>
@@ -470,7 +489,7 @@ function vReminders() {
 }
 
 const CFG = {
-  General: [['app', 'Phone app & notifications', 'Install Social Link on your phone and get a morning summary as a notification.'], ['timing', 'Reminder timing', 'When reminders appear before birthdays, anniversaries and events.'], ['about', 'About Social Link', 'Version and where your data lives.']],
+  General: [['cats', 'Categories & reconnect', 'Which category shows when a person has several, and how long before someone shows in Reconnect.'], ['timing', 'Reminder timing', 'When reminders appear before birthdays, anniversaries and events.'], ['app', 'Phone app & notifications', 'Install Social Link on your phone and get a morning summary as a notification.'], ['about', 'About Social Link', 'Version and where your data lives.']],
   Account: [['profile', 'Profile', 'Your name, email and role on this server.'], ['password', 'Change password', 'Changing it signs out your other devices.'], ['sessions', 'Sign out', 'Sign out here, or on every device at once.']],
   Data: [['export', 'Export a backup', 'Download everything you saved as one JSON file.'], ['contacts', 'Import contacts', 'Bring people in from your phone or Google Contacts (vCard .vcf or CSV file).'], ['import', 'Restore a backup', 'Add records from a Social Link export file.'], ['sample', 'Sample data', 'Load example people to try every screen.'], ['erase', 'Erase my data', 'Delete every record in your account. Cannot be undone.']],
   Users: [['users', 'Accounts', 'Create, disable or remove people who use this server.'], ['newuser', 'Create an account', 'Add a person with a starting password.'], ['audit', 'Audit log', 'Sign-ins and admin actions, newest first.']],
@@ -480,10 +499,59 @@ function vSettings() {
   return head('CONFIG', 'Settings, account, data and users') + tabsw('settings') + body(
   `<div class="cfgwrap"><div><div class="info"><i>Info</i>${esc(cur[2])}</div><div class="cfgs">${list.map((x, i) => `<button class="cfg ${x === cur ? 'on' : ''}" style="--i:${i}" data-cfg="${x[0]}">${esc(x[1])}</button>`).join('')}</div></div><div class="glass panel cfgpanel${newCfg ? ' just' : ''}">${cfgPanel(cur[0])}</div></div>`);
 }
+/* ---------- Config: proper controls (switches, day chips, steppers, a drag list) ---------- */
+// save a settings change without redrawing the screen, so the control being used keeps focus and its animation
+let setTimer = 0;
+function saveSettingsQuiet(patch, msg = 'Saved') {
+  const it = { ...settings(), ...patch, updated: Date.now() }; S.items.set('settings', it); ver++;
+  clearTimeout(setTimer); setTimer = setTimeout(async () => { try { await api('PUT', '/api/items/settings', get('settings')); toast(msg); $('#navlist') && ($('#navlist').innerHTML = navHTML()); } catch (e) { toast('Not saved: ' + e.message, true); await reload(); } }, 450);
+}
+const swRow = (key, title, desc, on) => `<label class="setrow"><span class="st-t"><b>${esc(title)}</b><small>${esc(desc)}</small></span><span class="sw"><input type="checkbox" data-setting="${key}" ${on ? 'checked' : ''}><i aria-hidden="true"></i></span></label>`;
+const dayLabel = n => n === 0 ? 'On the day' : n === 1 ? '1 day before' : n === 7 ? '1 week before' : n === 14 ? '2 weeks before' : n === 30 ? '1 month before' : n + ' days before';
+const daySummary = list => { const a = [...list].sort((x, y) => y - x); if (!a.length) return 'No reminders.'; const before = a.filter(n => n > 0), on = a.includes(0); return 'You will be reminded ' + (before.length ? before.map(n => n === 7 ? 'a week' : n === 14 ? 'two weeks' : n === 30 ? 'a month' : n === 1 ? 'a day' : n + ' days').join(', ') + ' before' : '') + (on ? (before.length ? ', and on the day.' : 'on the day.') : '.'); };
+function dayChips(group, cur, presets) {
+  const all = [...new Set([...presets, ...cur])].sort((a, b) => b - a);
+  return `<div class="dchips" data-tgroup="${group}">${all.map(n => `<label class="dchip"><input type="checkbox" value="${n}" ${cur.includes(n) ? 'checked' : ''}><span>${dayLabel(n)}</span></label>`).join('')}<span class="dadd"><input type="number" min="0" max="365" inputmode="numeric" placeholder="Other" aria-label="Other number of days before"><button class="mini" type="button" data-act="addDay" data-g="${group}">+ ADD</button></span></div><p class="muted dsum" id="sum_${group}">${daySummary(cur)}</p>`;
+}
+function timingPanel() {
+  const st = settings();
+  return `<div class="sect">BIRTHDAYS, ANNIVERSARIES, SPECIAL DAYS</div><p class="muted" style="margin-top:0">Tap to turn each reminder on or off.</p>${dayChips('offsets', st.offsets, [30, 14, 7, 3, 2, 1, 0])}
+  <div class="sect" style="margin-top:22px">EVENTS</div>${dayChips('eventOffsets', st.eventOffsets, [7, 3, 2, 1, 0])}
+  <p class="muted" style="margin-top:14px">A person or an event can have its own timing in its edit form; that wins over these.</p>`;
+}
+function catsPanel() {
+  const order = catOrder(), counts = {}; for (const c of people()) for (const k of catsOf(c)) counts[k] = (counts[k] || 0) + 1;
+  const multi = people().filter(c => catsOf(c).length > 1).length;
+  return `<div class="sect">CATEGORY ORDER</div><p class="muted" style="margin-top:0">When a person is in more than one category, only the highest one shows: in lists, colours and the network.${multi ? ` ${multi} ${multi === 1 ? 'person is' : 'people are'} in more than one.` : ''} Drag a row by its handle, or use the arrows.</p>
+  <ol class="catord" id="catord">${order.map((k, i) => `<li class="co" data-k="${k}" style="--c:${CATS[k][1]}"><button class="co-h" type="button" aria-label="Drag ${CATS[k][0].toLowerCase()} to a new place" title="Drag"><i></i><i></i><i></i></button><span class="co-n">${i + 1}</span><span class="co-name">${CATS[k][0]}</span><span class="co-cnt">${counts[k] || 0} ${counts[k] === 1 ? 'person' : 'people'}</span><span class="co-mv"><button class="mini" type="button" data-act="catMove" data-k="${k}" data-v="-1" aria-label="Move ${CATS[k][0].toLowerCase()} up" ${i === 0 ? 'disabled' : ''}>▲</button><button class="mini" type="button" data-act="catMove" data-k="${k}" data-v="1" aria-label="Move ${CATS[k][0].toLowerCase()} down" ${i === order.length - 1 ? 'disabled' : ''}>▼</button></span></li>`).join('')}</ol>
+  <div class="sect" style="margin-top:24px">RECONNECT AFTER</div><p class="muted" style="margin-top:0">Days without a call or meeting before someone shows in Requests › Reconnect. Turn a category off to never get these reminders for it. If a person is in several categories, the shortest time is used; a number set on the person wins.</p>
+  <div class="setlist">${order.map(k => { const v = catKeep(k), on = v > 0; return `<div class="setrow kp${on ? '' : ' off'}" style="--c:${CATS[k][1]}" data-k="${k}"><span class="st-t"><b><i class="dot"></i>${CATS[k][0]}</b><small>${on ? 'every ' + v + ' days' : 'off'}${v !== KEEP[k] && on ? ' · default ' + KEEP[k] : ''}</small></span><span class="step"><button type="button" class="stb" data-act="keepStep" data-k="${k}" data-v="-1" aria-label="Fewer days" ${on ? '' : 'disabled'}>−</button><input type="number" min="1" max="999" inputmode="numeric" data-keep="${k}" value="${on ? v : KEEP[k]}" aria-label="Days for ${CATS[k][0].toLowerCase()}" ${on ? '' : 'disabled'}><button type="button" class="stb" data-act="keepStep" data-k="${k}" data-v="1" aria-label="More days" ${on ? '' : 'disabled'}>+</button><em>days</em></span><span class="sw"><input type="checkbox" data-keepon="${k}" ${on ? 'checked' : ''} aria-label="Reconnect reminders for ${CATS[k][0].toLowerCase()}"><i aria-hidden="true"></i></span></div>`; }).join('')}</div>
+  <div class="tools" style="margin-top:16px">${B('RESET TO DEFAULTS', 'catReset', 'sm')}</div>`;
+}
+function setKeep(k, v) { const kd = { ...(settings().keepDays || {}) }; kd[k] = v; saveSettingsQuiet({ keepDays: kd }, v ? CATS[k][0][0] + CATS[k][0].slice(1).toLowerCase() + ': every ' + v + ' days' : CATS[k][0][0] + CATS[k][0].slice(1).toLowerCase() + ': reconnect off'); const row = $(`.kp[data-k="${k}"]`); if (row) { row.classList.toggle('off', !v); row.querySelectorAll('.step button,.step input').forEach(x => x.disabled = !v); if (v) row.querySelector('[data-keep]').value = v; row.querySelector('small').textContent = v ? 'every ' + v + ' days' + (v !== KEEP[k] ? ' · default ' + KEEP[k] : '') : 'off'; } }
+function setOrder(list, animateFrom) {
+  saveSettingsQuiet({ catOrder: list }, 'Category order saved'); orderMemo = null;
+  const ol = $('#catord'); if (!ol) return refresh();
+  const before = new Map([...ol.children].map(li => [li.dataset.k, li.getBoundingClientRect().top]));
+  list.forEach((k, i) => { const li = ol.querySelector(`[data-k="${k}"]`); ol.append(li); li.querySelector('.co-n').textContent = i + 1; const [up, down] = li.querySelectorAll('[data-act=catMove]'); up.disabled = i === 0; down.disabled = i === list.length - 1; });
+  if (still) return;
+  for (const li of ol.children) { const dy = (animateFrom?.get(li.dataset.k) ?? before.get(li.dataset.k)) - li.getBoundingClientRect().top; if (!dy) continue; li.style.transition = 'none'; li.style.transform = `translateY(${dy}px)`; void li.offsetWidth; li.style.transition = ''; li.style.transform = ''; }
+}
+// drag a category row by its handle (mouse, pen or finger)
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest('.co-h'); if (!h) return; const li = h.closest('.co'), ol = li.parentElement; e.preventDefault();
+  const rows = [...ol.children], from = rows.indexOf(li), step = rows.length > 1 ? rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top : li.offsetHeight, y0 = e.clientY; let to = from;
+  li.classList.add('drag'); h.setPointerCapture(e.pointerId);
+  const move = ev => { const dy = ev.clientY - y0; to = Math.max(0, Math.min(rows.length - 1, Math.round(from + dy / step))); li.style.transform = `translateY(${dy}px)`; rows.forEach((r, i) => { if (r === li) return; r.style.transform = from < to && i > from && i <= to ? `translateY(${-step}px)` : from > to && i >= to && i < from ? `translateY(${step}px)` : ''; }); };
+  const up = () => { h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); const tops = new Map(rows.map(r => [r.dataset.k, r.getBoundingClientRect().top])); rows.forEach(r => { r.style.transition = 'none'; r.style.transform = ''; }); void ol.offsetWidth; rows.forEach(r => r.style.transition = ''); li.classList.remove('drag');
+    if (to === from) return; const list = rows.map(r => r.dataset.k); list.splice(to, 0, list.splice(from, 1)[0]); setOrder(list, tops); };
+  h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+});
 function cfgPanel(k) {
   const st = settings(), u = S.user;
   switch (k) {
-    case 'timing': return `<div class="sect">REMINDER TIMING</div><form id="setf" class="fg" style="max-width:520px"><label>Days before each important date<input name="offsets" value="${esc(st.offsets.join(', '))}" inputmode="numeric"></label><label>Days before each event<input name="eoffsets" value="${esc(st.eventOffsets.join(', '))}"></label><div class="full">${B('SAVE', 'saveSettings', 'red')}</div></form><p class="muted">Example: 7, 3, 1, 0 reminds a week before, three days before, the day before and on the day. Each contact can override this in its edit form.</p>`;
+    case 'timing': return timingPanel();
+    case 'cats': return catsPanel();
     case 'app': return appPanel();
     case 'contacts': return `<div class="sect">IMPORT CONTACTS</div><p class="muted" style="margin-top:0"><b>Google Contacts:</b> contacts.google.com › Export › Google CSV or vCard.<br><b>iPhone:</b> Contacts app › Lists › long-press All Contacts › Export.<br><b>Android:</b> Contacts › Fix &amp; manage › Export to file (.vcf).</p><div class="fg" style="max-width:560px"><label class="full">File (.vcf or .csv)<input type="file" id="ctf" accept=".vcf,.vcard,.csv,text/vcard,text/x-vcard,text/csv"></label><label>Category for people the file gives none<select id="ctcat">${Object.entries(CATS).map(([k, v]) => `<option value="${k}" ${k === 'acquaintance' ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label><div class="full">${B('CHECK FILE', 'ctPreview', 'cy')}</div></div><div id="ctres"></div>${csvHelp()}`;
     case 'about': return `<div class="sect">ABOUT</div><p>Social Link keeps your contacts, circles, history and reminders on <b>your own server</b>. Every account's data is separate; only you can see your records.</p><p class="muted">${S.items.size} records in your account. Visual style inspired by stylish game menus; all artwork and text here are original.</p>`;
@@ -540,14 +608,14 @@ function contactForm(c = {}) {
   <label>Anniversary<input type="date" name="anniv" value="${esc(c.anniv)}"></label><label>Other date: name<input name="dlabel" value="${esc(c.dates?.[0]?.label)}" placeholder="e.g. Work anniversary"></label><label>Other date<input type="date" name="ddate" value="${esc(c.dates?.[0]?.date)}"></label>
   <label>First met on<input type="date" name="met" value="${esc(c.met)}"></label><label>Where we met<input name="metWhere" value="${esc(c.metWhere)}"></label><label>How we met<input name="metHow" value="${esc(c.metHow)}"></label>
   <label>Likes<input name="likes" value="${esc(c.likes)}"></label><label>Dislikes<input name="dislikes" value="${esc(c.dislikes)}"></label><label>Tags (comma separated)<input name="tags" value="${esc(c.tags)}"></label>
-  <label>Keep in touch every … days (0 = off)<input name="keep" inputmode="numeric" value="${esc(c.keep ?? '')}" placeholder="${catsOf(c).length ? keepDays({ cats: catsOf(c) }) : KEEP.friend} (default)"></label>
+  <label>Keep in touch every … days (0 = off)<input name="keep" inputmode="numeric" value="${esc(c.keep ?? '')}" placeholder="${(n => n ? n + ' (category default)' : 'off for these categories')(keepDays({ cats: catsOf(c).length ? catsOf(c) : ['friend'] }))}"></label>
   <label>Remind … days before dates<input name="offsets" value="${esc((c.offsets || []).join(', '))}" placeholder="${st.offsets.join(', ')} (default)"></label>
   <label>Photo<input type="file" name="photo" accept="image/*"></label>
   <label class="full">Notes and memories<textarea name="notes" rows="3">${esc(c.notes)}</textarea></label>`, hasMore)}
   ${actions('delContact', c.id)}</form>`,
   async fd => { const it = { ...c, id: c.id || uid('c'), kind: 'contact', added: c.added || Date.now() }; for (const k of ['name','nick','phone','email','city','home','work','edu','birthday','anniv','met','metWhere','metHow','likes','dislikes','tags','notes']) it[k] = val(fd, k);
     const picked = fd.getAll('cats').filter(k => CATS[k]); it.cats = [...catsOf(c).filter(k => picked.includes(k)), ...picked.filter(k => !catsOf(c).includes(k))]; // keep the existing first category first
-    if (!it.cats.length) it.cats = ['friend']; it.cat = it.cats[0];
+    if (!it.cats.length) it.cats = ['friend']; it.cat = topCat(it);
     it.keep = val(fd, 'keep'); const o = val(fd, 'offsets'); it.offsets = o ? o.split(/[ ,]+/).map(Number).filter(n => n >= 0 && n < 366) : null;
     it.dates = val(fd, 'ddate') ? [{ label: val(fd, 'dlabel') || 'Special day', date: val(fd, 'ddate') }] : [];
     const f = fd.get('photo'); if (f && f.size) it.photo = await shrink(f);
@@ -961,7 +1029,7 @@ function appPanel() {
   const st = settings();
   const inst = standalone() ? '<p>✓ Installed on this device.</p>' : installEvt ? `<p class="muted">Add Social Link to your home screen. It opens full screen like a normal app.</p>${B('INSTALL APP', 'install', 'red')}` : isIOS() ? '<p class="muted">On iPhone or iPad: open this site in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>' : '<p class="muted">Use your browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>. On a computer, look for the install icon in the address bar.</p>';
   return `<div class="sect">INSTALL ON YOUR PHONE</div>${inst}<div class="sect" style="margin-top:18px">NOTIFICATIONS</div><div id="pushbox"><p class="muted">Checking…</p></div>
-  <div class="sect" style="margin-top:18px">WHAT TO SEND</div><label class="chk"><input type="checkbox" data-setting="push" ${st.push !== false ? 'checked' : ''}> Daily reminders (birthdays, events, gift ideas)</label><label class="chk"><input type="checkbox" data-setting="digest" ${st.digest !== false ? 'checked' : ''}> Monday "catch up with these 3 people" digest</label>`;
+  <div class="sect" style="margin-top:18px">WHAT TO SEND</div><div class="setlist">${swRow('push', 'Daily reminders', 'Birthdays, anniversaries, events and gift ideas, each morning.', st.push !== false)}${swRow('digest', 'Monday catch-up', 'On Mondays, the 3 people you have not talked to for the longest.', st.digest !== false)}</div>`;
 }
 
 /* ---------- swipe left/right: next or previous tab, or month on the calendar ---------- */
@@ -1024,6 +1092,10 @@ document.addEventListener('click', async e => {
     case 'editContact': return contactForm(get(id));
     case 'openSel': return openProfile(id);
     case 'goCircles': return go('groups');
+    case 'catMove': { const list = [...catOrder()], i = list.indexOf(a.dataset.k), j = i + Number(a.dataset.v); if (i < 0 || j < 0 || j >= list.length) return; list.splice(j, 0, list.splice(i, 1)[0]); setOrder(list); return a.disabled ? $(`.co[data-k="${a.dataset.k}"] [data-v="${-a.dataset.v}"]`)?.focus() : a.focus(); }
+    case 'catReset': { const st = { ...settings() }; delete st.catOrder; delete st.keepDays; orderMemo = null; await put(st); return toast('Back to the default order and days'); }
+    case 'keepStep': { const k = a.dataset.k, cur = catKeep(k) || KEEP[k], d = Number(a.dataset.v), stepBy = cur < 14 || (cur === 14 && d < 0) ? 1 : cur < 60 || (cur === 60 && d < 0) ? 5 : 15; return setKeep(k, Math.max(1, Math.min(999, cur + d * stepBy))); }
+    case 'addDay': { const g = a.dataset.g, inp = a.previousElementSibling, n = Math.round(Number(inp.value)); if (!inp.value || !(n >= 0 && n <= 365)) { inp.focus(); return toast('Type a number of days from 0 to 365', true); } const cur = settings()[g] || []; if (!cur.includes(n)) saveSettingsQuiet({ [g]: [...cur, n].sort((x, y) => y - x) }, dayLabel(n) + ': on'); return refresh(); }
     case 'openMissed': setTab('reminders', 'Missed'); ui.qsel = ui.qjust = id; ui.revealDetail = true; if (view === 'reminders') return refresh(true); return go('reminders', true);
     case 'quickLog': return quickLog(id);
     case 'delContact': { closeModal(); closeProfile(); const c = get(id); const rels = all('rel').filter(r => r.a === id || r.b === id); const groups = all('group').filter(g2 => (g2.members || []).includes(id)).map(g2 => JSON.parse(JSON.stringify(g2)));
@@ -1090,7 +1162,6 @@ document.addEventListener('click', async e => {
     case 'sample': if (people().length) return modal(`<h2>ADD SAMPLE DATA?</h2><p>You already have ${people().length} contacts. Sample people will be added next to them.</p><div class="mrow">${B('CANCEL', 'cancel', 'wh')}${B('ADD SAMPLES', 'sampleYes', 'red')}</div>`);
     // falls through
     case 'sampleYes': closeModal(); a.disabled = true; toast('Loading sample data…'); await bulk(sampleItems()); ui.flip.clear(); toast('Sample data loaded'); return refresh(true);
-    case 'saveSettings': { e.preventDefault(); const fd = new FormData($('#setf')); const p = s => val(fd, s).split(/[ ,]+/).filter(Boolean).map(Number).filter(n => n >= 0 && n < 366); await put({ ...settings(), offsets: p('offsets').length ? p('offsets') : [7, 3, 1, 0], eventOffsets: p('eoffsets').length ? p('eoffsets') : [1, 0] }); return toast('Settings saved'); }
     case 'export': download('social-link-backup-' + ymd(today()) + '.json', JSON.stringify({ app: 'social-link', version: 2, exported: new Date().toISOString(), items: [...S.items.values()] }, null, 1)); return toast('Backup downloaded');
     case 'import': { const file = $('#impf')?.files?.[0]; if (!file) return toast('Pick a file first', true); let items; try { const j = JSON.parse(await file.text()); items = (Array.isArray(j) ? j : j.items).filter(it => it && typeof it.id === 'string' && it.kind); } catch { return toast('That is not a Social Link export', true); } await bulk(items); return toast('Imported ' + items.length + ' records'); }
     case 'wipeAll': return modal(`<h2>ERASE EVERYTHING?</h2><p>This deletes all ${S.items.size} records in your account. Download a backup first if you want a copy.</p><div class="mrow">${B('CANCEL', 'cancel', 'wh')}${B('ERASE', 'wipeYes', 'red')}</div>`);
@@ -1112,9 +1183,12 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'fcat') { ui.cat = e.target.value; refresh(); }
   if (e.target.id === 'fsort') { ui.sort = e.target.value; refresh(); }
-  if (e.target.dataset.setting) { put({ ...settings(), [e.target.dataset.setting]: e.target.checked }); toast('Saved'); }
+  if (e.target.dataset.setting) saveSettingsQuiet({ [e.target.dataset.setting]: e.target.checked }, e.target.checked ? 'Turned on' : 'Turned off');
+  if (e.target.dataset.keepon) { const k = e.target.dataset.keepon; setKeep(k, e.target.checked ? (Number($(`[data-keep="${k}"]`)?.value) || KEEP[k]) : 0); }
+  if (e.target.dataset.keep) { const k = e.target.dataset.keep, n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 999) setKeep(k, n); else { e.target.value = catKeep(k) || KEEP[k]; toast('Use a number from 1 to 999', true); } }
+  const tg = e.target.closest('[data-tgroup]'); if (tg && e.target.type === 'checkbox') { const g = tg.dataset.tgroup; const list = [...tg.querySelectorAll('input[type=checkbox]:checked')].map(x => Number(x.value)); if (!list.length) { e.target.checked = true; return toast('Keep at least one reminder', true); } saveSettingsQuiet({ [g]: list.sort((x, y) => y - x) }, dayLabel(Number(e.target.value)) + (e.target.checked ? ': on' : ': off')); const sm = $('#sum_' + g); if (sm) sm.textContent = daySummary(list); }
 });
-document.addEventListener('submit', e => { const f = e.target; if (f.classList.contains('giftf')) { e.preventDefault(); const t = f.gift.value.trim(); if (t) { ui.giftFocus = true; put({ id: uid('g'), kind: 'gift', contact: f.dataset.cid, text: t.slice(0, 200), given: '', created: Date.now() }); } return; } if (f.id === 'setf' || f.id === 'pwf' || f.id === 'nuf') { e.preventDefault(); f.querySelector('[data-act]')?.click(); } });
+document.addEventListener('submit', e => { const f = e.target; if (f.classList.contains('giftf')) { e.preventDefault(); const t = f.gift.value.trim(); if (t) { ui.giftFocus = true; put({ id: uid('g'), kind: 'gift', contact: f.dataset.cid, text: t.slice(0, 200), given: '', created: Date.now() }); } return; } if (f.id === 'pwf' || f.id === 'nuf') { e.preventDefault(); f.querySelector('[data-act]')?.click(); } });
 document.addEventListener('input', e => {
   if (e.target.id === 'q') { ui.q = e.target.value; const pos = e.target.selectionStart; refresh(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); }
   if (e.target.dataset.pf) { const s = e.target.value.toLowerCase(); $$('#pk_' + e.target.dataset.pf + ' label').forEach(l => l.style.display = l.textContent.toLowerCase().includes(s) ? '' : 'none'); }
@@ -1123,6 +1197,7 @@ document.addEventListener('keydown', e => {
   if (!S.user || !$('#main')) return;
   if (e.key === 'Escape') { if ($('#modal').classList.contains('open')) return closeModal(); if (document.body.classList.contains('navopen')) { document.body.classList.remove('navopen'); $('.burger')?.setAttribute('aria-expanded', 'false'); return; } return closeProfile(); }
   if ($('#modal').classList.contains('open')) { if (e.key === 'Tab') { const f = $$('#mbox input,#mbox select,#mbox textarea,#mbox button,#mbox summary').filter(x => x.offsetParent); if (!f.length) return; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } return; }
+  if (e.key === 'Enter' && e.target.closest?.('.dadd')) { e.preventDefault(); e.target.closest('.dadd').querySelector('[data-act=addDay]').click(); return; }
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName); if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (e.key >= '1' && e.key <= '8') return go(VIEWS[e.key - 1][0]);
