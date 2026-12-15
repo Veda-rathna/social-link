@@ -46,6 +46,10 @@ const ICO = {
   phone: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h3l1.5 4.2-2.1 1.4a11 11 0 0 0 5.9 5.9l1.4-2.1 4.2 1.5v3a2 2 0 0 1-2.1 2A16.5 16.5 0 0 1 4.6 5.6a2 2 0 0 1 2-2.1z" fill="currentColor"/></svg>',
   plus: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
   minus: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>',
+  left: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5 8 12l7.5 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  right: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 16 12l-7.5 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  cal: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16V20H4zM4 10.5h16M8.5 3.5v5M15.5 3.5v5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+  clock: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 7v5.5l3.5 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
 };
 const safeColor = c => /^#[0-9a-fA-F]{3,8}$/.test(c || '') ? c : '#3FD8FF';
 const hex6 = c => { c = safeColor(c); return c.length === 4 ? '#' + c.slice(1).replace(/./g, x => x + x) : c.slice(0, 7); }; // for canvas colours that get an alpha suffix
@@ -598,6 +602,205 @@ async function loadAdmin() {
   } catch (e) { toast(e.message, true); }
 }
 
+/* ---------- themed controls: the site draws its own date, time, number, list, colour and file pickers,
+   its own checkboxes, form messages and tooltips, so nothing depends on the browser's built-in pop-ups ---------- */
+const Pop = { el: null, anchor: null };
+function popOpen(anchor, html, cls, label) {
+  popClose();
+  const el = document.createElement('div'); el.className = 'pop ' + cls; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', label);
+  el.innerHTML = html; document.body.append(el); Pop.el = el; Pop.anchor = anchor; anchor.setAttribute('aria-expanded', 'true');
+  popPlace(); return el;
+}
+function popPlace() {
+  const { el, anchor } = Pop; if (!el) return;
+  if (innerWidth <= 760) { el.classList.add('sheet'); el.style.left = el.style.top = ''; return; }
+  el.classList.remove('sheet');
+  const r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  let top = r.bottom + 6; if (top + h > innerHeight - 8 && r.top - h - 6 > 8) top = r.top - h - 6;
+  el.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px'; el.style.top = Math.max(8, Math.min(top, innerHeight - h - 8)) + 'px';
+}
+function popClose(refocus) {
+  const { el, anchor } = Pop; if (!el) return; Pop.el = null; anchor?.setAttribute('aria-expanded', 'false');
+  if (still) el.remove(); else { el.classList.add('out'); setTimeout(() => el.remove(), 160); }
+  if (refocus && anchor?.isConnected) anchor.focus({ preventScroll: true });
+}
+document.addEventListener('pointerdown', e => { if (Pop.el && !Pop.el.contains(e.target) && !Pop.anchor?.contains(e.target)) popClose(); }, true);
+document.addEventListener('keydown', e => { if (Pop.el && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); popClose(true); } }, true);
+document.addEventListener('scroll', e => { if (Pop.el && !Pop.el.contains(e.target)) { if (Pop.anchor?.isConnected) popPlace(); else popClose(); } }, true);
+addEventListener('resize', () => popPlace());
+const fieldName = inp => (inp.closest('label')?.firstChild?.textContent || inp.getAttribute('aria-label') || inp.name || '').replace(/\s*\*\s*$/, '').trim();
+const setVal = (inp, v) => { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); inp._sync?.(); fieldOk(inp); };
+const pickBtn = (inp, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fpick ' + cls; b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false'); inp.after(b); inp._btn = b; return b; };
+const hideNative = (inp, type) => { if (inp.required) { inp.dataset.req = '1'; inp.required = false; } if (type) inp.type = type; inp.dataset.enh = '1'; };
+
+// date: a month grid with year jump, TODAY and CLEAR; the stored value stays YYYY-MM-DD
+const dText = v => { const d = parse(v); return d ? d.getDate() + ' ' + MON[d.getMonth()].slice(0, 3) + ' ' + d.getFullYear() : ''; };
+function enhDate(inp) {
+  hideNative(inp, 'hidden'); const b = pickBtn(inp, 'dpick');
+  inp._sync = () => { b.innerHTML = `<span>${inp.value ? dText(inp.value) : 'Pick a date'}</span>${ICO.cal}`; b.classList.toggle('empty', !inp.value); b.setAttribute('aria-label', fieldName(inp) + ': ' + (inp.value ? dText(inp.value) : 'not set') + '. Open date picker'); };
+  inp._sync(); b.onclick = () => datePop(inp, b);
+}
+function datePop(inp, b) {
+  const t = today(); let cur = parse(inp.value) || t, mode = 'days', yBase = cur.getFullYear() - 7;
+  const el = popOpen(b, '', 'dpop', 'Pick a date');
+  const draw = focus => {
+    const y = cur.getFullYear(), m = cur.getMonth();
+    let body;
+    if (mode === 'years') body = `<div class="dp-yrs">${Array.from({ length: 16 }, (_, i) => yBase + i).map(yy => `<button type="button" class="dp-c${yy === y ? ' sel' : ''}${yy === t.getFullYear() ? ' now' : ''}" data-y="${yy}">${yy}</button>`).join('')}</div>`;
+    else {
+      const first = new Date(y, m, 1), start = addDays(first, -first.getDay()), sel = inp.value;
+      body = `<div class="dp-wd">${WD.map(w => `<span>${w.slice(0, 2)}</span>`).join('')}</div><div class="dp-days" role="grid">${Array.from({ length: 42 }, (_, i) => addDays(start, i)).map(d => { const k = ymd(d); return `<button type="button" class="dp-c${d.getMonth() !== m ? ' off' : ''}${k === ymd(t) ? ' now' : ''}${k === sel ? ' sel' : ''}" data-d="${k}" tabindex="${k === ymd(cur) ? 0 : -1}" aria-label="${fmtLong(d)}"${k === sel ? ' aria-pressed="true"' : ''}>${d.getDate()}</button>`; }).join('')}</div>`;
+    }
+    el.innerHTML = `<div class="dp-h"><button type="button" class="dp-nav" data-nav="-1" aria-label="${mode === 'years' ? 'Earlier years' : 'Previous month'}">${ICO.left}</button><button type="button" class="dp-t" data-mode aria-label="${mode === 'years' ? 'Back to months' : 'Pick a year'}">${mode === 'years' ? yBase + ' – ' + (yBase + 15) : MON[m] + ' <b>' + y + '</b>'}</button><button type="button" class="dp-nav" data-nav="1" aria-label="${mode === 'years' ? 'Later years' : 'Next month'}">${ICO.right}</button></div>${body}<div class="dp-f"><button type="button" class="mini" data-today>TODAY</button>${inp.dataset.req ? '' : '<button type="button" class="mini" data-clear>CLEAR</button>'}</div>`;
+    if (focus) (el.querySelector('.dp-days [tabindex="0"]') || el.querySelector('.dp-yrs .sel') || el.querySelector('.dp-t')).focus({ preventScroll: true });
+    popPlace();
+  };
+  el.onclick = e => {
+    const q = s => e.target.closest(s);
+    if (q('[data-d]')) { popClose(true); return setVal(inp, q('[data-d]').dataset.d); }
+    if (q('[data-today]')) { popClose(true); return setVal(inp, ymd(t)); }
+    if (q('[data-clear]')) { popClose(true); return setVal(inp, ''); }
+    if (q('[data-y]')) { cur = new Date(+q('[data-y]').dataset.y, cur.getMonth(), Math.min(cur.getDate(), 28)); mode = 'days'; return draw(true); }
+    if (q('[data-mode]')) { mode = mode === 'years' ? 'days' : 'years'; yBase = cur.getFullYear() - 7; return draw(true); }
+    const n = q('[data-nav]'); if (n) { const k = +n.dataset.nav; if (mode === 'years') yBase += 16 * k; else cur = new Date(cur.getFullYear(), cur.getMonth() + k, 1); draw(); el.querySelector(`[data-nav="${k}"]`).focus({ preventScroll: true }); }
+  };
+  el.onkeydown = e => {
+    if (mode !== 'days' || !e.target.dataset.d) return;
+    const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (mv) { e.preventDefault(); cur = addDays(parse(e.target.dataset.d), mv); return draw(true); }
+    if (e.key === 'PageUp' || e.key === 'PageDown') { e.preventDefault(); const d = parse(e.target.dataset.d); cur = new Date(d.getFullYear(), d.getMonth() + (e.key === 'PageDown' ? 1 : -1), Math.min(d.getDate(), 28)); draw(true); }
+  };
+  draw(true);
+}
+
+// time: hour grid and 5-minute grid; the value stays HH:MM (24 hour, as shown everywhere else)
+function enhTime(inp) {
+  hideNative(inp, 'hidden'); const b = pickBtn(inp, 'tpick');
+  inp._sync = () => { b.innerHTML = `<span>${inp.value || 'Any time'}</span>${ICO.clock}`; b.classList.toggle('empty', !inp.value); b.setAttribute('aria-label', fieldName(inp) + ': ' + (inp.value || 'not set') + '. Open time picker'); };
+  inp._sync(); b.onclick = () => timePop(inp, b);
+}
+function timePop(inp, b) {
+  let [h, m] = (inp.value || '').split(':'); h = h ?? ''; m = m ?? '';
+  const el = popOpen(b, '', 'tpop', 'Pick a time');
+  const draw = focusSel => {
+    el.innerHTML = `<div class="tp-cols"><div><div class="tp-l">HOUR</div><div class="tp-g h">${Array.from({ length: 24 }, (_, i) => pad(i)).map(x => `<button type="button" class="dp-c${x === h ? ' sel' : ''}" data-h="${x}">${x}</button>`).join('')}</div></div><div><div class="tp-l">MINUTE</div><div class="tp-g m">${Array.from({ length: 12 }, (_, i) => pad(i * 5)).map(x => `<button type="button" class="dp-c${x === m ? ' sel' : ''}" data-m="${x}"${h ? '' : ' disabled'}>:${x}</button>`).join('')}</div></div></div><div class="dp-f"><span class="tp-v">${h ? h + ':' + (m || '00') : 'Pick an hour'}</span>${inp.dataset.req ? '' : '<button type="button" class="mini" data-clear>NO TIME</button>'}</div>`;
+    (el.querySelector(focusSel) || el.querySelector('.tp-g.h .sel') || el.querySelector('.tp-g.h button:nth-child(10)')).focus({ preventScroll: true });
+  };
+  el.onclick = e => {
+    const q = s => e.target.closest(s);
+    if (q('[data-h]')) { h = q('[data-h]').dataset.h; m = m || '00'; setVal(inp, h + ':' + m); return draw('.tp-g.m .sel'); }
+    if (q('[data-m]')) { m = q('[data-m]').dataset.m; popClose(true); return setVal(inp, h + ':' + m); }
+    if (q('[data-clear]')) { popClose(true); setVal(inp, ''); }
+  };
+  draw();
+}
+
+// lists (select): a themed list; long lists get a filter box
+function enhSelect(s) {
+  s.dataset.enh = '1'; s.classList.add('vh'); s.tabIndex = -1; s.setAttribute('aria-hidden', 'true');
+  const b = pickBtn(s, 'spick' + (s.classList.contains('selbox') ? ' selbox' : '')); b.setAttribute('aria-haspopup', 'listbox');
+  s._sync = () => { const o = s.selectedOptions[0]; b.innerHTML = `<span>${esc(o?.textContent || 'Choose…')}</span>${ICO.down}`; b.setAttribute('aria-label', (fieldName(s) || 'Choose') + ': ' + (o?.textContent || 'nothing chosen')); };
+  s._sync(); b.onclick = () => selectPop(s, b);
+}
+function selectPop(s, b) {
+  const opts = [...s.options], many = opts.length > 8;
+  const row = o => `<button type="button" role="option" class="sp-o${o.selected ? ' sel' : ''}" data-v="${esc(o.value)}" aria-selected="${o.selected}"${o.disabled ? ' disabled' : ''}>${esc(o.textContent)}</button>`;
+  const list = [...s.children].map(c => c.tagName === 'OPTGROUP' ? `<div class="sp-g">${esc(c.label)}</div>${[...c.children].map(row).join('')}` : row(c)).join('');
+  const el = popOpen(b, `${many ? '<input class="sp-f" placeholder="Type to filter…" aria-label="Filter the list" autocomplete="off">' : ''}<div class="sp-l" role="listbox">${list}</div>`, 'spop', fieldName(s) || 'Choose');
+  el.style.minWidth = Math.max(180, b.offsetWidth) + 'px'; popPlace();
+  const items = () => [...el.querySelectorAll('.sp-o:not([hidden]):not(:disabled)')];
+  (el.querySelector('.sp-f') || el.querySelector('.sp-o.sel') || items()[0])?.focus({ preventScroll: true });
+  el.querySelector('.sp-o.sel')?.scrollIntoView({ block: 'nearest' });
+  el.onclick = e => { const o = e.target.closest('.sp-o'); if (!o) return; popClose(true); if (s.value !== o.dataset.v) setVal(s, o.dataset.v); };
+  el.oninput = e => { const q = e.target.value.toLowerCase(); el.querySelectorAll('.sp-o').forEach(o => o.hidden = !o.textContent.toLowerCase().includes(q)); };
+  el.onkeydown = e => {
+    const it = items(); if (!it.length) return; const i = it.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); it[Math.max(0, Math.min(it.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))].focus(); }
+    else if (e.key === 'Enter' && e.target.classList.contains('sp-f')) { e.preventDefault(); it[0].click(); }
+    else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); it[e.key === 'Home' ? 0 : it.length - 1].focus(); }
+  };
+}
+
+// numbers: a text box that only takes digits, with − and + buttons
+function enhNumber(inp) {
+  const min = inp.min === '' ? -Infinity : +inp.min, max = inp.max === '' ? Infinity : +inp.max;
+  hideNative(inp, 'text'); inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.dataset.min = min; inp.dataset.max = max;
+  if (inp.closest('.step,.dadd')) return; // these already have their own buttons
+  const w = document.createElement('span'); w.className = 'nstep'; inp.before(w);
+  w.innerHTML = `<button type="button" class="stb" data-n="-1" aria-label="Less">${ICO.minus}</button>`; w.append(inp); w.insertAdjacentHTML('beforeend', `<button type="button" class="stb" data-n="1" aria-label="More">${ICO.plus}</button>`);
+  w.onclick = e => { const n = e.target.closest('[data-n]'); if (!n) return; const v = Math.max(min, Math.min(max, (Number(inp.value) || 0) + Number(n.dataset.n))); setVal(inp, String(v)); };
+}
+document.addEventListener('input', e => { const i = e.target; if (i.dataset?.min !== undefined && i.inputMode === 'numeric') { const v = i.value.replace(/[^\d]/g, ''); if (v !== i.value) i.value = v; } }, true);
+
+// colours: a swatch grid of the theme colours
+const SWATCHES = ['#3FD8FF', '#5FF2FF', '#1752E8', '#0B2A9E', '#7C5CFF', '#B37CFF', '#FF2E8A', '#E5173F', '#FF7A45', '#F5C842', '#7CE38B', '#2EC4A6', '#9AA3B8', '#F4F8FF'];
+function enhColor(inp) {
+  hideNative(inp, 'hidden'); const b = pickBtn(inp, 'cpick');
+  inp._sync = () => { b.innerHTML = `<i style="background:${safeColor(inp.value)}"></i><span>${safeColor(inp.value).toUpperCase()}</span>`; b.setAttribute('aria-label', fieldName(inp) + ': ' + inp.value + '. Open colour picker'); };
+  inp._sync();
+  b.onclick = () => { const cur = safeColor(inp.value).toUpperCase(), list = SWATCHES.includes(cur) ? SWATCHES : [cur, ...SWATCHES];
+    const el = popOpen(b, `<div class="cp-g">${list.map(c => `<button type="button" class="cp-s${c === cur ? ' sel' : ''}" data-c="${c}" style="--s:${c}" aria-label="Colour ${c}"></button>`).join('')}</div>`, 'cpop', 'Pick a colour');
+    (el.querySelector('.sel') || el.querySelector('button')).focus({ preventScroll: true });
+    el.onclick = e => { const s = e.target.closest('[data-c]'); if (!s) return; popClose(true); setVal(inp, s.dataset.c); };
+  };
+}
+
+// files: the system file window still opens (no website can avoid that), but the button and the file name are ours
+function enhFile(inp) {
+  inp.dataset.enh = '1'; inp.classList.add('vh'); inp.tabIndex = -1;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'fpick fbtn'; inp.after(b);
+  const img = /image/.test(inp.accept);
+  const sync = () => { const f = inp.files?.[0]; b.innerHTML = `<b>${img ? 'CHOOSE PHOTO' : 'CHOOSE FILE'}</b><span>${f ? esc(f.name) : 'Nothing chosen yet'}</span>`; b.classList.toggle('empty', !f); };
+  sync(); inp.addEventListener('change', sync); b.onclick = () => inp.click();
+}
+
+// form messages: our own note under the field instead of the browser's bubble
+function fieldOk(el) { const w = el._btn || el; w.classList?.remove('bad'); w.parentElement?.querySelector(':scope > .ferr')?.remove(); }
+function formOk(f) {
+  f.querySelectorAll('.ferr').forEach(x => x.remove()); f.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
+  let first = null;
+  for (const el of f.querySelectorAll('input,select,textarea')) {
+    let msg = '';
+    if (el.dataset.req && !el.value) msg = el.type === 'hidden' && el._btn?.classList.contains('tpick') ? 'Pick a time' : el._btn?.classList.contains('dpick') ? 'Pick a date' : 'Choose one';
+    else if (el.type !== 'hidden' && el.willValidate && !el.checkValidity()) { const v = el.validity; msg = v.valueMissing ? 'Please fill this in' : v.typeMismatch ? (el.type === 'email' ? 'Enter an email address like name@example.com' : 'Check this value') : v.tooShort ? `Use at least ${el.minLength} characters` : v.tooLong ? `Use at most ${el.maxLength} characters` : 'Check this value'; }
+    if (!msg) continue;
+    const w = el._btn || el; w.classList.add('bad'); const p = document.createElement('span'); p.className = 'ferr'; p.setAttribute('role', 'alert'); p.textContent = msg; w.after(p);
+    if (!first) first = w;
+  }
+  if (first) { first.closest('details')?.setAttribute('open', ''); first.focus({ preventScroll: true }); first.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }); }
+  return !first;
+}
+document.addEventListener('input', e => e.target.classList?.contains('bad') && fieldOk(e.target));
+
+// tooltips: hover hints drawn by the site (mouse only; touch screens never showed them)
+const Tip = { el: null, t: 0, on: null };
+function tipHide() { clearTimeout(Tip.t); Tip.on = null; Tip.el?.classList.remove('show'); }
+document.addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse') return;
+  const t = e.target.closest?.('[title],[data-tip]'); if (!t) return tipHide(); if (t === Tip.on) return;
+  if (t.hasAttribute('title')) { const s = t.getAttribute('title'); t.removeAttribute('title'); if (!s) return; t.dataset.tip = s; if (!t.hasAttribute('aria-label') && !t.textContent.trim()) t.setAttribute('aria-label', s); }
+  tipHide(); Tip.on = t;
+  Tip.t = setTimeout(() => {
+    if (!t.isConnected || Tip.on !== t) return;
+    if (!Tip.el) { Tip.el = document.createElement('div'); Tip.el.className = 'tip'; Tip.el.setAttribute('role', 'tooltip'); document.body.append(Tip.el); }
+    Tip.el.textContent = t.dataset.tip; Tip.el.classList.add('show');
+    const r = t.getBoundingClientRect(), w = Tip.el.offsetWidth, h = Tip.el.offsetHeight; let top = r.bottom + 8; if (top + h > innerHeight - 6) top = r.top - h - 8;
+    Tip.el.style.left = Math.max(6, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 6)) + 'px'; Tip.el.style.top = Math.max(6, top) + 'px';
+  }, 450);
+});
+for (const ev of ['pointerdown', 'keydown', 'scroll']) document.addEventListener(ev, tipHide, true);
+
+// upgrade every control as soon as it appears, before it is painted
+const ENH = { 'input[type=date]': enhDate, 'input[type=time]': enhTime, 'input[type=number]': enhNumber, 'input[type=color]': enhColor, 'input[type=file]:not([hidden])': enhFile, 'select:not([data-enh])': enhSelect };
+function enhance(node) {
+  if (node.nodeType !== 1) return;
+  if (node.tagName === 'FORM') node.noValidate = true; node.querySelectorAll('form').forEach(f => f.noValidate = true);
+  for (const [sel, fn] of Object.entries(ENH)) for (const el of [node, ...node.querySelectorAll(sel)]) if (el.matches(sel) && !el.dataset.enh && !el.closest('.pop')) fn(el);
+  node.querySelectorAll('#mbox input:not([autocomplete])').forEach(i => i.autocomplete = 'off');
+}
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) enhance(n); }).observe(document.documentElement, { childList: true, subtree: true });
+document.addEventListener('reset', e => setTimeout(() => e.target.querySelectorAll('[data-enh]').forEach(x => x._sync?.())));
+
 /* ---------- forms: the essentials first, everything else under "More details" ---------- */
 function picker(name, sel = []) { return `<input placeholder="Type to filter people…" data-pf="${name}" style="margin-bottom:4px" aria-label="Filter people"><div class="picker" id="pk_${name}">${people().sort((a, b) => sel.includes(b.id) - sel.includes(a.id)).map(c => `<label><input type="checkbox" name="${name}" value="${c.id}" ${sel.includes(c.id) ? 'checked' : ''}>${esc(c.name)}</label>`).join('') || '<span class="muted">Add contacts first</span>'}</div>`; }
 let lastFocus = null;
@@ -605,11 +808,11 @@ let modalTimer = 0;
 function modal(html, onsubmit) {
   const md = $('#modal'); clearTimeout(modalTimer); if (!md.classList.contains('open')) lastFocus = document.activeElement; md.classList.remove('closing');
   $('#mbox').innerHTML = html + '<button class="mx" type="button" data-act="cancel" aria-label="Close">✕</button>'; $('#mbox').scrollTop = 0; md.classList.add('open');
-  const f = $('#mbox form'); f && (f.onsubmit = e => { e.preventDefault(); onsubmit(new FormData(f), f); });
-  setTimeout(() => { const i = $('#mbox input:not([type=radio]):not([type=checkbox]):not([type=file]),#mbox select,#mbox textarea') || $('#mbox .mrow button,#mbox button'); i && i.focus({ preventScroll: true }); }, 60);
+  const f = $('#mbox form'); f && (f.onsubmit = e => { e.preventDefault(); if (!formOk(f)) return; popClose(); onsubmit(new FormData(f), f); });
+  setTimeout(() => { const i = $('#mbox input:not([type=radio]):not([type=checkbox]):not([type=file]):not([type=hidden]):not(.vh),#mbox textarea') || $('#mbox .mrow button,#mbox button'); i && i.focus({ preventScroll: true }); }, 60);
 }
 function closeModal() {
-  const md = $('#modal'); if (!md.classList.contains('open')) return;
+  const md = $('#modal'); if (!md.classList.contains('open')) return; popClose();
   const done = () => { md.classList.remove('open', 'closing'); };
   if (still) done(); else { md.classList.add('closing'); clearTimeout(modalTimer); modalTimer = setTimeout(done, 180); }
   lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true });
@@ -1038,8 +1241,9 @@ async function fillPush() {
   else h = `<p class="muted">Get a short summary each morning, even when Social Link is closed.</p>${B('TURN ON NOTIFICATIONS', 'pushOn', 'red')}`;
   el.innerHTML = h;
 }
-async function pushOn() {
+async function pushOn(go) {
   const p = await pushState(); if (!p.key || !p.supported) return fillPush();
+  if (!go && Notification.permission === 'default') return modal(`<h2>TURN ON NOTIFICATIONS?</h2><p>Social Link can send this device a short summary each morning: birthdays, events, gift ideas, and on Mondays the people to catch up with.</p><p>Next, your browser asks once whether this site may show notifications. Choose <b>Allow</b>. You can turn them off here any time.</p><div class="mrow">${B('NOT NOW', 'cancel', 'wh')}${B('CONTINUE', 'pushGo', 'red')}</div>`);
   const perm = await Notification.requestPermission(); if (perm !== 'granted') { toast('Notifications were not allowed', true); return fillPush(); }
   try { const reg = await navigator.serviceWorker.ready; const sub = p.sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(p.key) });
     await api('POST', '/api/push/subscribe', { subscription: sub.toJSON(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }); toast('Notifications are on'); }
@@ -1177,6 +1381,7 @@ document.addEventListener('click', async e => {
       await bulk(items); ui.ctImport = null; return toast('Imported ' + items.length + ' people'); }
     case 'install': if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; refresh(); } return;
     case 'pushOn': return pushOn();
+    case 'pushGo': closeModal(); return pushOn(true);
     case 'pushOff': return pushOff();
     case 'pushTest': { const j = await api('POST', '/api/push/test'); return toast(j.devices ? 'Test sent. It should appear in a few seconds.' : 'No device is subscribed yet', !j.devices); }
     case 'close': return closeProfile();
@@ -1188,12 +1393,12 @@ document.addEventListener('click', async e => {
     case 'import': { const file = $('#impf')?.files?.[0]; if (!file) return toast('Pick a file first', true); let items; try { const j = JSON.parse(await file.text()); items = (Array.isArray(j) ? j : j.items).filter(it => it && typeof it.id === 'string' && it.kind); } catch { return toast('That is not a Social Link export', true); } await bulk(items); return toast('Imported ' + items.length + ' records'); }
     case 'wipeAll': return modal(`<h2>ERASE EVERYTHING?</h2><p>This deletes all ${S.items.size} records in your account. Download a backup first if you want a copy.</p><div class="mrow">${B('CANCEL', 'cancel', 'wh')}${B('ERASE', 'wipeYes', 'red')}</div>`);
     case 'wipeYes': closeModal(); closeProfile(); await api('DELETE', '/api/items'); await reload(); return toast('All data erased');
-    case 'changePw': { e.preventDefault(); if (!$('#pwf').reportValidity()) return; const fd = new FormData($('#pwf')); if (fd.get('next') !== fd.get('next2')) return toast('The new passwords do not match', true); await api('POST', '/api/auth/password', { current: fd.get('current'), next: fd.get('next') }); $('#pwf').reset(); return toast('Password changed. Other devices are signed out.'); }
+    case 'changePw': { e.preventDefault(); if (!formOk($('#pwf'))) return; const fd = new FormData($('#pwf')); if (fd.get('next') !== fd.get('next2')) return toast('The new passwords do not match', true); await api('POST', '/api/auth/password', { current: fd.get('current'), next: fd.get('next') }); $('#pwf').reset(); return toast('Password changed. Other devices are signed out.'); }
     case 'menu': { const o = document.body.classList.toggle('navopen'); a.setAttribute('aria-expanded', o); return; }
     case 'menuClose': document.body.classList.remove('navopen'); $('.burger')?.setAttribute('aria-expanded', 'false'); return;
     case 'logout': await api('POST', '/api/auth/logout'); S.user = null; Music.stop(); S.items = new Map(); return authScreen('login', 'Signed out.');
     case 'logoutAll': await api('POST', '/api/auth/logout-all'); S.user = null; Music.stop(); S.items = new Map(); return authScreen('login', 'Signed out on every device.');
-    case 'createUser': { e.preventDefault(); const f2 = $('#nuf'); if (!f2.reportValidity()) return; const fd = new FormData(f2); await api('POST', '/api/admin/users', { name: val(fd, 'name'), email: val(fd, 'email'), password: fd.get('password'), role: val(fd, 'role') }); f2.reset(); return toast('Account created'); }
+    case 'createUser': { e.preventDefault(); const f2 = $('#nuf'); if (!formOk(f2)) return; const fd = new FormData(f2); await api('POST', '/api/admin/users', { name: val(fd, 'name'), email: val(fd, 'email'), password: fd.get('password'), role: val(fd, 'role') }); f2.reset(); return toast('Account created'); }
     case 'uToggle': await api('PATCH', '/api/admin/users/' + id, { disabled: a.dataset.v === '1' }); toast(a.dataset.v === '1' ? 'Account disabled' : 'Account enabled'); return loadAdmin();
     case 'uRole': await api('PATCH', '/api/admin/users/' + id, { role: a.dataset.v }); toast('Role changed'); return loadAdmin();
     case 'uPw': return modal(`<h2>RESET PASSWORD</h2><p>Set a new password for ${esc(a.dataset.name)}. They will be signed out everywhere.</p><form class="fg" style="grid-template-columns:1fr"><label>New password (8+)<input type="password" name="pw" minlength="8" autocomplete="new-password" required></label><div class="mrow">${B('CANCEL', 'cancel', 'wh', 'type="button"')}<button class="btn red" type="submit"><span>RESET</span></button></div></form>`, async fd => { try { await api('PATCH', '/api/admin/users/' + id, { password: fd.get('pw') }); closeModal(); toast('Password reset'); } catch (err) { toast(err.message, true); } });
@@ -1218,7 +1423,7 @@ document.addEventListener('input', e => {
 document.addEventListener('keydown', e => {
   if (!S.user || !$('#main')) return;
   if (e.key === 'Escape') { if ($('#modal').classList.contains('open')) return closeModal(); if (document.body.classList.contains('navopen')) { document.body.classList.remove('navopen'); $('.burger')?.setAttribute('aria-expanded', 'false'); return; } return closeProfile(); }
-  if ($('#modal').classList.contains('open')) { if (e.key === 'Tab') { const f = $$('#mbox input,#mbox select,#mbox textarea,#mbox button,#mbox summary').filter(x => x.offsetParent); if (!f.length) return; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } return; }
+  if ($('#modal').classList.contains('open')) { if (e.key === 'Tab') { const f = $$('#mbox input,#mbox select,#mbox textarea,#mbox button,#mbox summary').filter(x => x.offsetParent && !x.classList.contains('vh') && x.type !== 'hidden'); if (!f.length) return; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } return; }
   if (e.key === 'Enter' && e.target.closest?.('.dadd')) { e.preventDefault(); e.target.closest('.dadd').querySelector('[data-act=addDay]').click(); return; }
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName); if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
@@ -1284,7 +1489,7 @@ const Music = (() => {
     box.classList.toggle('on', on); box.classList.toggle('muted', pref.muted);
     $('#muPlay').disabled = !has; if (paint.on !== on) { paint.on = on; $('#muPlay').innerHTML = on ? ICO.pause : ICO.play; $('#muSt').innerHTML = on ? ICO.pause : ICO.play; } $('#muPlay').setAttribute('aria-label', on ? 'Pause music' : 'Play music');
     $('#muMute').setAttribute('aria-pressed', String(pref.muted)); $('#muMute').setAttribute('aria-label', pref.muted ? 'Unmute' : 'Mute');
-    $('#muVol').value = pref.muted ? 0 : pref.vol;
+    $('#muVol').value = pref.muted ? 0 : pref.vol; $('#muVol').style.setProperty('--v', (pref.muted ? 0 : pref.vol) + '%');
   };
   // ears hear loudness on a log scale, so map the slider to decibels (-40 dB … 0 dB) for an even change all the way
   const gain = v => v <= 0 ? 0 : Math.pow(10, (v - 100) * 0.4 / 20);
