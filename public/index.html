@@ -80,9 +80,11 @@ main>.head,main>.tabsw,main>.filters{flex:none}
 .tabsw{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
 .chev{border:0;background:none;color:var(--red);font:900 32px/1 var(--cond);cursor:pointer;padding:0 4px;filter:drop-shadow(1px 1px 0 var(--paper))}
 .kc{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 5px;border:2px solid var(--paper);background:var(--ink);color:var(--paper);font:800 15px/1 var(--cond);border-radius:4px;font-style:normal}
-.pills{display:flex;background:rgba(7,7,13,.8);border-radius:24px;padding:3px;gap:2px}
-.pill{border:0;background:none;color:var(--paper);font:italic 800 18px var(--cond);padding:3px 16px;border-radius:20px;cursor:pointer;white-space:nowrap;position:relative}
-.pill.on{background:var(--paper);color:var(--ink)}
+.pills{display:flex;background:rgba(7,7,13,.8);border-radius:24px;padding:3px;gap:2px;position:relative}
+.pill{border:0;background:none;color:var(--paper);font:italic 800 18px var(--cond);padding:3px 16px;border-radius:20px;cursor:pointer;white-space:nowrap;position:relative;z-index:1;transition:color .25s}
+.pill:hover:not(.on){color:var(--aqua)}
+.pill.on{color:var(--ink)}
+.pind{position:absolute;left:0;top:3px;bottom:3px;width:0;background:var(--paper);border-radius:20px;z-index:0;transition:transform .38s cubic-bezier(.2,.8,.2,1),width .38s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 0 2px rgba(229,23,63,.0)}
 .pill .n{display:inline-block;margin-left:5px;background:var(--red);color:#fff;border-radius:9px;font:700 12px/18px Barlow;min-width:18px;padding:0 4px;vertical-align:2px}
 .dots{display:flex;gap:6px;align-items:center}
 .dots i{width:8px;height:8px;border-radius:50%;background:var(--paper);opacity:.45}.dots i.on{opacity:1;box-shadow:0 0 0 2px var(--abyss),0 0 0 4px var(--paper)}
@@ -198,7 +200,7 @@ main>.head,main>.tabsw,main>.filters{flex:none}
 /* profile drawer */
 #drawer{position:fixed;top:0;right:0;bottom:0;width:min(500px,100%);z-index:20;transform:translateX(105%);transition:transform .4s cubic-bezier(.2,.8,.2,1);overflow-y:auto;padding:22px 26px 60px 44px;background:#071244;border-left:3px solid var(--cyan);box-shadow:-20px 0 60px rgba(0,0,0,.45)}
 #drawer.open{transform:none}
-#drawer .x{position:absolute;top:16px;right:18px}
+#drawer .x{position:fixed;top:16px;right:18px;z-index:2}
 .pf-cat{font:italic 900 17px var(--cond);margin:8px 0 0;transform:rotate(-5deg);width:max-content}
 .pf-top{display:flex;gap:16px;align-items:center;margin:6px 0 12px}
 .pf-top .av{width:84px;height:84px;font-size:34px;transform:none;border:3px solid var(--cyan)}
@@ -237,7 +239,7 @@ details.more{grid-column:1/-1;border-top:1px solid #c6d0ea;padding-top:8px}
 details.more summary{cursor:pointer;font:italic 800 18px var(--cond);color:var(--ocean);list-style:none;padding:4px 0}
 details.more summary::before{content:"+ "}details.more[open] summary::before{content:"− "}
 details.more .fg{margin-top:8px}
-.picker input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;accent-color:var(--blue,#1c5cff)}
+.picker input[type=checkbox]{width:18px;height:18px;flex:0 0 18px;accent-color:var(--red)}
 .row.on .stamp{color:var(--ink);opacity:1}
 .picker{max-height:150px;overflow-y:auto;background:#e8eefc;padding:6px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:2px 10px}
 .picker label{flex-direction:row;align-items:center;gap:8px;padding:5px 2px;min-height:32px;cursor:pointer;font-weight:500;font-size:var(--fs-s);color:var(--ink)}
@@ -260,9 +262,9 @@ details.more .fg{margin-top:8px}
 .day.off{visibility:hidden}.day.past{opacity:.55}
 .day .dot{width:7px;height:7px;border-radius:50%;background:var(--paper);margin-top:3px}
 .day .dot.miss{background:var(--red)}
-.day.today::before{content:"";position:absolute;width:50px;height:44px;background:var(--pink);clip-path:polygon(50% 0,100% 100%,0 100%);z-index:-1;transform:rotate(-12deg) translateY(4px)}
+.day.today::before{content:"";position:absolute;left:50%;top:50%;width:46px;height:40px;margin:-22px 0 0 -23px;background:var(--pink);clip-path:polygon(14% 0,100% 0,86% 100%,0 100%);z-index:-1;box-shadow:0 0 0 0 var(--pink)}
 .day.today{color:var(--ink);font-weight:800}
-.day.sel::after{content:"";position:absolute;width:48px;height:48px;border-radius:50%;border:3px solid rgba(244,248,255,.7);z-index:-1}
+.day.sel::after{content:"";position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-27px 0 0 -25px;border-radius:50%;border:3px solid rgba(244,248,255,.75);z-index:-1}
 .daypanel{background:var(--paper);color:var(--ink);padding:16px 20px;min-height:220px}
 .dlabel{display:inline-block;background:var(--aqua);color:var(--ink);font:600 22px/1.2 Barlow;padding:2px 20px;margin:0 0 12px -8px}
 .dli{font-size:var(--fs-m);color:var(--txt-dark);margin:0 0 10px;padding-left:18px;position:relative}
@@ -451,6 +453,117 @@ body.auth #music,#drawer.open~#music{display:none}
  .mini{min-height:40px;padding:4px 14px;font-size:16px}
  .tools,.li .acts,.dli .acts{gap:10px}
  .gift .mini{min-width:40px;justify-content:center}}
+
+/* ---------- polish round: motion for every screen (all of it switches off with reduced motion) ---------- */
+/* buttons answer the finger */
+.btn:active{transform:skewX(-12deg) translateY(1px) scale(.96)}
+.mini{transition:background .15s,color .15s,transform .12s,border-color .15s}.mini:active{transform:scale(.94)}
+.chip{transition:background .15s,color .15s,transform .12s}.chip:hover:not(.on){background:rgba(201,244,255,.14)}.chip:active{transform:skewX(-12deg) scale(.95)}
+.tile{transition:transform .18s cubic-bezier(.2,.8,.2,1),background .18s}.tile:hover{transform:skewX(-10deg) translateY(-4px);background:#14142a}.tile:active{transform:skewX(-10deg) scale(.97)}
+.card2 .in{transition:transform .55s cubic-bezier(.2,.8,.2,1),translate .2s}.card2:hover .in{translate:0 -4px}
+.li.click{cursor:pointer;transition:transform .16s cubic-bezier(.2,.8,.2,1),background .16s}.li.click:hover{transform:skewX(-8deg) translateX(6px);background:#141430}
+.gcard:active{transform:scale(.98)}
+.faces .av{transition:margin .2s cubic-bezier(.2,.8,.2,1)}.gcard:hover .faces .av{margin-right:-1px}
+.gp{transition:background .15s,transform .15s}.gp:hover{transform:translateX(3px)}
+.cfg{transition:transform .15s,background .2s,color .2s}
+.day{transition:transform .15s,color .15s}
+.selbox,.search{transition:border-color .2s,box-shadow .2s}.search:focus-within,.selbox:focus{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(63,216,255,.25)}
+.fg input,.fg select,.fg textarea{transition:border-color .2s,background .2s}.fg input:focus,.fg select:focus,.fg textarea:focus{background:#f1f5ff}
+.seg label{transition:background .15s,color .15s}.seg label:hover{background:#d9e3fb}
+details.more summary::before{display:inline-block;transition:transform .2s}details.more[open] .fg{animation:slidein .3s cubic-bezier(.2,.8,.2,1) both}
+/* menu: the picked item swings in, the red count pops when it changes and breathes softly */
+.nav.on.just{animation:navin .42s cubic-bezier(.2,.8,.2,1)}
+@keyframes navin{from{clip-path:inset(-20px 100% -20px 0)}to{clip-path:inset(-20px -40px -20px 0)}}
+.nav.on .badge{top:-12px;right:2px}
+.nav .badge{animation:breathe 2.6s ease-in-out infinite}.nav .badge.bump{animation:bpop .5s cubic-bezier(.2,.8,.2,1),breathe 2.6s .5s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 0 5px rgba(229,23,63,.25)}}
+@keyframes bpop{0%{scale:.4}60%{scale:1.3}}
+body.navopen .nav{animation:slidein .36s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*35ms + 60ms)}
+/* page heading and lists */
+.anim .head .sub{animation:slidein .45s .08s cubic-bezier(.2,.8,.2,1) both}
+.anim .head .tools>*{animation:qbtn .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:.12s}.anim .head .tools>:nth-child(2){animation-delay:.17s}.anim .head .tools>:nth-child(3){animation-delay:.22s}
+.anim .tabsw{animation:qfade .4s .05s both}
+.anim .filters>*{animation:qbtn .35s cubic-bezier(.2,.8,.2,1) both;animation-delay:.14s}
+.anim .sect{animation:sectin .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes sectin{from{opacity:0;translate:-24px 0;letter-spacing:.3em}}
+.anim .li,.anim .gp{animation:slidein .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms + 150ms)}
+.anim .hbars div{animation:barup .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*60ms + 200ms);transform-origin:bottom}
+@keyframes barup{from{scale:1 0}}
+.anim .glass.empty{animation:pop .45s .1s cubic-bezier(.2,.8,.2,1) both}
+.anim .gcard{animation:cardin .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*40ms)}
+@keyframes cardin{from{opacity:0;translate:0 26px;scale:.96}}
+.anim .tile .n{animation:numin .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*28ms + 120ms)}
+/* coming-up card: the date number shines */
+.card2 .dd{background:linear-gradient(100deg,var(--pink) 40%,#ffd0e5 50%,var(--pink) 60%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s 1s linear infinite}
+@keyframes shine{0%{background-position:100% 0}40%,100%{background-position:0 0}}
+/* history: the picked row's detail unfolds */
+.inline-detail.just{animation:qopen .36s cubic-bezier(.2,.8,.2,1) both;transform-origin:top}
+.inline-detail.just .tools>*{animation:qbtn .34s cubic-bezier(.2,.8,.2,1) both;animation-delay:.18s}
+.hrow{transition:transform .15s,background .2s}
+.hrow::before{transition:transform .2s}.hrow:hover::before{transform:scale(1.15);transform-origin:0 0}
+/* calendar: days slide in from the side you moved to, today glows, the day panel refreshes */
+.cal.mv .day:not(.off){animation:dayin .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*9ms)}
+@keyframes dayin{from{opacity:0;translate:var(--dx,0) 8px}}
+.day.today::before{animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{filter:drop-shadow(0 0 8px rgba(255,46,138,.85))}}
+.day.sel::after{animation:ringin .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes ringin{from{scale:.4;opacity:0}}
+.calhead .side{transition:-webkit-text-stroke-color .15s,transform .15s}.calhead .side:hover{transform:translateY(-3px)}
+.daypanel.just .dlabel{animation:sectin .4s cubic-bezier(.2,.8,.2,1) both}
+.daypanel.just .dli,.daypanel.just>.tools{animation:slidein .38s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*50ms + 80ms)}
+/* config: the panel swaps with a slide */
+.cfgpanel.just{animation:cfgin .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cfgin{from{opacity:0;translate:30px 0}}
+.anim .info{animation:slidein .4s .1s cubic-bezier(.2,.8,.2,1) both}
+/* profile drawer: its sections arrive one after another */
+#drawer.enter>*{animation:slidein .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*30ms + 120ms)}
+#drawer.enter>.x{animation:none}
+#drawer.enter .pf-top .av{animation:avpop .55s .2s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes avpop{from{scale:.3;opacity:0}}
+.tl div{transition:transform .15s}.tl div:hover{transform:translateX(3px)}
+.gift{transition:opacity .2s,background .2s}.anim-gift{animation:slidein .3s both}
+.mem{transition:transform .2s,box-shadow .2s}.mem:hover{transform:translateY(-3px) rotate(-1deg);box-shadow:0 8px 18px rgba(0,0,0,.4)}
+/* modal: backdrop fades, box rises; closes in reverse; a close button on every dialog */
+#modal.open{animation:qfade .2s both}
+#modal.closing{animation:mout .18s both}#modal.closing .box{animation:boxout .18s cubic-bezier(.7,0,.8,.4) both}
+@keyframes mout{to{opacity:0}}@keyframes boxout{to{transform:translateY(14px) scale(.98);opacity:0}}
+#modal .box{position:relative}
+.mx{position:absolute;top:10px;right:12px;width:40px;height:40px;border:0;background:none;color:var(--txt-dark);font:700 20px/1 Barlow;cursor:pointer;border-radius:50%;transition:background .15s,transform .2s}
+.mx:hover{background:#e1e8fa;transform:rotate(90deg)}
+#modal .box>h2{padding-right:40px}
+#modal .box .fg>*{animation:slidein .35s cubic-bezier(.2,.8,.2,1) both}
+#modal .box .fg>:nth-child(2){animation-delay:.04s}#modal .box .fg>:nth-child(3){animation-delay:.08s}#modal .box .fg>:nth-child(4){animation-delay:.12s}#modal .box .fg>:nth-child(n+5){animation-delay:.16s}
+/* toasts slide out again; undo toasts show how long is left */
+.toast{position:relative;overflow:hidden;cursor:default}
+.toast.out{animation:tout .26s cubic-bezier(.7,0,.8,.4) both}
+@keyframes tout{to{transform:translateX(110%);opacity:0}}
+.tbar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--red);transform-origin:left;animation:tbar linear both}
+@keyframes tbar{to{transform:scaleX(0)}}
+/* loading: shimmering slanted rows instead of plain text */
+.skel{display:flex;flex-direction:column;gap:8px;padding:90px 10px 0 14px}
+.skel i{height:56px;transform:skewX(-12deg);background:linear-gradient(100deg,rgba(7,7,13,.85) 30%,rgba(63,216,255,.16) 50%,rgba(7,7,13,.85) 70%) 0 0/300% 100%;animation:skel 1.3s linear infinite}
+.skel i:nth-child(odd){width:96%}.skel i:nth-child(3n){width:88%}
+@keyframes skel{from{background-position:100% 0}to{background-position:0 0}}
+/* network canvas fades in while the camera zooms */
+.anim #net{animation:qfade .6s both}
+.netctl .mini{min-width:40px;justify-content:center}.netctl .mini.on{background:var(--paper);color:var(--ink)}
+/* sign-in screen */
+.authword{animation:authword 1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes authword{from{transform:skewX(-8deg) translateX(-20vw);opacity:0}}
+.authbox .fg>*,.authbox .mrow,.authbox .switch{animation:slidein .45s cubic-bezier(.2,.8,.2,1) both}
+.authbox .fg>:nth-child(1){animation-delay:.15s}.authbox .fg>:nth-child(2){animation-delay:.22s}.authbox .fg>:nth-child(3){animation-delay:.29s}.authbox .mrow{animation-delay:.36s}.authbox .switch{animation-delay:.43s}
+.err:not(:empty){animation:shake .4s}
+@keyframes shake{20%,60%{translate:-6px 0}40%,80%{translate:6px 0}}
+/* phones: two coming-up cards per row, tiles fill the row */
+@media (max-width:760px){
+ .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .card2{height:96px}.card2 .f,.card2 .b{padding:8px 10px 8px 14px}.card2 .dd{font-size:26px}.card2 .t{font-size:17px}.card2 .m{font-size:12px;line-height:1.3}
+ .card2 .b .mini{min-height:30px;padding:2px 8px;font-size:13px}
+ .tiles{grid-template-columns:repeat(6,minmax(0,1fr))}.tiles>.tile{grid-column:span 2}.tiles>.tile:nth-child(-n+2){grid-column:span 3}
+ .tile{padding:8px 10px}.tile .n{font-size:28px}
+ #drawer .x{top:10px;right:10px}
+ .mx{top:6px;right:6px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>

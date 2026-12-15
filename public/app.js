@@ -30,7 +30,15 @@ const KINDS = ['call','meeting','message','visit','video call'];
 const initials = n => (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const safeColor = c => /^#[0-9a-fA-F]{3,8}$/.test(c || '') ? c : '#3FD8FF';
 const safePhoto = p => typeof p === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(p) ? p : '';
-function toast(t, bad, action) { const el = document.createElement('div'); el.className = 'toast' + (bad ? ' bad' : ''); const s = document.createElement('span'); s.textContent = t; el.append(s); if (action) { const b = document.createElement('button'); b.textContent = action.label; b.onclick = () => { el.remove(); action.fn(); }; el.append(b); } $('#toasts').append(el); setTimeout(() => el.remove(), action ? 6000 : bad ? 4200 : 2600); }
+function toast(t, bad, action) {
+  const el = document.createElement('div'); el.className = 'toast' + (bad ? ' bad' : ''); const s = document.createElement('span'); s.textContent = t; el.append(s);
+  const life = action ? 6000 : bad ? 4200 : 2600; let gone = false;
+  const bye = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 260); };
+  if (action) { const b = document.createElement('button'); b.textContent = action.label; b.onclick = () => { bye(); action.fn(); }; el.append(b); const bar = document.createElement('i'); bar.className = 'tbar'; bar.style.animationDuration = life + 'ms'; el.append(bar); }
+  el.onclick = e => { if (e.target === el || e.target === s) bye(); }; // tap a toast to dismiss it
+  const box = $('#toasts'); box.append(el); const live = [...box.children].filter(x => !x.classList.contains('out')); if (live.length > 4) live[0].classList.add('out'), setTimeout(() => live[0].remove(), 260);
+  setTimeout(bye, life);
+}
 
 /* ---------- API ---------- */
 async function api(method, url, body) {
@@ -139,14 +147,29 @@ const ui = { q: '', cat: 'all', sort: 'name', late: false, sel: null, month: nul
 const tabsOf = v => { const t = VIEWS.find(x => x[0] === v)[4]; return v === 'settings' && S.user?.role !== 'admin' ? t.filter(x => x !== 'Users') : t; };
 const tabOf = v => { const t = tabsOf(v); return t[Math.min(ui.tab[v] || 0, t.length - 1)] || ''; };
 const setTab = (v, name) => { const i = tabsOf(v).indexOf(name); if (i >= 0) ui.tab[v] = i; };
+function notePill() { const on = $('#main .pills .pill.on'); if (on) ui.pillFrom = { v: view, x: on.offsetLeft, w: on.offsetWidth }; }
+function placePill() {
+  const ps = $('#main .pills'); if (!ps) return; const on = ps.querySelector('.pill.on'), ind = ps.querySelector('.pind'); if (!on || !ind) return;
+  const from = ui.pillFrom; ui.pillFrom = null;
+  const set = (x, w) => { ind.style.transform = `translateX(${x}px)`; ind.style.width = w + 'px'; };
+  ind.style.transition = 'none'; // a redraw puts the highlight straight in place; only a tab change slides it
+  if (from && from.v === view && !still) { set(from.x, from.w); void ind.offsetWidth; ind.style.transition = ''; set(on.offsetLeft, on.offsetWidth); }
+  else { set(on.offsetLeft, on.offsetWidth); void ind.offsetWidth; ind.style.transition = ''; }
+  if (ps.scrollWidth > ps.clientWidth) { const l = on.offsetLeft - 16, r = on.offsetLeft + on.offsetWidth + 16; if (l < ps.scrollLeft) ps.scrollTo({ left: l, behavior: still ? 'auto' : 'smooth' }); else if (r > ps.scrollLeft + ps.clientWidth) ps.scrollTo({ left: r - ps.clientWidth, behavior: still ? 'auto' : 'smooth' }); }
+}
+// numbers count up when a view opens
+function countUp() { if (still) return; for (const el of $$('#main [data-count]')) { const to = Number(el.dataset.count) || 0; if (to < 2) continue; const t0 = performance.now(), dur = 650; const step = now => { const p = Math.min(1, (now - t0) / dur); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1 && el.isConnected) requestAnimationFrame(step); }; el.textContent = '0'; requestAnimationFrame(step); } }
 
 function shell() {
   document.body.classList.remove('auth');
   Music.start();
   $('#root').innerHTML = `<div class="app"><header class="mbar"><button class="burger" data-act="menu" aria-label="Open menu" aria-expanded="false" aria-controls="sidenav"><i></i><i></i><i></i></button><div class="brand">SOCIAL <b>LINK</b></div><span class="mview" id="mview"></span></header><div class="scrim" data-act="menuClose"></div><nav class="side" id="sidenav" aria-label="Main menu"><div class="brand">SOCIAL <b>LINK</b></div><div id="navlist"></div><div class="me"><b>${esc(S.user.name)}</b>${esc(S.user.email)}${S.user.role === 'admin' ? ' · admin' : ''}<div style="margin-top:8px"><button class="mini" data-act="logout">SIGN OUT</button></div></div></nav><div class="col"><main id="main"></main><footer class="guide" aria-hidden="true"><div class="q" id="gq"></div><div class="k" id="gk"></div></footer></div></div>`;
 }
-function navHTML() { const n = activeReminders().length + missedList().length; return VIEWS.map((v, i) => `<button class="nav ${v[0] === view ? 'on' : ''}" data-go="${v[0]}" style="margin-left:${i * 6}px"${v[0] === view ? ' aria-current="page"' : ''}>${v[1]}${v[0] === 'reminders' && n ? `<span class="badge">${n}</span>` : ''}</button>`).join(''); }
-function go(v) { if (v === view) return; view = v; if (v === 'reminders') ui.qsel = null; history.replaceState(null, '', '#' + v); window.scrollTo(0, 0); const w = $('#wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); setTimeout(() => refresh(true), 230); }
+function navHTML() {
+  const n = activeReminders().length + missedList().length, moved = ui.navShown !== view, bump = ui.badgeShown !== undefined && ui.badgeShown !== n; ui.navShown = view; ui.badgeShown = n;
+  return VIEWS.map((v, i) => `<button class="nav ${v[0] === view ? 'on' + (moved ? ' just' : '') : ''}" data-go="${v[0]}" style="margin-left:${i * 6}px;--i:${i}"${v[0] === view ? ' aria-current="page"' : ''}>${v[1]}${v[0] === 'reminders' && n ? `<span class="badge${bump ? ' bump' : ''}" aria-label="${n} need attention">${n}</span>` : ''}</button>`).join('');
+}
+function go(v, keepSel) { if (v === view) return; view = v; if (v === 'reminders' && !keepSel) ui.qsel = null; history.replaceState(null, '', '#' + v); window.scrollTo(0, 0); const w = $('#wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); setTimeout(() => refresh(true), 230); }
 function refresh(anim) {
   if (!S.user || !$('#main')) return;
   ver++;
@@ -158,9 +181,10 @@ function refresh(anim) {
   const m = $('#main'); stopNet();
   m.className = anim ? 'anim' : '';
   const outline = ['network', 'calendar', 'groups'].includes(view);
-  const body = S.ready ? ({ home: vHome, people: vPeople, history: vHistory, groups: vGroups, network: vNetwork, calendar: vCalendar, reminders: vReminders, settings: vSettings })[view]() : '<p class="loading">Loading your data…</p>';
+  const body = S.ready ? ({ home: vHome, people: vPeople, history: vHistory, groups: vGroups, network: vNetwork, calendar: vCalendar, reminders: vReminders, settings: vSettings })[view]() : `<div class="skel" role="status"><span class="vh">Loading your data…</span>${'<i></i>'.repeat(6)}</div>`;
   m.innerHTML = `<div class="bigword${outline ? ' outline' : ''}" aria-hidden="true">${v[2]}</div>` + body;
   if (keepScroll && $('#main .scroll')) $('#main .scroll').scrollTop = keepScroll;
+  placePill(); if (anim) countUp();
   if (ui.revealDetail) { ui.revealDetail = false; $('.inline-detail')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   if (view === 'network' && S.ready) startNet();
   if (view === 'settings' && tabOf('settings') === 'Users') loadAdmin();
@@ -170,7 +194,7 @@ function refresh(anim) {
 const head = (t, sub, tools = '') => `<div class="head"><div><h1 class="vh">${t}</h1><div class="sub">${sub}</div></div><div class="tools">${tools}</div></div>`;
 const B = (txt, act, cls = '', data = '') => `<button class="btn ${cls}" data-act="${act}" ${data}><span>${txt}</span></button>`;
 const body = html => `<div class="scroll">${html}</div>`;
-function tabsw(v, counts = {}) { const t = tabsOf(v); if (!t.length) return ''; const cur = Math.min(ui.tab[v] || 0, t.length - 1); return `<div class="tabsw" role="tablist"><span class="kc" aria-hidden="true">Q</span><div class="pills">${t.map((x, i) => `<button class="pill ${i === cur ? 'on' : ''}" role="tab" aria-selected="${i === cur}" data-tab="${i}">${x}${counts[x] ? `<span class="n">${counts[x]}</span>` : ''}</button>`).join('')}</div><span class="kc" aria-hidden="true">E</span><div class="dots" aria-hidden="true">${t.map((x, i) => `<i class="${i === cur ? 'on' : ''}"></i>`).join('')}</div></div>`; }
+function tabsw(v, counts = {}) { const t = tabsOf(v); if (!t.length) return ''; const cur = Math.min(ui.tab[v] || 0, t.length - 1); return `<div class="tabsw" role="tablist"><span class="kc" aria-hidden="true">Q</span><div class="pills"><span class="pind" aria-hidden="true"></span>${t.map((x, i) => `<button class="pill ${i === cur ? 'on' : ''}" role="tab" aria-selected="${i === cur}" data-tab="${i}">${x}${counts[x] ? `<span class="n">${counts[x]}</span>` : ''}</button>`).join('')}</div><span class="kc" aria-hidden="true">E</span><div class="dots" aria-hidden="true">${t.map((x, i) => `<i class="${i === cur ? 'on' : ''}"></i>`).join('')}</div></div>`; }
 function avatar(c, cls = '') { const col = catCol(c); const p = safePhoto(c.photo); return p ? `<div class="av ${cls}"><img alt="" src="${p}"></div>` : `<div class="av ${cls}" style="color:${col}">${esc(initials(c.name))}</div>`; }
 function emptyState() { return `<div class="glass empty"><div class="sect">Nothing here yet</div><p class="muted">Add your first contact, or load sample people to try every screen.</p><div class="tools" style="justify-content:center;margin-top:12px">${B('+ NEW CONTACT', 'newContact', 'red')}${B('LOAD SAMPLE DATA', 'sample', 'cy')}</div></div>`; }
 const ago = n => n > 500 ? 'never' : n === 0 ? 'today' : n === 1 ? 'yesterday' : n + 'd ago';
@@ -185,14 +209,14 @@ function vHome() {
   const mx = Math.max(1, ...months.map(m => m[1]));
   const tiles = [[ps.length, 'People', 'people', ''], [due.length, 'Due now', 'reminders', 'Due'], [ms.length, 'Missed', 'reminders', 'Missed'], [od.length, 'To reconnect', 'reminders', 'Reconnect'], [ev.length, 'Events in 14 days', 'calendar', '']];
   return head('TODAY', fmtLong(t), B('+ LOG', 'logInter') + B('+ NEW', 'newContact', 'red')) + body(
-  `<div class="tiles">${tiles.map((x, i) => `<button class="tile" style="--i:${i}" data-go2="${x[2]}" data-tabname="${x[3]}"><div><div class="n" style="color:${(i === 2 || i === 3) && x[0] ? 'var(--red)' : i === 1 && x[0] ? 'var(--aqua)' : 'var(--paper)'}">${x[0]}</div><div class="l">${x[1]}</div></div></button>`).join('')}</div>
+  `<div class="tiles">${tiles.map((x, i) => `<button class="tile" style="--i:${i}" data-go2="${x[2]}" data-tabname="${x[3]}"><div><div class="n" data-count="${x[0]}" style="color:${(i === 2 || i === 3) && x[0] ? 'var(--red)' : i === 1 && x[0] ? 'var(--aqua)' : 'var(--paper)'}">${x[0]}</div><div class="l">${x[1]}</div></div></button>`).join('')}</div>
   <div class="sect">COMING UP · TAP A CARD</div>
   <div class="cards">${up.slice(0, 8).map((u, i) => `<div class="card2 ${ui.flip.has(u.key) ? 'flip' : ''}" style="--i:${i}" data-flip="${esc(u.key)}" tabindex="0" role="button" aria-label="${esc(u.c.name)} ${esc(u.d.label)}"><div class="in"><div class="f"><div class="dd">${u.left === 0 ? 'TODAY' : u.left + '<small style="font-size:16px"> DAYS</small>'}</div><div class="t">${esc(u.c.name)}</div><div class="m">${esc(u.d.label)}${u.turning ? ' · turns ' + u.turning : ''} · ${fmt(u.occ)}</div></div><div class="b light"><div class="t" style="width:100%">${esc((u.c.name || '').split(' ')[0])}</div>${u.c.phone ? `<a class="mini" href="tel:${esc(u.c.phone.replace(/[^\d+]/g, ''))}">CALL</a>` : ''}<button class="mini" data-act="quickLog" data-id="${u.c.id}">LOGGED A CALL</button><button class="mini" data-open="${u.c.id}">PROFILE</button></div></div></div>`).join('') || '<p class="muted">No important dates in the next 30 days.</p>'}</div>
   <div class="grid3">
-   <div><div class="sect">THIS WEEK · CATCH UP WITH</div><div class="list digest">${od.slice(0, 3).map(x => { const tel = (x.c.phone || '').replace(/[^\d+]/g, ''); return `<div class="li">${avatar(x.c)}<div class="grow"><b>${esc(x.c.name)}</b><div class="muted">${x.ds > 500 ? 'Not logged yet' : x.ds + ' days since you talked'} · goal ${x.k}d</div></div><div class="acts">${tel ? `<a class="mini" href="tel:${esc(tel)}">CALL</a>` : ''}<button class="mini" data-act="quickLog" data-id="${x.c.id}">LOGGED</button><button class="mini" data-act="ktSnooze" data-id="${x.c.id}" title="Not this week">LATER</button></div></div>`; }).join('') || '<p class="muted">Everyone is in touch. Nice.</p>'}${od.length > 3 ? `<button class="mini" style="margin-top:6px" data-go2="reminders" data-tabname="Reconnect">SEE ALL ${od.length} TO RECONNECT</button>` : ''}</div></div>
-   <div><div class="sect">NEXT 14 DAYS</div><div class="list">${ev.slice(0, 5).map(e => `<div class="li"><div class="big">${parse(e.date).getDate()}</div><div class="grow"><b>${esc(e.title)}</b><div class="muted">${e._sh ? '<span class="shtag">' + esc(e._sh.group.name) + '</span> ' : ''}${fmt(parse(e.date))}${e.time ? ' · ' + esc(e.time) : ''}${e.place ? ' · ' + esc(e.place) : ''}</div></div></div>`).join('') || '<p class="muted">Nothing planned.</p>'}</div></div>
-   ${ms.length ? `<div><div class="sect" style="color:#ff8aa0">MISSED · NEEDS A DECISION</div><div class="list">${ms.slice(0, 5).map(m => `<div class="li"><div class="big" style="color:var(--red)">${m.date.getDate()}</div><div class="grow"><b>${esc(m.title)}</b><div class="muted">${fmt(m.date)}${m.who ? ' · ' + esc(m.who) : ''}</div></div></div>`).join('')}<button class="mini" style="margin-top:6px" data-go2="reminders" data-tabname="Missed">REVIEW MISSED</button></div></div>`
-   : `<div class="glass panel"><div class="sect">CALLS AND MEETINGS PER MONTH</div><div class="hbars">${months.map(m => `<div style="height:${Math.round(m[1] / mx * 100)}%"><b>${m[1]}</b><span>${m[0]}</span></div>`).join('')}</div></div>`}
+   <div><div class="sect">THIS WEEK · CATCH UP WITH</div><div class="list digest">${od.slice(0, 3).map((x, i) => { const tel = (x.c.phone || '').replace(/[^\d+]/g, ''); return `<div class="li click" style="--i:${i}" data-open="${x.c.id}" title="Open ${esc(x.c.name)}">${avatar(x.c)}<div class="grow"><b>${esc(x.c.name)}</b><div class="muted">${x.ds > 500 ? 'Not logged yet' : x.ds + ' days since you talked'} · goal ${x.k}d</div></div><div class="acts">${tel ? `<a class="mini" href="tel:${esc(tel)}">CALL</a>` : ''}<button class="mini" data-act="quickLog" data-id="${x.c.id}">LOGGED</button><button class="mini" data-act="ktSnooze" data-id="${x.c.id}" title="Remind me again in a week">IN A WEEK</button></div></div>`; }).join('') || '<p class="muted">Everyone is in touch. Nice.</p>'}${od.length > 3 ? `<button class="mini" style="margin-top:6px" data-go2="reminders" data-tabname="Reconnect">SEE ALL ${od.length} TO RECONNECT</button>` : ''}</div></div>
+   <div><div class="sect">NEXT 14 DAYS</div><div class="list">${ev.slice(0, 5).map((e, i) => `<div class="li click" style="--i:${i}" role="button" tabindex="0" ${e._sh ? `data-act="editShared" data-o="${e._sh.ownerId}" data-g="${esc(e._sh.group.id)}" data-id="${esc(e.id)}"` : `data-act="editEvent" data-id="${e.id}"`} title="Open this event"><div class="big">${parse(e.date).getDate()}</div><div class="grow"><b>${esc(e.title)}</b><div class="muted">${e._sh ? '<span class="shtag">' + esc(e._sh.group.name) + '</span> ' : ''}${fmt(parse(e.date))}${e.time ? ' · ' + esc(e.time) : ''}${e.place ? ' · ' + esc(e.place) : ''}</div></div></div>`).join('') || '<p class="muted">Nothing planned.</p>'}</div></div>
+   ${ms.length ? `<div><div class="sect" style="color:#ff8aa0">MISSED · NEEDS A DECISION</div><div class="list">${ms.slice(0, 5).map((m, i) => `<div class="li click" style="--i:${i}" role="button" tabindex="0" data-act="openMissed" data-id="m_${m.id}" title="Decide what to do"><div class="big" style="color:var(--red)">${m.date.getDate()}</div><div class="grow"><b>${esc(m.title)}</b><div class="muted">${fmt(m.date)}${m.who ? ' · ' + esc(m.who) : ''}</div></div></div>`).join('')}<button class="mini" style="margin-top:6px" data-go2="reminders" data-tabname="Missed">REVIEW MISSED</button></div></div>`
+   : `<div class="glass panel"><div class="sect">CALLS AND MEETINGS PER MONTH</div><div class="hbars">${months.map((m, i) => `<div style="height:${Math.round(m[1] / mx * 100)}%;--i:${i}"><b>${m[1]}</b><span>${m[0]}</span></div>`).join('')}</div></div>`}
   </div>`);
 }
 
@@ -207,7 +231,7 @@ function vPeople() {
   if (ui.sort === 'recent') list.sort((a, b) => daysSince(a.id) - daysSince(b.id));
   return head('PEOPLE', `${list.length === ps.length ? ps.length + ' people' : list.length + ' of ' + ps.length + ' people'} · ${overdue().length} to reconnect`, `<label class="search"><span class="vh">Search people</span><input id="q" value="${esc(ui.q)}" placeholder="Search name, city, work, tag…" autocomplete="off"></label>` + B('+ NEW', 'newContact', 'red')) +
   `<div class="filters"><select class="selbox" id="fcat" aria-label="Category"><option value="all">ALL CATEGORIES</option>${Object.entries(CATS).map(([k, v]) => `<option value="${k}" ${ui.cat === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select><select class="selbox" id="fsort" aria-label="Sort"><option value="name" ${ui.sort === 'name' ? 'selected' : ''}>SORT: NAME</option><option value="last" ${ui.sort === 'last' ? 'selected' : ''}>SORT: LONGEST SINCE TALKED</option><option value="recent" ${ui.sort === 'recent' ? 'selected' : ''}>SORT: RECENTLY TALKED</option><option value="next" ${ui.sort === 'next' ? 'selected' : ''}>SORT: NEXT BIRTHDAY / DATE</option></select><button class="chip ${ui.late ? 'on' : ''}" data-act="toggleLate">TO RECONNECT ONLY</button></div>` +
-  body(`<div class="rows" data-list>${list.map((c, i) => rowHTML(c, i)).join('') || '<p class="muted">Nobody matches that search.</p>'}</div>`);
+  body(`<div class="rows" data-list>${list.map((c, i) => rowHTML(c, i)).join('') || `<div class="glass empty"><div class="sect">Nobody matches</div><p class="muted">Try another name, city, work or tag${ui.cat !== 'all' || ui.late ? ', or clear the filters' : ''}.</p>${B(ui.cat !== 'all' || ui.late ? 'CLEAR SEARCH AND FILTERS' : 'CLEAR SEARCH', 'clearSearch', 'sm')}</div>`}</div>`);
 }
 function rowHTML(c, i) {
   const col = catCol(c), cs = catsOf(c), on = ui.sel === c.id, ds = daysSince(c.id), late = ds > keepDays(c), nd = nextDate(c), left = nd ? diff(today(), nd.n) : null;
@@ -240,7 +264,10 @@ function openProfile(id, quiet) {
   <div class="sect">CONNECTIONS</div><div class="pf-sec">${rels.map(x => `<button class="mini" data-open="${x.o.id}" style="margin:2px">${esc(x.o.name)} · ${esc(x.r.type)}</button>`).join('') || '<span class="muted">No links yet</span>'}</div>
   ${c.notes ? `<div class="sect">NOTES</div><p class="pf-sec" style="white-space:pre-wrap">${esc(c.notes)}</p>` : ''}
   <div class="sect">TIMELINE</div><div class="tl">${tl.slice(0, 40).map(x => `<div><div class="muted">${fmt(parse(x.d))}</div>${x.t}</div>`).join('') || '<p class="muted">Log a call or meeting to start the timeline.</p>'}</div>`;
-  $('#drawer').classList.add('open');
+  const dr = $('#drawer'), fresh = !quiet && (!dr.classList.contains('open') || dr.dataset.id !== id); dr.dataset.id = id;
+  if (fresh && !still) { [...dr.children].forEach((x, i) => x.style.setProperty('--i', Math.min(i, 16))); dr.classList.remove('enter'); void dr.offsetWidth; dr.classList.add('enter'); clearTimeout(dr._t); dr._t = setTimeout(() => dr.classList.remove('enter'), 1100); if (!quiet) dr.scrollTop = 0; }
+  if (ui.giftFocus) { ui.giftFocus = false; dr.querySelector('.giftf input')?.focus(); }
+  dr.classList.add('open');
   if (!quiet) $$('.row[data-open]').forEach(r => r.classList.toggle('on', r.dataset.open === id));
 }
 function closeProfile() { ui.sel = null; $('#drawer').classList.remove('open'); $$('.row.on').forEach(r => r.classList.remove('on')); }
@@ -258,7 +285,8 @@ function vHistory() {
     rows.sort((a, b) => b.date.localeCompare(a.date));
   }
   const sel = rows.find(r => r.id === ui.hsel);
-  const detail = sel ? `<div class="glass panel inline-detail" style="margin:4px 0 10px"><div class="sect">${esc(fmtLong(parse(sel.date)).toUpperCase())}</div><p style="margin:0 0 10px">${esc(sel.title)}${sel.note ? '<br><span class="muted">' + esc(sel.note) + '</span>' : ''}</p><div class="tools">${sel.kind === 'inter' ? B('EDIT', 'editInter', 'sm', `data-id="${sel.id}"`) + (sel.miss ? B('CALLED BACK', 'calledBack', 'sm cy', `data-id="${sel.id}"`) : '') + B('DELETE', 'delInter', 'sm red', `data-id="${sel.id}"`) : B('EDIT', 'editEvent', 'sm', `data-id="${sel.id}"`) + (parse(sel.date) <= today() ? B('IT HAPPENED', 'eventDone', 'sm cy', `data-id="${sel.id}"`) + B('MISSED IT', 'eventMissed', 'sm red', `data-id="${sel.id}"`) : '')}</div></div>` : '';
+  const hj = ui.hjust; ui.hjust = null;
+  const detail = sel ? `<div class="glass panel inline-detail${sel.id === hj ? ' just' : ''}" style="margin:4px 0 10px"><div class="sect">${esc(fmtLong(parse(sel.date)).toUpperCase())}</div><p style="margin:0 0 10px">${esc(sel.title)}${sel.note ? '<br><span class="muted">' + esc(sel.note) + '</span>' : ''}</p><div class="tools">${sel.kind === 'inter' ? B('EDIT', 'editInter', 'sm', `data-id="${sel.id}"`) + (sel.miss ? B('CALLED BACK', 'calledBack', 'sm cy', `data-id="${sel.id}"`) : '') + B('DELETE', 'delInter', 'sm red', `data-id="${sel.id}"`) : B('EDIT', 'editEvent', 'sm', `data-id="${sel.id}"`) + (parse(sel.date) <= today() ? B('IT HAPPENED', 'eventDone', 'sm cy', `data-id="${sel.id}"`) + B('MISSED IT', 'eventMissed', 'sm red', `data-id="${sel.id}"`) : '')}</div></div>` : '';
   return head('HISTORY', `${inters().length} calls and meetings · ${all('event').length} events`, B('+ LOG', 'logInter', 'red') + B('+ EVENT', 'newEvent')) + tabsw('history', { Missed: ms.length }) +
   body(rows.length ? `<div class="hist" data-list>${rows.slice(0, 300).map((r, i) => { const d = parse(r.date), dw = d.getDay(); return `<button class="hrow ${r.id === ui.hsel ? 'on' : ''}" style="--i:${Math.min(i, 14)}" data-n="${i + 1}" data-hsel="${r.id}"><span class="dt">${md(d)}</span><span class="wd" style="${dw === 0 ? 'background:var(--red)' : dw === 6 ? 'background:var(--cyan)' : ''}"><span>${WD[dw]}</span></span><span class="ty ${r.miss ? 'miss' : ''}">${esc(r.type)}</span><span class="tt">${esc(r.title)}${r.note ? ` <small>· ${esc(r.note)}</small>` : ''}</span><span class="tm">${esc(r.right || (d.getFullYear() !== today().getFullYear() ? d.getFullYear() : ''))}</span></button>${r.id === ui.hsel ? detail : ''}`; }).join('')}</div>`
   : `<div class="glass empty"><div class="sect">${t === 'Missed' ? 'Nothing missed' : 'No history yet'}</div><p class="muted">${t === 'Missed' ? 'Past events you did not confirm, and calls you logged as missed, show up here.' : 'Log a call, meeting or visit and it appears here with its date.'}</p>${t === 'Missed' ? '' : B('+ LOG', 'logInter', 'red')}</div>`);
@@ -336,6 +364,7 @@ function startNet() {
   N.focusGroup = gid => { N.group = gid; N.sel = null; $('#netinfo').innerHTML = ''; fitCam(true); };
   const size = () => { const dpr = devicePixelRatio || 1; cv.width = W() * dpr; cv.height = H() * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); N.dirty = true; };
   size(); fitCam(false);
+  if (!still && $('#main').classList.contains('anim')) { const t = { ...N.cam }; N.cam = { ...t, k: t.k * .55 }; N.target = t; } // zoom in on arrival
   N.ro = new ResizeObserver(size); N.ro.observe(cv);
   const toW = (px, py) => ({ x: (px - W() / 2 - N.cam.x) / N.cam.k, y: (py - H() / 2 - N.cam.y) / N.cam.k });
   const hit = (px, py) => { const p = toW(px, py); let best = null, bd = 1e9; for (const n of nodes) { const d = Math.hypot(n.x - p.x, n.y - p.y); if (d < n.r + 8 / N.cam.k && d < bd) { bd = d; best = n; } } return best; };
@@ -398,14 +427,15 @@ function vCalendar() {
   const pm = new Date(y, mo - 1, 1), nm = new Date(y, mo + 1, 1);
   const cells = []; for (let i = 0; i < 42; i++) { const d = addDays(start, i); if (i >= 35 && d.getMonth() !== mo) break; cells.push(d); }
   const sd = parse(ui.selDay); const its = sd ? itemsOn(sd) : [];
-  const mkey = y * 12 + mo, newMonth = ui.calShown !== mkey; ui.calShown = mkey; // animate the big number only when the month really changes
+  const mkey = y * 12 + mo, newMonth = ui.calShown !== mkey, dir = ui.calShown == null ? 0 : Math.sign(mkey - ui.calShown); ui.calShown = mkey; // animate the big number only when the month really changes
+  const newDay = ui.dayShown !== ui.selDay; ui.dayShown = ui.selDay;
   return body(`<div class="calwrap"><div>
   <div class="calhead"><div class="yr">${y} · ${MON[mo].toUpperCase()}</div><button class="side" data-act="prevMonth" aria-label="Previous month">${pm.getMonth() + 1}</button><div class="mid${newMonth ? ' in' : ''}" aria-live="polite">${mo + 1}</div><button class="side" data-act="nextMonth" aria-label="Next month">${nm.getMonth() + 1}</button></div>
-  <div class="cal">${WD.map((d, i) => `<div class="wd" style="color:${i === 0 ? '#ff4d6d' : i === 6 ? 'var(--cyan)' : 'var(--paper)'}">${d}</div>`).join('')}
-  ${cells.map(d => { const k = ymd(d), it = itemsOn(d), dw = d.getDay(); const miss = it.some(x => x.cls === 'm'); return `<button class="day ${d.getMonth() !== mo ? 'off' : ''} ${k === ymd(t) ? 'today' : ''} ${ui.selDay === k ? 'sel' : ''} ${d < t ? 'past' : ''}" data-day="${k}" aria-label="${fmt(d)}, ${it.length} items"><span style="${k === ymd(t) ? '' : dw === 0 ? 'color:#ff4d6d' : dw === 6 ? 'color:var(--cyan)' : ''}">${d.getDate()}</span>${it.length ? `<span class="dot ${miss ? 'miss' : ''}"></span>` : '<span style="height:10px"></span>'}</button>`; }).join('')}</div></div>
+  <div class="cal${newMonth ? ' mv' : ''}" style="--dx:${dir * 36}px">${WD.map((d, i) => `<div class="wd" style="color:${i === 0 ? '#ff4d6d' : i === 6 ? 'var(--cyan)' : 'var(--paper)'}">${d}</div>`).join('')}
+  ${cells.map((d, ci) => { const k = ymd(d), it = itemsOn(d), dw = d.getDay(); const miss = it.some(x => x.cls === 'm'); return `<button class="day ${d.getMonth() !== mo ? 'off' : ''} ${k === ymd(t) ? 'today' : ''} ${ui.selDay === k ? 'sel' : ''} ${d < t ? 'past' : ''}" data-day="${k}" style="--i:${ci}" aria-label="${fmt(d)}, ${it.length} ${it.length === 1 ? 'item' : 'items'}"${ui.selDay === k ? ' aria-pressed="true"' : ''}><span style="${k === ymd(t) ? '' : dw === 0 ? 'color:#ff4d6d' : dw === 6 ? 'color:var(--cyan)' : ''}">${d.getDate()}</span>${it.length ? `<span class="dot ${miss ? 'miss' : ''}"></span>` : '<span style="height:10px"></span>'}</button>`; }).join('')}</div></div>
   <div><div class="tools" style="justify-content:flex-end;margin-bottom:12px">${B('TODAY', 'thisMonth', 'sm')}${B('+ EVENT', 'newEvent', 'red sm', `data-date="${ui.selDay}"`)}</div>
-  <div class="daypanel"><div class="dlabel">${sd ? fmtLong(sd) : ''}</div>
-  ${its.map(x => `<div class="dli ${x.cls}">${esc(x.t)}<div class="acts">${x.id ? `<button class="mini" data-open="${x.id}">OPEN</button>` : ''}${x.ev ? `<button class="mini" data-act="editEvent" data-id="${x.ev}">EDIT</button>` : ''}${x.sh ? `<button class="mini" data-act="editShared" data-o="${x.sh._sh.ownerId}" data-g="${esc(x.sh._sh.group.id)}" data-id="${esc(x.sh.id)}">EDIT</button>` : ''}${x.ask ? `<button class="mini" data-act="eventDone" data-id="${x.ev}">IT HAPPENED</button><button class="mini" data-act="eventMissed" data-id="${x.ev}">MISSED IT</button>` : ''}</div></div>`).join('') || '<div class="dli">Nothing planned</div>'}
+  <div class="daypanel${newDay ? ' just' : ''}"><div class="dlabel">${sd ? fmtLong(sd) : ''}</div>
+  ${its.map((x, i) => `<div class="dli ${x.cls}" style="--i:${i}">${esc(x.t)}<div class="acts">${x.id ? `<button class="mini" data-open="${x.id}">OPEN</button>` : ''}${x.ev ? `<button class="mini" data-act="editEvent" data-id="${x.ev}">EDIT</button>` : ''}${x.sh ? `<button class="mini" data-act="editShared" data-o="${x.sh._sh.ownerId}" data-g="${esc(x.sh._sh.group.id)}" data-id="${esc(x.sh.id)}">EDIT</button>` : ''}${x.ask ? `<button class="mini" data-act="eventDone" data-id="${x.ev}">IT HAPPENED</button><button class="mini" data-act="eventMissed" data-id="${x.ev}">MISSED IT</button>` : ''}</div></div>`).join('') || `<div class="dli">Nothing planned.</div><div class="tools" style="margin-top:8px">${B('+ EVENT ON THIS DAY', 'newEvent', 'sm', `data-date="${ui.selDay}"`)}</div>`}
   </div></div></div>`);
 }
 
@@ -439,9 +469,9 @@ const CFG = {
   Users: [['users', 'Accounts', 'Create, disable or remove people who use this server.'], ['newuser', 'Create an account', 'Add a person with a starting password.'], ['audit', 'Audit log', 'Sign-ins and admin actions, newest first.']],
 };
 function vSettings() {
-  const t = tabOf('settings'), list = CFG[t]; const cur = list.find(x => x[0] === ui.cfg[t]) || list[0];
+  const t = tabOf('settings'), list = CFG[t]; const cur = list.find(x => x[0] === ui.cfg[t]) || list[0]; const newCfg = ui.cfgShown !== cur[0]; ui.cfgShown = cur[0];
   return head('CONFIG', 'Settings, account, data and users') + tabsw('settings') + body(
-  `<div class="cfgwrap"><div><div class="info"><i>Info</i>${esc(cur[2])}</div><div class="cfgs">${list.map((x, i) => `<button class="cfg ${x === cur ? 'on' : ''}" style="--i:${i}" data-cfg="${x[0]}">${esc(x[1])}</button>`).join('')}</div></div><div class="glass panel">${cfgPanel(cur[0])}</div></div>`);
+  `<div class="cfgwrap"><div><div class="info"><i>Info</i>${esc(cur[2])}</div><div class="cfgs">${list.map((x, i) => `<button class="cfg ${x === cur ? 'on' : ''}" style="--i:${i}" data-cfg="${x[0]}">${esc(x[1])}</button>`).join('')}</div></div><div class="glass panel cfgpanel${newCfg ? ' just' : ''}">${cfgPanel(cur[0])}</div></div>`);
 }
 function cfgPanel(k) {
   const st = settings(), u = S.user;
@@ -474,8 +504,19 @@ async function loadAdmin() {
 /* ---------- forms: the essentials first, everything else under "More details" ---------- */
 function picker(name, sel = []) { return `<input placeholder="Type to filter people…" data-pf="${name}" style="margin-bottom:4px" aria-label="Filter people"><div class="picker" id="pk_${name}">${people().sort((a, b) => sel.includes(b.id) - sel.includes(a.id)).map(c => `<label><input type="checkbox" name="${name}" value="${c.id}" ${sel.includes(c.id) ? 'checked' : ''}>${esc(c.name)}</label>`).join('') || '<span class="muted">Add contacts first</span>'}</div>`; }
 let lastFocus = null;
-function modal(html, onsubmit) { lastFocus = document.activeElement; $('#mbox').innerHTML = html; $('#modal').classList.add('open'); const f = $('#mbox form'); f && (f.onsubmit = e => { e.preventDefault(); onsubmit(new FormData(f), f); }); setTimeout(() => { const i = $('#mbox input:not([type=radio]),#mbox select,#mbox button'); i && i.focus(); }, 60); }
-function closeModal() { $('#modal').classList.remove('open'); lastFocus && lastFocus.focus && lastFocus.focus(); }
+let modalTimer = 0;
+function modal(html, onsubmit) {
+  const md = $('#modal'); clearTimeout(modalTimer); if (!md.classList.contains('open')) lastFocus = document.activeElement; md.classList.remove('closing');
+  $('#mbox').innerHTML = html + '<button class="mx" type="button" data-act="cancel" aria-label="Close">✕</button>'; $('#mbox').scrollTop = 0; md.classList.add('open');
+  const f = $('#mbox form'); f && (f.onsubmit = e => { e.preventDefault(); onsubmit(new FormData(f), f); });
+  setTimeout(() => { const i = $('#mbox input:not([type=radio]):not([type=checkbox]):not([type=file]),#mbox select,#mbox textarea') || $('#mbox .mrow button,#mbox button'); i && i.focus({ preventScroll: true }); }, 60);
+}
+function closeModal() {
+  const md = $('#modal'); if (!md.classList.contains('open')) return;
+  const done = () => { md.classList.remove('open', 'closing'); };
+  if (still) done(); else { md.classList.add('closing'); clearTimeout(modalTimer); modalTimer = setTimeout(done, 180); }
+  lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true });
+}
 const val = (fd, k) => (fd.get(k) || '').toString().trim();
 const more = (inner, open) => `<details class="more"${open ? ' open' : ''}><summary>More details (optional, add any time)</summary><div class="fg">${inner}</div></details>`;
 const actions = (delAct, id, label = 'SAVE') => `<div class="mrow full">${id ? B('DELETE', delAct, 'red', `data-id="${id}" type="button"`) : ''}${B('CANCEL', 'cancel', 'wh', 'type="button"')}<button class="btn red" type="submit"><span>${label}</span></button></div>`;
@@ -498,7 +539,8 @@ function contactForm(c = {}) {
   <label class="full">Notes and memories<textarea name="notes" rows="3">${esc(c.notes)}</textarea></label>`, hasMore)}
   ${actions('delContact', c.id)}</form>`,
   async fd => { const it = { ...c, id: c.id || uid('c'), kind: 'contact', added: c.added || Date.now() }; for (const k of ['name','nick','phone','email','city','home','work','edu','birthday','anniv','met','metWhere','metHow','likes','dislikes','tags','notes']) it[k] = val(fd, k);
-    const picked = fd.getAll('cats').filter(k => CATS[k]); it.cats = [...catsOf(c).filter(k => picked.includes(k)), ...picked.filter(k => !catsOf(c).includes(k))]; // keep the existing first category first if (!it.cats.length) it.cats = ['friend']; it.cat = it.cats[0];
+    const picked = fd.getAll('cats').filter(k => CATS[k]); it.cats = [...catsOf(c).filter(k => picked.includes(k)), ...picked.filter(k => !catsOf(c).includes(k))]; // keep the existing first category first
+    if (!it.cats.length) it.cats = ['friend']; it.cat = it.cats[0];
     it.keep = val(fd, 'keep'); const o = val(fd, 'offsets'); it.offsets = o ? o.split(/[ ,]+/).map(Number).filter(n => n >= 0 && n < 366) : null;
     it.dates = val(fd, 'ddate') ? [{ label: val(fd, 'dlabel') || 'Special day', date: val(fd, 'ddate') }] : [];
     const f = fd.get('photo'); if (f && f.size) it.photo = await shrink(f);
@@ -533,7 +575,7 @@ function relForm(a = '') {
 }
 function eventForm(e = {}) {
   const hasMore = e.place || e.group || e.remind || (e.repeat && e.repeat !== 'none') || e.notes;
-  modal(`<h2>${e.id ? 'EDIT EVENT' : 'NEW EVENT'}</h2><form class="fg"><label class="full">Title *<input name="title" required maxlength="160" value="${esc(e.title)}" placeholder="Dinner with friends"></label><label>Date *<input type="date" name="date" required value="${esc(e.date || ui.selDay || ymd(today()))}"></label><label>Time<input type="time" name="time" value="${esc(e.time)}"></label><div class="full"><span class="lbl">Who is coming</span>${picker('people', e.people || [])}</div>
+  modal(`<h2>${e.id ? 'EDIT EVENT' : 'NEW EVENT'}</h2><form class="fg"><label class="full">Title *<input name="title" required maxlength="160" value="${esc(e.title)}" placeholder="Dinner with friends"></label><label>Date *<input type="date" name="date" required value="${esc(e.date || (view === 'calendar' && ui.selDay) || ymd(today()))}"></label><label>Time<input type="time" name="time" value="${esc(e.time)}"></label><div class="full"><span class="lbl">Who is coming</span>${picker('people', e.people || [])}</div>
   ${more(`<label>Place<input name="place" value="${esc(e.place)}"></label><label>Whole circle<select name="group"><option value="">None</option>${all('group').map(g => `<option value="${g.id}" ${e.group === g.id ? 'selected' : ''}>${esc(g.name)}${sharedOut(g.id).length ? ' (shared)' : ''}</option>`).join('')}${!e.id && sharedIn().length ? `<optgroup label="Shared with me">${sharedIn().map(sh => `<option value="sh|${sh.ownerId}|${esc(sh.group.id)}">${esc(sh.group.name)} · ${esc(sh.ownerName)}</option>`).join('')}</optgroup>` : ''}</select></label><label>Remind … days before<input name="remind" inputmode="numeric" value="${esc(e.remind ?? '')}" placeholder="${settings().eventOffsets.join(', ')} (default)"></label><label>Repeats<select name="repeat">${['none','weekly','monthly','yearly'].map(r => `<option ${e.repeat === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label><label class="full">Notes<textarea name="notes" rows="2">${esc(e.notes)}</textarea></label>`, hasMore)}
   ${actions('delEvent', e.id)}</form>`,
   async fd => { closeModal(); if (val(fd, 'group').startsWith('sh|')) { const [, o, g] = val(fd, 'group').split('|'); const sh = findShare(o, g); if (!sh) return; try { await api('PUT', `/api/shared/${o}/${encodeURIComponent(g)}/events/${uid('e')}`, { title: val(fd, 'title'), date: val(fd, 'date'), time: val(fd, 'time'), place: val(fd, 'place'), notes: val(fd, 'notes') }); await loadShares(); refresh(); return toast('Saved to the shared calendar'); } catch (err) { return toast(err.message, true); } }
@@ -717,7 +759,7 @@ function sampleItems() {
 
 /* ---------- auth screens ---------- */
 async function authScreen(mode, msg) {
-  stopNet(); closeProfile(); closeModal();
+  stopNet(); closeProfile(); closeModal(); Music.stop();
   document.body.classList.add('auth'); 
   if (!S.cfg) { try { S.cfg = await api('GET', '/api/auth/config'); } catch (e) { S.cfg = { signup: false, firstUser: false }; msg = msg || e.message; } }
   if (mode === 'register' && !S.cfg.signup) mode = 'login';
@@ -761,7 +803,7 @@ function shareForm(g) {
   async fd => { try { await api('POST', '/api/shares', { groupId: g.id, email: val(fd, 'email') }); await loadShares(); toast('Shared'); shareForm(g); refresh(); } catch (e) { toast(e.message, true); } });
 }
 function sharedEventForm(sh, e = {}) {
-  modal(`<h2>${e.id ? 'EDIT' : 'NEW'} EVENT · ${esc(sh.group.name).toUpperCase()}</h2><p class="muted" style="margin-top:-6px">Shared circle from ${esc(sh.ownerName)}. Everyone in it sees this event.</p><form class="fg"><label class="full">Title *<input name="title" required maxlength="160" value="${esc(e.title)}"></label><label>Date *<input type="date" name="date" required value="${esc(e.date || ui.selDay || ymd(today()))}"></label><label>Time<input type="time" name="time" value="${esc(e.time)}"></label><label class="full">Place<input name="place" value="${esc(e.place)}"></label><label class="full">Notes<textarea name="notes" rows="2">${esc(e.notes)}</textarea></label>
+  modal(`<h2>${e.id ? 'EDIT' : 'NEW'} EVENT · ${esc(sh.group.name).toUpperCase()}</h2><p class="muted" style="margin-top:-6px">Shared circle from ${esc(sh.ownerName)}. Everyone in it sees this event.</p><form class="fg"><label class="full">Title *<input name="title" required maxlength="160" value="${esc(e.title)}"></label><label>Date *<input type="date" name="date" required value="${esc(e.date || (view === 'calendar' && ui.selDay) || ymd(today()))}"></label><label>Time<input type="time" name="time" value="${esc(e.time)}"></label><label class="full">Place<input name="place" value="${esc(e.place)}"></label><label class="full">Notes<textarea name="notes" rows="2">${esc(e.notes)}</textarea></label>
   <div class="mrow full">${e.id ? B('DELETE', 'delShared', 'red', `type="button" data-o="${sh.ownerId}" data-g="${sh.group.id}" data-id="${e.id}"`) : ''}${B('CANCEL', 'cancel', 'wh', 'type="button"')}<button class="btn red" type="submit"><span>SAVE</span></button></div></form>`,
   async fd => { closeModal(); try { await api('PUT', `/api/shared/${sh.ownerId}/${encodeURIComponent(sh.group.id)}/events/${encodeURIComponent(e.id || uid('e'))}`, { title: val(fd, 'title'), date: val(fd, 'date'), time: val(fd, 'time'), place: val(fd, 'place'), notes: val(fd, 'notes'), status: e.status || '' }); await loadShares(); refresh(); toast('Saved to the shared calendar'); } catch (err) { toast(err.message, true); } });
 }
@@ -923,13 +965,14 @@ document.addEventListener('touchstart', e => { if (e.touches.length !== 1 || $('
 document.addEventListener('touchend', e => { if (!sw) return; const p = e.changedTouches[0], dx = p.clientX - sw.x, dy = p.clientY - sw.y, dt = Date.now() - sw.t; sw = null;
   if (dt > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
   const dir = dx < 0 ? 1 : -1;
-  if (view === 'calendar') { const m = ui.month || today(); ui.month = new Date(m.getFullYear(), m.getMonth() + dir, 1); return refresh(true); }
+  if (view === 'calendar') return shiftMonth(dir);
   if (tabsOf(view).length) cycleTab(dir); }, { passive: true });
 
 /* ---------- events ---------- */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const QLEAVE = new Set(['rDone', 'rSnooze', 'ktSnooze', 'eventDone', 'eventSkip', 'calledBack', 'callTomorrow', 'missDismiss']);
-function cycleTab(d) { const t = tabsOf(view); if (!t.length) return; ui.tab[view] = ((ui.tab[view] || 0) + d + t.length) % t.length; refresh(true); }
+function cycleTab(d) { const t = tabsOf(view); if (!t.length) return; notePill(); ui.tab[view] = ((ui.tab[view] || 0) + d + t.length) % t.length; refresh(true); }
+function shiftMonth(n) { const m = ui.month || new Date(today().getFullYear(), today().getMonth(), 1); ui.month = new Date(m.getFullYear(), m.getMonth() + n, 1); const t = today(); ui.selDay = ymd(t.getFullYear() === ui.month.getFullYear() && t.getMonth() === ui.month.getMonth() ? t : ui.month); refresh(); }
 function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
 // delete with an Undo button
 async function removeWithUndo(items, label, after) {
@@ -949,14 +992,14 @@ document.addEventListener('click', async e => {
   const au = e.target.closest('[data-auth]'); if (au) return authScreen(au.dataset.auth);
   const g = e.target.closest('[data-go]'); if (g) return go(g.dataset.go);
   const g2 = e.target.closest('[data-go2]'); if (g2) { if (g2.dataset.tabname) setTab(g2.dataset.go2, g2.dataset.tabname); if (g2.dataset.go2 === view) return refresh(true); return go(g2.dataset.go2); }
-  const tb = e.target.closest('[data-tab]'); if (tb) { ui.tab[view] = Number(tb.dataset.tab); return refresh(true); }
-  const o = e.target.closest('[data-open]'); if (o && !e.target.closest('[data-act]')) { openProfile(o.dataset.open); return; }
-  const hs = e.target.closest('[data-hsel]'); if (hs) { ui.hsel = ui.hsel === hs.dataset.hsel ? null : hs.dataset.hsel; ui.revealDetail = true; return refresh(); }
+  const tb = e.target.closest('[data-tab]'); if (tb) { if (tb.classList.contains('on')) return; notePill(); ui.tab[view] = Number(tb.dataset.tab); return refresh(true); }
+  const o = e.target.closest('[data-open]'); if (o && !e.target.closest('[data-act],a')) { openProfile(o.dataset.open); return; }
+  const hs = e.target.closest('[data-hsel]'); if (hs) { ui.hsel = ui.hsel === hs.dataset.hsel ? null : hs.dataset.hsel; ui.hjust = ui.hsel; ui.revealDetail = true; return refresh(); }
   const qs = e.target.closest('[data-qsel]'); if (qs) { const id = qs.dataset.qsel;
     if (ui.qsel === id) { const box = $('.task.inline-detail'); if (box && !still) { box.classList.add('closing'); qs.classList.add('closing'); await sleep(200); } ui.qsel = null; return refresh(); } // tap again to close
     ui.qsel = ui.qjust = id; ui.revealDetail = true; return refresh(); }
   const cf = e.target.closest('[data-cfg]'); if (cf) { ui.cfg[tabOf('settings')] = cf.dataset.cfg; return refresh(); }
-  const d = e.target.closest('[data-day]'); if (d) { ui.selDay = d.dataset.day; return refresh(); }
+  const d = e.target.closest('[data-day]'); if (d) { if (ui.selDay === d.dataset.day) return; ui.selDay = d.dataset.day; return refresh(); }
   const ng = e.target.closest('[data-netg]'); if (ng) { ui.netGroup = ng.dataset.netg; $$('[data-netg]').forEach(b => b.classList.toggle('on', b === ng)); return N?.focusGroup && N.focusGroup(ui.netGroup); }
   const ns = e.target.closest('[data-netsel]'); if (ns) return N?.select && N.select(ns.dataset.netsel);
   const gs = e.target.closest('[data-gsel]'); if (gs && !e.target.closest('[data-act]')) { const id = gs.dataset.gsel; if (ui.gcommon) ui.groupSel = ui.groupSel.includes(id) ? ui.groupSel.filter(x => x !== id) : [...ui.groupSel, id]; else { ui.groupSel = ui.groupSel[0] === id ? [] : [id]; ui.revealDetail = !!ui.groupSel.length; } return refresh(); }
@@ -973,6 +1016,7 @@ document.addEventListener('click', async e => {
     case 'newContact': return contactForm({ cat: 'friend', cats: ['friend'] });
     case 'editContact': return contactForm(get(id));
     case 'openSel': return openProfile(id);
+    case 'openMissed': setTab('reminders', 'Missed'); ui.qsel = ui.qjust = id; ui.revealDetail = true; if (view === 'reminders') return refresh(true); return go('reminders', true);
     case 'quickLog': return quickLog(id);
     case 'delContact': { closeModal(); closeProfile(); const c = get(id); const rels = all('rel').filter(r => r.a === id || r.b === id); const groups = all('group').filter(g2 => (g2.members || []).includes(id)).map(g2 => JSON.parse(JSON.stringify(g2)));
       await removeWithUndo([c, ...rels, ...all('gift').filter(x => x.contact === id), ...all('memory').filter(x => x.contact === id)], (c?.name || 'Contact') + ' deleted', async () => { for (const g2 of groups) await put({ ...g2, members: g2.members.filter(m => m !== id) }); });
@@ -1002,12 +1046,13 @@ document.addEventListener('click', async e => {
     case 'eventMissed': { const ev = get(id); if (!ev) return; await put({ ...ev, status: 'missed' }); setTab('reminders', 'Missed'); ui.qsel = 'm_' + id; return toast('Marked as missed. Reschedule it from Requests › Missed.', false, { label: 'RESCHEDULE', fn: () => eventForm({ ...get(id), date: ymd(addDays(today(), 1)) }) }); }
     case 'eventSkip': { const ev = get(id); if (ev) await put({ ...ev, status: 'skipped' }); return toast('Dismissed'); }
     case 'reschedule': { const ev = get(id); if (!ev) return; return eventForm({ ...ev, date: ymd(addDays(today(), 1)) }); }
-    case 'prevMonth': ui.month = new Date((ui.month || today()).getFullYear(), (ui.month || today()).getMonth() - 1, 1); return refresh();
-    case 'nextMonth': ui.month = new Date((ui.month || today()).getFullYear(), (ui.month || today()).getMonth() + 1, 1); return refresh();
+    case 'prevMonth': return shiftMonth(-1);
+    case 'nextMonth': return shiftMonth(1);
     case 'thisMonth': ui.month = null; ui.selDay = ymd(today()); return refresh();
+    case 'clearSearch': ui.q = ''; ui.cat = 'all'; ui.late = false; return refresh();
     case 'rDone': { const rs = rstate(a.dataset.key); await put({ ...rs, done: Date.now() }); burst(e.clientX, e.clientY); return toast('Done for this year'); }
     case 'rSnooze': { const rs = rstate(a.dataset.key); await put({ ...rs, snooze: ymd(addDays(today(), 1)) }); return toast('Snoozed until tomorrow'); }
-    case 'ktSnooze': await put({ id: 'kt_' + id, kind: 'kt', snooze: ymd(addDays(today(), 7)) }); return toast('Reminder in a week');
+    case 'ktSnooze': await put({ id: 'kt_' + id, kind: 'kt', snooze: ymd(addDays(today(), 7)) }); return toast('OK, ' + (firstName(id) || 'they') + ' will come back in a week');
     case 'shareGroup': return shareForm(get(id));
     case 'unshare': await api('DELETE', `/api/shares/${encodeURIComponent(a.dataset.g)}/${a.dataset.u}`); await loadShares(); toast('Stopped sharing'); refresh(); return shareForm(get(a.dataset.g));
     case 'leaveShare': return modal(`<h2>LEAVE THIS CIRCLE?</h2><p>You will stop seeing its people and events. The owner can share it with you again.</p><div class="mrow">${B('CANCEL', 'cancel', 'wh')}${B('LEAVE', 'leaveYes', 'red', `data-o="${a.dataset.o}" data-g="${esc(a.dataset.g)}"`)}</div>`);
@@ -1042,7 +1087,7 @@ document.addEventListener('click', async e => {
     case 'import': { const file = $('#impf')?.files?.[0]; if (!file) return toast('Pick a file first', true); let items; try { const j = JSON.parse(await file.text()); items = (Array.isArray(j) ? j : j.items).filter(it => it && typeof it.id === 'string' && it.kind); } catch { return toast('That is not a Social Link export', true); } await bulk(items); return toast('Imported ' + items.length + ' records'); }
     case 'wipeAll': return modal(`<h2>ERASE EVERYTHING?</h2><p>This deletes all ${S.items.size} records in your account. Download a backup first if you want a copy.</p><div class="mrow">${B('CANCEL', 'cancel', 'wh')}${B('ERASE', 'wipeYes', 'red')}</div>`);
     case 'wipeYes': closeModal(); closeProfile(); await api('DELETE', '/api/items'); await reload(); return toast('All data erased');
-    case 'changePw': { e.preventDefault(); const fd = new FormData($('#pwf')); if (fd.get('next') !== fd.get('next2')) return toast('The new passwords do not match', true); await api('POST', '/api/auth/password', { current: fd.get('current'), next: fd.get('next') }); $('#pwf').reset(); return toast('Password changed. Other devices are signed out.'); }
+    case 'changePw': { e.preventDefault(); if (!$('#pwf').reportValidity()) return; const fd = new FormData($('#pwf')); if (fd.get('next') !== fd.get('next2')) return toast('The new passwords do not match', true); await api('POST', '/api/auth/password', { current: fd.get('current'), next: fd.get('next') }); $('#pwf').reset(); return toast('Password changed. Other devices are signed out.'); }
     case 'menu': { const o = document.body.classList.toggle('navopen'); a.setAttribute('aria-expanded', o); return; }
     case 'menuClose': document.body.classList.remove('navopen'); $('.burger')?.setAttribute('aria-expanded', 'false'); return;
     case 'logout': await api('POST', '/api/auth/logout'); S.user = null; Music.stop(); S.items = new Map(); return authScreen('login', 'Signed out.');
@@ -1061,14 +1106,14 @@ document.addEventListener('change', e => {
   if (e.target.id === 'fsort') { ui.sort = e.target.value; refresh(); }
   if (e.target.dataset.setting) { put({ ...settings(), [e.target.dataset.setting]: e.target.checked }); toast('Saved'); }
 });
-document.addEventListener('submit', e => { const f = e.target; if (f.classList.contains('giftf')) { e.preventDefault(); const t = f.gift.value.trim(); if (t) put({ id: uid('g'), kind: 'gift', contact: f.dataset.cid, text: t.slice(0, 200), given: '', created: Date.now() }); return; } if (f.id === 'setf' || f.id === 'pwf' || f.id === 'nuf') { e.preventDefault(); f.querySelector('[data-act]')?.click(); } });
+document.addEventListener('submit', e => { const f = e.target; if (f.classList.contains('giftf')) { e.preventDefault(); const t = f.gift.value.trim(); if (t) { ui.giftFocus = true; put({ id: uid('g'), kind: 'gift', contact: f.dataset.cid, text: t.slice(0, 200), given: '', created: Date.now() }); } return; } if (f.id === 'setf' || f.id === 'pwf' || f.id === 'nuf') { e.preventDefault(); f.querySelector('[data-act]')?.click(); } });
 document.addEventListener('input', e => {
   if (e.target.id === 'q') { ui.q = e.target.value; const pos = e.target.selectionStart; refresh(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); }
   if (e.target.dataset.pf) { const s = e.target.value.toLowerCase(); $$('#pk_' + e.target.dataset.pf + ' label').forEach(l => l.style.display = l.textContent.toLowerCase().includes(s) ? '' : 'none'); }
 });
 document.addEventListener('keydown', e => {
   if (!S.user || !$('#main')) return;
-  if (e.key === 'Escape') { if ($('#modal').classList.contains('open')) return closeModal(); return closeProfile(); }
+  if (e.key === 'Escape') { if ($('#modal').classList.contains('open')) return closeModal(); if (document.body.classList.contains('navopen')) { document.body.classList.remove('navopen'); $('.burger')?.setAttribute('aria-expanded', 'false'); return; } return closeProfile(); }
   if ($('#modal').classList.contains('open')) { if (e.key === 'Tab') { const f = $$('#mbox input,#mbox select,#mbox textarea,#mbox button,#mbox summary').filter(x => x.offsetParent); if (!f.length) return; const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } return; }
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName); if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
@@ -1085,9 +1130,9 @@ document.addEventListener('keydown', e => {
   if (k === 't' && view === 'calendar') { ui.month = null; ui.selDay = ymd(today()); return refresh(); }
   if (k === 'd' && view === 'reminders') { const b = $('.task [data-act]'); if (b) b.click(); return; }
   if (e.key === '/') { e.preventDefault(); if (view !== 'people') go('people'); setTimeout(() => $('#q')?.focus(), 400); return; }
-  if (view === 'calendar' && (e.key === '[' || e.key === ']')) { ui.month = new Date((ui.month || today()).getFullYear(), (ui.month || today()).getMonth() + (e.key === ']' ? 1 : -1), 1); return refresh(); }
+  if (view === 'calendar' && (e.key === '[' || e.key === ']')) return shiftMonth(e.key === ']' ? 1 : -1);
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const items = $$('[data-list] > button'); if (!items.length) return; e.preventDefault(); let i = items.indexOf(document.activeElement); i = i < 0 ? 0 : Math.max(0, Math.min(items.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); items[i].focus(); items[i].scrollIntoView({ block: 'nearest' }); if (view === 'reminders' || view === 'history') { items[i].click(); setTimeout(() => $$('[data-list] > button')[i]?.focus(), 0); } return; }
-  if ((e.key === 'Enter' || e.key === ' ') && document.activeElement?.dataset.flip) { e.preventDefault(); document.activeElement.click(); }
+  const ae = document.activeElement; if ((e.key === 'Enter' || e.key === ' ') && ae && ae.tagName !== 'BUTTON' && ae.tagName !== 'A' && (ae.dataset.flip || ae.dataset.gsel || ae.getAttribute('role') === 'button')) { e.preventDefault(); ae.click(); }
 });
 
 /* ---------- living water: light rays, bubbles, falling shards, ripples ---------- */
@@ -1097,7 +1142,8 @@ function sizeSea() { const dpr = Math.min(2, devicePixelRatio || 1); sea.width =
   bubbles = Array.from({ length: Math.round(innerWidth / 45) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 4, s: .2 + Math.random() * .6, w: Math.random() * 6 }));
   shards = Array.from({ length: Math.round(innerWidth / 70) }, () => newShard(true)); }
 function newShard(any) { const s = 4 + Math.random() * 16; return { x: Math.random() * innerWidth, y: any ? Math.random() * innerHeight : -30, s, vy: .25 + Math.random() * .7, vx: (Math.random() - .5) * .3, a: Math.random() * 6.28, va: (Math.random() - .5) * .03, k: Math.random(), pts: [[0, -s], [s * .45, s * .3], [-s * .35, s * .6]] }; }
-addEventListener('resize', sizeSea); sizeSea();
+addEventListener('resize', () => { sizeSea(); placePill(); }); sizeSea();
+document.fonts?.ready.then(() => placePill()); // pill widths change once the menu font arrives
 function ripple(x, y) { if (!still) ripples.push({ x, y, t: 0 }); }
 function burst(x, y) { if (still) return; for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 5; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: Math.random() * 6, life: 1, s: 4 + Math.random() * 8 }); } ripple(x, y); }
 function seaFrame(ts) {
