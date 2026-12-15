@@ -180,6 +180,18 @@ function placePill() {
   if (ps.scrollWidth > ps.clientWidth) { const l = on.offsetLeft - 16, r = on.offsetLeft + on.offsetWidth + 16; if (l < ps.scrollLeft) ps.scrollTo({ left: l, behavior: still ? 'auto' : 'smooth' }); else if (r > ps.scrollLeft + ps.clientWidth) ps.scrollTo({ left: r - ps.clientWidth, behavior: still ? 'auto' : 'smooth' }); }
 }
 // numbers count up when a view opens
+// Coming-up cards: pick a column count that fills whole rows (8 cards on 7 columns becomes 4 + 4), never one card alone on a row
+function fitCards() {
+  for (const el of $$('#main .cards[data-n]')) {
+    const n = +el.dataset.n, cards = [...el.children]; if (!n) continue;
+    const phone = innerWidth <= 760, gap = phone ? 8 : 12, min = phone ? 150 : 230;
+    const max = Math.max(1, Math.min(phone ? 2 : 6, Math.floor((el.clientWidth + gap) / (min + gap))));
+    const rows = Math.ceil(n / max), cols = Math.ceil(n / rows);
+    el.style.setProperty('--cols', cols);
+    const extra = n > cols && n % cols === 1 ? 1 : 0; // a lone last card is dropped (it is the furthest away)
+    cards.forEach((c, i) => c.hidden = i >= n - extra);
+  }
+}
 function countUp() { if (still) return; for (const el of $$('#main [data-count]')) { const to = Number(el.dataset.count) || 0; if (to < 2) continue; const t0 = performance.now(), dur = 650; const step = now => { const p = Math.min(1, (now - t0) / dur); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1 && el.isConnected) requestAnimationFrame(step); }; el.textContent = '0'; requestAnimationFrame(step); } }
 
 function shell() {
@@ -206,7 +218,7 @@ function refresh(anim) {
   const body = S.ready ? ({ home: vHome, people: vPeople, history: vHistory, groups: vGroups, network: vNetwork, calendar: vCalendar, reminders: vReminders, settings: vSettings })[view]() : `<div class="skel" role="status"><span class="vh">Loading your data…</span>${'<i></i>'.repeat(6)}</div>`;
   m.innerHTML = `<div class="bigword${outline ? ' outline' : ''}" aria-hidden="true">${v[2]}</div>` + body;
   if (keepScroll && $('#main .scroll')) $('#main .scroll').scrollTop = keepScroll;
-  placePill(); if (anim) countUp();
+  placePill(); fitCards(); if (anim) countUp();
   if (ui.revealDetail) { ui.revealDetail = false; $('.inline-detail')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   if (view === 'network' && S.ready) startNet();
   if (view === 'settings' && tabOf('settings') === 'Users') loadAdmin();
@@ -233,7 +245,7 @@ function vHome() {
   return head('TODAY', fmtLong(t), B('+ LOG', 'logInter') + B('+ NEW', 'newContact', 'red')) + body(
   `<div class="tiles">${tiles.map((x, i) => `<button class="tile" style="--i:${i}" data-go2="${x[2]}" data-tabname="${x[3]}"><div><div class="n" data-count="${x[0]}" style="color:${(i === 2 || i === 3) && x[0] ? 'var(--red)' : i === 1 && x[0] ? 'var(--aqua)' : 'var(--paper)'}">${x[0]}</div><div class="l">${x[1]}</div></div></button>`).join('')}</div>
   <div class="sect">COMING UP · TAP A CARD</div>
-  <div class="cards">${up.slice(0, 8).map((u, i) => `<div class="card2 ${ui.flip.has(u.key) ? 'flip' : ''}" style="--i:${i}" data-flip="${esc(u.key)}" tabindex="0" role="button" aria-label="${esc(u.c.name)} ${esc(u.d.label)}"><div class="in"><div class="f"><div class="dd">${u.left === 0 ? 'TODAY' : u.left + '<small style="font-size:16px"> DAYS</small>'}</div><div class="t">${esc(u.c.name)}</div><div class="m">${esc(u.d.label)}${u.turning ? ' · turns ' + u.turning : ''} · ${fmt(u.occ)}</div></div><div class="b light"><div class="t" style="width:100%">${esc((u.c.name || '').split(' ')[0])}</div>${u.c.phone ? `<a class="mini" href="tel:${esc(u.c.phone.replace(/[^\d+]/g, ''))}">CALL</a>` : ''}<button class="mini" data-act="quickLog" data-id="${u.c.id}">LOGGED A CALL</button><button class="mini" data-open="${u.c.id}">PROFILE</button></div></div></div>`).join('') || '<p class="muted">No important dates in the next 30 days.</p>'}</div>
+  <div class="cards" data-n="${Math.min(up.length, 8)}">${up.slice(0, 8).map((u, i) => `<div class="card2 ${ui.flip.has(u.key) ? 'flip' : ''}" style="--i:${i}" data-flip="${esc(u.key)}" tabindex="0" role="button" aria-label="${esc(u.c.name)} ${esc(u.d.label)}"><div class="in"><div class="f"><div class="dd">${u.left === 0 ? 'TODAY' : u.left + '<small style="font-size:16px"> DAYS</small>'}</div><div class="t">${esc(u.c.name)}</div><div class="m">${esc(u.d.label)}${u.turning ? ' · turns ' + u.turning : ''} · ${fmt(u.occ)}</div></div><div class="b light"><div class="bt"><span class="t">${esc((u.c.name || '').split(' ')[0])}</span><span class="bm">${esc(u.d.label)} · ${fmt(u.occ)}</span></div><div class="bacts">${u.c.phone ? `<a class="mini" href="tel:${esc(u.c.phone.replace(/[^\d+]/g, ''))}" title="Call ${esc(u.c.name)}">${ICO.phone}CALL</a>` : ''}<button class="mini" data-act="quickLog" data-id="${u.c.id}" title="Log a call with ${esc(u.c.name)} today"><span class="ck">✓</span>LOGGED</button><button class="mini" data-open="${u.c.id}" title="Open ${esc(u.c.name)}">PROFILE</button></div></div></div></div>`).join('') || '<p class="muted">No important dates in the next 30 days.</p>'}</div>
   <div class="grid3">
    <div><div class="sect">THIS WEEK · CATCH UP WITH</div><div class="list digest">${od.slice(0, 3).map((x, i) => { const tel = (x.c.phone || '').replace(/[^\d+]/g, ''); return `<div class="li click" style="--i:${i}" data-open="${x.c.id}" title="Open ${esc(x.c.name)}">${avatar(x.c)}<div class="grow"><b>${esc(x.c.name)}</b><div class="muted">${x.ds > 500 ? 'Not logged yet' : x.ds + ' days since you talked'} · goal ${x.k}d</div></div><div class="acts">${tel ? `<a class="mini" href="tel:${esc(tel)}">CALL</a>` : ''}<button class="mini" data-act="quickLog" data-id="${x.c.id}">LOGGED</button><button class="mini" data-act="ktSnooze" data-id="${x.c.id}" title="Remind me again in a week">IN A WEEK</button></div></div>`; }).join('') || '<p class="muted">Everyone is in touch. Nice.</p>'}${od.length > 3 ? `<button class="mini" style="margin-top:6px" data-go2="reminders" data-tabname="Reconnect">SEE ALL ${od.length} TO RECONNECT</button>` : ''}</div></div>
    <div><div class="sect">NEXT 14 DAYS</div><div class="list">${ev.slice(0, 5).map((e, i) => `<div class="li click" style="--i:${i}" role="button" tabindex="0" ${e._sh ? `data-act="editShared" data-o="${e._sh.ownerId}" data-g="${esc(e._sh.group.id)}" data-id="${esc(e.id)}"` : `data-act="editEvent" data-id="${e.id}"`} title="Open this event"><div class="big">${parse(e.date).getDate()}</div><div class="grow"><b>${esc(e.title)}</b><div class="muted">${e._sh ? '<span class="shtag">' + esc(e._sh.group.name) + '</span> ' : ''}${fmt(parse(e.date))}${e.time ? ' · ' + esc(e.time) : ''}${e.place ? ' · ' + esc(e.place) : ''}</div></div></div>`).join('') || '<p class="muted">Nothing planned.</p>'}</div></div>
@@ -1236,7 +1248,7 @@ function sizeSea() { const dpr = Math.min(1.5, devicePixelRatio || 1); seaGrad =
   bubbles = Array.from({ length: Math.round(innerWidth / 45) }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 1 + Math.random() * 4, s: .2 + Math.random() * .6, w: Math.random() * 6 }));
   shards = Array.from({ length: Math.round(innerWidth / 70) }, () => newShard(true)); }
 function newShard(any) { const s = 4 + Math.random() * 16; return { x: Math.random() * innerWidth, y: any ? Math.random() * innerHeight : -30, s, vy: .25 + Math.random() * .7, vx: (Math.random() - .5) * .3, a: Math.random() * 6.28, va: (Math.random() - .5) * .03, k: Math.random(), pts: [[0, -s], [s * .45, s * .3], [-s * .35, s * .6]] }; }
-addEventListener('resize', () => { sizeSea(); placePill(); if (still) requestAnimationFrame(seaFrame); }); sizeSea();
+addEventListener('resize', () => { sizeSea(); placePill(); fitCards(); if (still) requestAnimationFrame(seaFrame); }); sizeSea();
 document.fonts?.ready.then(() => placePill()); // pill widths change once the menu font arrives
 function ripple(x, y) { if (!still) ripples.push({ x, y, t: 0 }); }
 function burst(x, y) { if (still) return; for (let i = 0; i < 18; i++) { const a = Math.random() * 6.28, v = 2 + Math.random() * 5; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a: Math.random() * 6, life: 1, s: 4 + Math.random() * 8 }); } ripple(x, y); }
