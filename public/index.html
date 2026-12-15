@@ -133,6 +133,36 @@ main>.head,main>.tabsw,main>.filters{flex:none}
 .task{margin:16px 0 0 56px;padding:14px 18px;border-left:3px solid var(--aqua);background:var(--panel)}
 .task h3{font:italic 700 26px/1 Georgia,serif;color:var(--aqua);margin:0 0 6px}
 .task p{margin:0 0 10px}
+/* requests: motion (rows lean in on hover, the picked row wipes in, its task unfolds, finished ones slide away) */
+.qrow{position:relative;transition:transform .16s cubic-bezier(.2,.8,.2,1),background .16s}
+.qrow::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--cyan);transform:skewX(-12deg) scaleY(0);transform-origin:bottom;transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.qrow:hover{transform:translateX(6px)}.qrow:hover::before,.qrow:focus-visible::before{transform:skewX(-12deg) scaleY(1)}
+.qrow.on{transform:translateX(10px)}.qrow.on::before{background:var(--red);transform:skewX(-12deg) scaleY(1)}
+.qrow .qst{transition:transform .16s cubic-bezier(.2,.8,.2,1)}.qrow:hover .qst{transform:skewX(-12deg)}
+.qrow.just{animation:qwipe .38s cubic-bezier(.7,0,.2,1) both}
+@keyframes qwipe{from{clip-path:polygon(0 0,0 0,-8% 100%,-8% 100%)}to{clip-path:polygon(0 0,108% 0,100% 100%,-8% 100%)}}
+.qrow.just .no,.qrow.just .ttl{animation:qtext .4s .12s cubic-bezier(.2,.8,.2,1) both}
+@keyframes qtext{from{opacity:0;translate:-24px 0}}
+.qrow.just .qst{animation:qchip .35s .2s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes qchip{from{transform:scaleX(0) skewX(-12deg);opacity:0}}
+.anim .qh{animation:qfade .4s both}@keyframes qfade{from{opacity:0}}
+.anim .qrow .qst{animation:qchip .35s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*28ms + 220ms);transform-origin:left}
+.qst.today{position:relative;overflow:hidden}
+.qst.today::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(95,242,255,.55) 50%,transparent 70%);transform:translateX(-120%);animation:qshine 3.2s 1s ease-in-out infinite}
+@keyframes qshine{0%{transform:translateX(-120%)}35%,100%{transform:translateX(120%)}}
+.task.just{animation:qopen .36s cubic-bezier(.2,.8,.2,1) both;transform-origin:top}
+@keyframes qopen{from{clip-path:inset(0 0 100% 0);translate:0 -10px;opacity:.3}to{clip-path:inset(0 0 0 0);translate:0 0;opacity:1}}
+.task.just h3{animation:wordin .45s .1s cubic-bezier(.2,.8,.2,1) both}
+.task.just p{animation:slidein .4s .16s cubic-bezier(.2,.8,.2,1) both}
+.task.just .tools>*{animation:qbtn .34s cubic-bezier(.2,.8,.2,1) both}
+.task.just .tools>:nth-child(1){animation-delay:.22s}.task.just .tools>:nth-child(2){animation-delay:.27s}.task.just .tools>:nth-child(3){animation-delay:.32s}.task.just .tools>:nth-child(4){animation-delay:.37s}.task.just .tools>:nth-child(n+5){animation-delay:.42s}
+@keyframes qbtn{from{opacity:0;translate:0 12px}}
+.task.closing{animation:qclose .2s cubic-bezier(.7,0,.8,.4) both}
+@keyframes qclose{to{clip-path:inset(0 0 100% 0);opacity:0}}
+.qrow.closing{transform:none;background:none;transition:transform .2s,background .2s}
+.qrow.leave,.task.leave{animation:qleave .26s cubic-bezier(.7,0,.8,.4) both!important;pointer-events:none}
+@keyframes qleave{to{opacity:0;translate:60px 0}}
+.rows>p.muted{animation:slidein .45s .1s cubic-bezier(.2,.8,.2,1) both}
 /* panels and lists */
 .glass{background:var(--panel);border:1px solid var(--line)}
 .panel{padding:16px 20px}
@@ -403,7 +433,7 @@ body.auth #music,#drawer.open~#music{display:none}
  .stats .stat:first-child{display:none}.slice{flex-basis:76px;padding-left:20px}.row{height:56px}.nm{font-size:21px}.rows{padding-left:8px}
  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:1fr}
  .calhead{height:96px}.calhead .mid{font-size:100px}.calhead .side{font-size:48px}
- .qh{display:none}.qrow{grid-template-columns:40px minmax(0,1fr) auto}.qrow .dl{display:none}.qrow .no{font-size:20px}.task{margin-left:0}
+ .qh{display:none}.qrow:hover,.qrow.on{transform:none}.qrow{grid-template-columns:40px minmax(0,1fr) auto}.qrow .dl{display:none}.qrow .no{font-size:20px}.task{margin-left:0}
  .hrow{grid-template-columns:70px minmax(0,1fr) auto;padding-left:34px}.hrow .wd{display:none}.hrow .dt{font-size:26px}.hrow .tm{font-size:18px}
  .netwrap{height:62vh}
  .guide{display:none}
