@@ -68,11 +68,14 @@ export function digestPicks(items, todayStr, n = 3) {
   const last = {};
   for (const i of items) if (i.kind === 'inter' && i.status !== 'missed' && typeof i.date === 'string') for (const p of i.people || []) if (!last[p] || last[p] < i.date) last[p] = i.date;
   const kt = Object.fromEntries(items.filter((x) => x.kind === 'kt').map((x) => [x.id.slice(3), x]));
-  return items.filter((c) => c.kind === 'contact' && !c.archived && c.keep !== '0').map((c) => {
+  // per-category reconnect days set in Config (0 = never); falls back to the built-in defaults
+  const kd = items.find((x) => x.id === 'settings')?.keepDays || {};
+  const catKeep = (k) => (kd[k] === undefined || kd[k] === null || kd[k] === '' ? KEEP[k] : Number(kd[k]));
+  return items.filter((c) => c.kind === 'contact' && !c.archived && c.keep !== '0' && c.keep !== 0).map((c) => {
     const l = parse(last[c.id]) ?? (c.added ? Date.UTC(new Date(c.added).getUTCFullYear(), new Date(c.added).getUTCMonth(), new Date(c.added).getUTCDate()) : null);
-    const ds = l === null ? 999 : Math.max(0, dayDiff(l, t)); const ks = (Array.isArray(c.cats) && c.cats.length ? c.cats : [c.cat]).map((x) => KEEP[x]).filter(Boolean); const k = Number(c.keep) || (ks.length ? Math.min(...ks) : 30);
+    const ds = l === null ? 999 : Math.max(0, dayDiff(l, t)); const cs = (Array.isArray(c.cats) && c.cats.length ? c.cats : [c.cat]).filter((x) => KEEP[x] !== undefined); const ks = (cs.length ? cs : ['friend']).map(catKeep).filter((n) => n > 0); const k = Number(c.keep) > 0 ? Number(c.keep) : (ks.length ? Math.min(...ks) : 0);
     return { c, ds, k };
-  }).filter((x) => x.ds > x.k && !(kt[x.c.id]?.snooze && parse(kt[x.c.id].snooze) > t)).sort((a, b) => b.ds / b.k - a.ds / a.k).slice(0, n);
+  }).filter((x) => x.k > 0 && x.ds > x.k && !(kt[x.c.id]?.snooze && parse(kt[x.c.id].snooze) > t)).sort((a, b) => b.ds / b.k - a.ds / a.k).slice(0, n);
 }
 
 // Build the day's notification lines for one person's data
