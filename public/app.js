@@ -822,6 +822,8 @@ function closeModal() {
 const val = (fd, k) => (fd.get(k) || '').toString().trim();
 const more = (inner, open) => `<details class="more"${open ? ' open' : ''}><summary>More details (optional, add any time)</summary><div class="fg">${inner}</div></details>`;
 const actions = (delAct, id, label = 'SAVE') => `<div class="mrow full">${id ? B('DELETE', delAct, 'red', `data-id="${id}" type="button"`) : ''}${B('CANCEL', 'cancel', 'wh', 'type="button"')}<button class="btn red" type="submit"><span>${label}</span></button></div>`;
+// the grey hint in the keep-in-touch field: the default days for the person's top category
+const keepHint = cats => (n => n ? n + ' (' + CATS[topCat({ cats })]?.[0].toLowerCase() + ' default)' : 'off for ' + (CATS[topCat({ cats })]?.[0].toLowerCase() || 'this category'))(keepDays({ cats: cats.length ? cats : ['friend'] }));
 function contactForm(c = {}) {
   const st = settings(); const hasMore = ['nick','email','city','home','work','edu','anniv','met','metWhere','metHow','likes','dislikes','tags','notes','keep','photo'].some(k => c[k]) || c.dates?.length || c.offsets?.length;
   modal(`<h2>${c.id ? 'EDIT CONTACT' : 'NEW CONTACT'}</h2><form class="fg">
@@ -835,7 +837,7 @@ function contactForm(c = {}) {
   <label>Anniversary<input type="date" name="anniv" value="${esc(c.anniv)}"></label><label>Other date: name<input name="dlabel" value="${esc(c.dates?.[0]?.label)}" placeholder="e.g. Work anniversary"></label><label>Other date<input type="date" name="ddate" value="${esc(c.dates?.[0]?.date)}"></label>
   <label>First met on<input type="date" name="met" value="${esc(c.met)}"></label><label>Where we met<input name="metWhere" value="${esc(c.metWhere)}"></label><label>How we met<input name="metHow" value="${esc(c.metHow)}"></label>
   <label>Likes<input name="likes" value="${esc(c.likes)}"></label><label>Dislikes<input name="dislikes" value="${esc(c.dislikes)}"></label><label>Tags (comma separated)<input name="tags" value="${esc(c.tags)}"></label>
-  <label>Keep in touch every … days (0 = off)<input name="keep" inputmode="numeric" value="${esc(c.keep ?? '')}" placeholder="${(n => n ? n + ' (category default)' : 'off for these categories')(keepDays({ cats: catsOf(c).length ? catsOf(c) : ['friend'] }))}"></label>
+  <label>Keep in touch every … days (0 = off)<input name="keep" inputmode="numeric" value="${esc(c.keep ?? '')}" placeholder="${keepHint(catsOf(c))}"></label>
   <label>Remind … days before dates<input name="offsets" value="${esc((c.offsets || []).join(', '))}" placeholder="${st.offsets.join(', ')} (default)"></label>
   <label>Photo<input type="file" name="photo" accept="image/*"></label>
   <label class="full">Notes and memories<textarea name="notes" rows="3">${esc(c.notes)}</textarea></label>`, hasMore)}
@@ -1413,6 +1415,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'fcat') { ui.cat = e.target.value; refresh(); }
   if (e.target.id === 'fsort') { ui.sort = e.target.value; refresh(); }
   if (e.target.dataset.setting) saveSettingsQuiet({ [e.target.dataset.setting]: e.target.checked }, e.target.checked ? 'Turned on' : 'Turned off');
+  if (e.target.name === 'cats' && e.target.form) { const f = e.target.form, kp = f.elements.keep; if (kp) kp.placeholder = keepHint([...f.querySelectorAll('input[name="cats"]:checked')].map(x => x.value).filter(k => CATS[k])); }
   if (e.target.dataset.keepon) { const k = e.target.dataset.keepon; setKeep(k, e.target.checked ? (Number($(`[data-keep="${k}"]`)?.value) || KEEP[k]) : 0); }
   if (e.target.dataset.keep) { const k = e.target.dataset.keep, n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 999) setKeep(k, n); else { e.target.value = catKeep(k) || KEEP[k]; toast('Use a number from 1 to 999', true); } }
   const tg = e.target.closest('[data-tgroup]'); if (tg && e.target.type === 'checkbox') { const g = tg.dataset.tgroup; const list = [...tg.querySelectorAll('input[type=checkbox]:checked')].map(x => Number(x.value)); if (!list.length) { e.target.checked = true; return toast('Keep at least one reminder', true); } saveSettingsQuiet({ [g]: list.sort((x, y) => y - x) }, dayLabel(Number(e.target.value)) + (e.target.checked ? ': on' : ': off')); const sm = $('#sum_' + g); if (sm) sm.textContent = daySummary(list); }
