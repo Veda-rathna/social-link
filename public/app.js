@@ -18,7 +18,8 @@ const fmt = d => d ? d.getDate() + ' ' + MON[d.getMonth()].slice(0, 3) + (d.getF
 const md = d => (d.getMonth() + 1) + '/' + d.getDate();
 const fmtLong = d => ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()] + ', ' + d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear();
 const CATS = {family:['FAMILY','#E5173F'],close:['CLOSE','#3FD8FF'],friend:['FRIEND','#5B8CFF'],college:['COLLEGE','#8C5CFF'],school:['SCHOOL','#FF8A2A'],office:['OFFICE','#F5C842'],mentor:['MENTOR','#33D69F'],acquaintance:['KNOWN','#9AA3B8']};
-const KEEP = {family:30,close:15,friend:30,college:30,school:60,office:45,mentor:60,acquaintance:120};
+// default "reconnect after" days per category; Config › Categories & reconnect can change each one
+const KEEP = {family:2,close:3,friend:5,college:7,school:10,office:7,mentor:14,acquaintance:30};
 // A contact can be in several categories. New records keep them in `cats` (an array); `cat` always holds the
 // first one, so older records with only `cat` keep working and nothing has to be migrated in the database.
 function catsOf(c) { const a = (Array.isArray(c?.cats) ? c.cats : [c?.cat]).filter(k => CATS[k]); return [...new Set(a)]; }
@@ -122,7 +123,8 @@ const firstName = id => (get(id)?.name || '').split(' ')[0];
 function lastSeen(cid) { const l = cache().last[cid]; if (l) return parse(l); const c = get(cid); return c?.added ? new Date(c.added) : null; }
 function daysSince(cid) { const d = lastSeen(cid); return d ? Math.max(0, diff(d, today())) : 999; }
 // keep-in-touch goal in days, 0 = not tracked. The closest category sets the default; categories set to 0 (off) are skipped.
-function keepDays(c) { if (c.keep === '0' || c.keep === 0) return 0; if (Number(c.keep) > 0) return Number(c.keep); const cs = catsOf(c); if (!cs.length) return catKeep('friend'); const k = cs.map(catKeep).filter(n => n > 0); return k.length ? Math.min(...k) : 0; }
+// a number set on the person wins; otherwise the days of their TOP category (highest in the category order)
+function keepDays(c) { if (c.keep === '0' || c.keep === 0) return 0; if (Number(c.keep) > 0) return Number(c.keep); return catKeep(topCat(c) || 'friend'); }
 const isLate = c => { const k = keepDays(c); return k > 0 && daysSince(c.id) > k; };
 function nextOcc(dateStr) { const d = parse(dateStr); if (!d) return null; const t = today(); let n = new Date(t.getFullYear(), d.getMonth(), d.getDate()); if (n < t) n = new Date(t.getFullYear() + 1, d.getMonth(), d.getDate()); return n; }
 function datesOf(c) { const a = []; if (c.birthday) a.push({ key: 'bday', label: 'Birthday', date: c.birthday }); if (c.anniv) a.push({ key: 'anniv', label: 'Anniversary', date: c.anniv }); (c.dates || []).forEach((d, i) => d && d.date && a.push({ key: 'd' + i, label: d.label || 'Special day', date: d.date })); return a.filter(x => parse(x.date)); }
@@ -275,9 +277,9 @@ function rowHTML(c, i) {
   const col = catCol(c), top = topCat(c), on = ui.sel === c.id, ds = daysSince(c.id), k = keepDays(c), late = k > 0 && ds > k, nd = nextDate(c), left = nd ? diff(today(), nd.n) : null;
   const pct = k > 0 && ds <= 500 ? Math.min(100, Math.round(ds / k * 100)) : 0, meter = pct >= 100 ? 'var(--red)' : pct >= 75 ? 'var(--gold)' : 'var(--cyan)';
   const sub = [c.city, c.work].filter(Boolean).join(' · ');
-  return `<button class="row ${on ? 'on' : ''}${late ? ' late' : ''}" style="--i:${Math.min(i, 14)};--c:${col}" data-open="${c.id}" aria-label="${esc(c.name)}${top ? ', ' + CATS[top][0].toLowerCase() : ''}, last talked ${ago(ds)}">`
+  return `<button class="row ${on ? 'on' : ''}${late ? ' late' : ''}" style="--i:${Math.min(i, 14)};--c:${col}" data-open="${c.id}" aria-label="${esc(c.name)}${c.nick ? ' (' + esc(c.nick) + ')' : ''}${top ? ', ' + CATS[top][0].toLowerCase() : ''}, last talked ${ago(ds)}">`
    + `<span class="r-av">${avatar(c)}</span>`
-   + `<span class="who"><span class="nm">${esc(c.name)}</span><span class="ds">${top ? `<i class="r-cat">${CATS[top][0]}</i>` : ''}<span class="r-sub">${esc(sub)}</span></span></span>`
+   + `<span class="who"><span class="nm">${esc(c.name)}</span><span class="ds">${top ? `<i class="r-cat">${CATS[top][0]}</i>` : ''}${c.nick ? `<i class="r-nick" title="Nickname">${esc(c.nick)}</i>` : ''}<span class="r-sub">${esc(sub)}</span></span></span>`
    + `<span class="stats"><span class="stat"><span class="k">NEXT DATE</span><span class="v nd">${left === null ? '—' : left === 0 ? 'TODAY' : left + 'd'}${nd && left !== null && left <= 7 ? ` <small>${esc(nd.d.label.toLowerCase())}</small>` : ''}</span></span>`
    + `<span class="stat"><span class="k">LAST TALK</span><span class="v lt">${ago(ds)}</span></span></span>`
    + (k > 0 ? `<span class="r-meter" title="${ds > 500 ? 'Not logged yet' : ds + ' of ' + k + ' days'}"><i style="width:${pct}%;background:${meter}"></i></span>` : '')
@@ -550,7 +552,7 @@ function catsPanel() {
   const multi = people().filter(c => catsOf(c).length > 1).length;
   return `<div class="sect">CATEGORY ORDER</div><p class="muted" style="margin-top:0">When a person is in more than one category, only the highest one shows: in lists, colours and the network.${multi ? ` ${multi} ${multi === 1 ? 'person is' : 'people are'} in more than one.` : ''} Drag a row by its handle, or use the arrows.</p>
   <ol class="catord" id="catord">${order.map((k, i) => `<li class="co" data-k="${k}" style="--c:${CATS[k][1]}"><button class="co-h" type="button" aria-label="Drag ${CATS[k][0].toLowerCase()} to a new place" title="Drag"><i></i><i></i><i></i></button><span class="co-n">${i + 1}</span><span class="co-name">${CATS[k][0]}</span><span class="co-cnt">${counts[k] || 0} ${counts[k] === 1 ? 'person' : 'people'}</span><span class="co-mv"><button class="mini" type="button" data-act="catMove" data-k="${k}" data-v="-1" aria-label="Move ${CATS[k][0].toLowerCase()} up" ${i === 0 ? 'disabled' : ''}>${ICO.up}</button><button class="mini" type="button" data-act="catMove" data-k="${k}" data-v="1" aria-label="Move ${CATS[k][0].toLowerCase()} down" ${i === order.length - 1 ? 'disabled' : ''}>${ICO.down}</button></span></li>`).join('')}</ol>
-  <div class="sect" style="margin-top:24px">RECONNECT AFTER</div><p class="muted" style="margin-top:0">Days without a call or meeting before someone shows in Requests › Reconnect. Turn a category off to never get these reminders for it. If a person is in several categories, the shortest time is used; a number set on the person wins.</p>
+  <div class="sect" style="margin-top:24px">RECONNECT AFTER</div><p class="muted" style="margin-top:0">Days without a call or meeting before someone shows in Requests › Reconnect. Turn a category off to never get these reminders for it. If a person is in several categories, their top category (the highest in the order above) decides; a number set on the person wins.</p>
   <div class="setlist">${order.map(k => { const v = catKeep(k), on = v > 0; return `<div class="setrow kp${on ? '' : ' off'}" style="--c:${CATS[k][1]}" data-k="${k}"><span class="st-t"><b><i class="dot"></i>${CATS[k][0]}</b><small>${on ? 'every ' + v + ' days' : 'off'}${v !== KEEP[k] && on ? ' · default ' + KEEP[k] : ''}</small></span><span class="step"><button type="button" class="stb" data-act="keepStep" data-k="${k}" data-v="-1" aria-label="Fewer days" ${on ? '' : 'disabled'}>−</button><input type="number" min="1" max="999" inputmode="numeric" data-keep="${k}" value="${on ? v : KEEP[k]}" aria-label="Days for ${CATS[k][0].toLowerCase()}" ${on ? '' : 'disabled'}><button type="button" class="stb" data-act="keepStep" data-k="${k}" data-v="1" aria-label="More days" ${on ? '' : 'disabled'}>+</button><em>days</em></span><span class="sw"><input type="checkbox" data-keepon="${k}" ${on ? 'checked' : ''} aria-label="Reconnect reminders for ${CATS[k][0].toLowerCase()}"><i aria-hidden="true"></i></span></div>`; }).join('')}</div>
   <div class="tools" style="margin-top:16px">${B('RESET TO DEFAULTS', 'catReset', 'sm')}</div>`;
 }

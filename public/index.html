@@ -483,10 +483,11 @@ body.auth #music,#drawer.open~#music{display:none}
 .r-meter{position:absolute;left:6px;right:0;bottom:0;height:3px;background:rgba(201,244,255,.08);transform:none!important}
 .r-meter i{display:block;height:100%;opacity:.85;transition:width .8s cubic-bezier(.2,.8,.2,1)}
 .r-sub{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.r-nick{flex:none;max-width:18ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:italic 700 13px/1 var(--cond);letter-spacing:.04em;color:#EAF6FF;border:1.5px solid var(--c,#3FD8FF);padding:2px 7px 1px}
 .row.on .r-meter{background:rgba(7,7,13,.1)}
 .anim .r-meter i{animation:meterin .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*28ms + 250ms)}
 @keyframes meterin{from{width:0}}
-@media (max-width:760px){.row{grid-template-columns:62px minmax(0,1fr) auto;height:62px}.r-av .av,.row .r-av .av{width:40px;height:40px}.row .nm{font-size:21px}.row .stats{padding-right:14px}.row .stat{min-width:64px}.r-cat{font-size:12px;padding:2px 6px 1px}.row .stats .stat:first-child{display:none}}
+@media (max-width:760px){.row{grid-template-columns:62px minmax(0,1fr) auto;height:62px}.r-av .av,.row .r-av .av{width:40px;height:40px}.row .nm{font-size:21px}.row .stats{padding-right:14px}.row .stat{min-width:64px}.r-cat{font-size:12px;padding:2px 6px 1px}.r-nick{font-size:12px;padding:1px 6px 0;max-width:10ch}.row .stats .stat:first-child{display:none}}
 
 /* Config controls: rows with a switch, day chips, number steppers and a drag list */
 .setlist{display:flex;flex-direction:column;gap:6px;max-width:640px}
