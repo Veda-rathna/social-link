@@ -77,7 +77,7 @@ fun MoreScreen() {
 
 @Composable
 private fun Entry(icon: ImageVector, title: Int, detail: String?, external: Boolean = false, onClick: () -> Unit) =
-    ItemRow(stringResource(title), detail = detail, onClick = onClick, leading = { Icon(icon, null, tint = MaterialTheme.colorScheme.secondary) },
+    ItemRow(stringResource(title), detail = detail, onClick = onClick, leading = { IconTile(icon) },
         trailing = { Icon(if (external) Icons.AutoMirrored.Rounded.OpenInNew else Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(if (external) 20.dp else 24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) })
 
 @Composable

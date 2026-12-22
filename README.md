@@ -62,7 +62,8 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 - Light and dark versions follow the phone, or the choice under More. Both use the same roles, so a screen never names a colour itself.
 - No screen needs a photo of a person. One is shown only when it was added, always at the end of a row, so names stay in line.
 - Photos are kept small (a person's is at most 10,000 characters, see `ui/kit/Photos.kt`) because the server sends every record in one reply of at most 4.5 MB.
-- The colour themes are the green one with its hue moved (`Look` in `ui/theme/Theme.kt`). Orange always means "time to call". A test checks the contrast of each.
+- The colour themes are the green one with its hue moved (`Look` in `ui/theme/Theme.kt`). Each has its own colour for "time to call". A test checks the contrast of each.
+- The main button is at the bottom, where a thumb reaches: + in the tab bar, Save under a form (`BottomButton`). Spacing keeps to a 4 dp grid.
 - Dates near today use Android's calendar. Birthdays use wheels (`ui/kit/Dates.kt`). Neither opens the keyboard.
 - `READ_CONTACTS` is optional and only asked for when the user brings in people or photos from their contacts.
 - The font is Onest (SIL Open Font License, `licenses/Onest-OFL.txt`). Scripts it does not have, such as Tamil, use the phone's own font.

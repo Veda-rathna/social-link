@@ -69,7 +69,7 @@ fun ReminderSettingsScreen() {
 
     ListScreen(stringResource(R.string.more_reminders), onBack = { nav.back() }) {
         item {
-            Panel(Modifier.padding(bottom = CardGap), PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+            Panel(Modifier.padding(bottom = CardGap), PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
                 SwitchRow(stringResource(R.string.set_summary), phone.remindersOn, { on ->
                     if (on && Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                         permission.launch(Manifest.permission.POST_NOTIFICATIONS)

@@ -36,7 +36,7 @@ import io.github.vedarathna.sociallink.ui.nav.*
 fun sinceTalk(c: Contact): String = LocalData.current.lastTalked(c.id)?.let { relativeDay(it) } ?: stringResource(R.string.no_talk)
 
 /**
- * A person as a bar with their name on it. It fills as days pass, and is full and orange when it is time to call.
+ * A person as a bar with their name on it. It fills as days pass, and is full and in the "time to call" colour when it is time to call.
  * [detail] replaces the days since the last talk, and [menu] adds a button before the call button.
  */
 @Composable
@@ -52,16 +52,15 @@ fun PersonBar(c: Contact, modifier: Modifier = Modifier, detail: String? = null,
     val track = colors.surfaceVariant
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val taps = remember { MutableInteractionSource() }
-    val callTaps = remember { MutableInteractionSource() }
     val said = stringResource(if (late) R.string.bar_time_to_call else R.string.bar_fine)
     Row(
-        modifier.padding(horizontal = 16.dp, vertical = 3.dp).pressed(taps, 0.985f).fillMaxWidth().clip(MaterialTheme.shapes.medium)
+        modifier.padding(horizontal = 16.dp, vertical = 4.dp).pressed(taps, 0.985f).fillMaxWidth().clip(MaterialTheme.shapes.medium)
             .drawBehind {
                 drawRect(track)
                 val w = size.width * full
-                if (w > 0f) drawRoundRect(fill, Offset(if (rtl) size.width - w else 0f, 0f), Size(w, size.height), CornerRadius(14.dp.toPx()))
+                if (w > 0f) drawRoundRect(fill, Offset(if (rtl) size.width - w else 0f, 0f), Size(w, size.height), CornerRadius(16.dp.toPx()))
             }
-            .clickable(taps, ripple(), onClick = onClick).heightIn(min = 60.dp).padding(start = 14.dp, end = 6.dp),
+            .clickable(taps, ripple(), onClick = onClick).heightIn(min = 64.dp).padding(start = 12.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = 8.dp).semantics { stateDescription = said }) {
@@ -72,9 +71,7 @@ fun PersonBar(c: Contact, modifier: Modifier = Modifier, detail: String? = null,
         val roomy = LocalConfiguration.current.screenWidthDp >= 360 && LocalDensity.current.fontScale <= 1.3f
         if (roomy || (menu == null && !late)) photoOf(c)?.let { Spacer(Modifier.width(8.dp)); it(); Spacer(Modifier.width(8.dp)) }
         menu?.invoke()
-        if (late && c.phone.isNotBlank()) FilledIconButton({ nav.report(callPerson(context, app, c), context) }, Modifier.pressed(callTaps, 0.9f).size(48.dp), shape = MaterialTheme.shapes.small, interactionSource = callTaps) {
-            Icon(Icons.Rounded.Call, stringResource(R.string.call_name, c.name), Modifier.size(22.dp))
-        }
+        if (late && c.phone.isNotBlank()) ActionTile(Icons.Rounded.Call, stringResource(R.string.call_name, c.name), strong = true) { nav.report(callPerson(context, app, c), context) }
     }
 }
 
@@ -85,7 +82,7 @@ fun Nav.report(result: ContactResult, context: android.content.Context) = when (
     ContactResult.UNCLEAR_NUMBER -> say(context.getString(R.string.unclear_number))
 }
 
-/** One person's days as a bar. Past the goal, the goal becomes a line and the days after it are orange. */
+/** One person's days as a bar. Past the goal, the goal becomes a line and the days after it get the "time to call" colour. */
 @Composable
 fun GoalBar(days: Int, goal: Int, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
@@ -103,6 +100,6 @@ fun GoalBar(days: Int, goal: Int, modifier: Modifier = Modifier) {
             drawRect(colors.primaryContainer, Offset(x, 0f), Size(w, size.height))
             val line = 2.dp.toPx()
             drawRect(colors.onSurface, Offset(((if (rtl) size.width - w else w) - line / 2).coerceIn(0f, size.width - line), 0f), Size(line, size.height))
-        } else drawRoundRect(colors.primaryContainer, Offset(x, 0f), Size(w, size.height), CornerRadius(14.dp.toPx()))
+        } else drawRoundRect(colors.primaryContainer, Offset(x, 0f), Size(w, size.height), CornerRadius(16.dp.toPx()))
     })
 }

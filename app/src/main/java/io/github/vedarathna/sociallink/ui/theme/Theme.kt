@@ -67,30 +67,31 @@ private val Onest = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, Font
 
 private fun type(size: Int, line: Int, w: FontWeight = FontWeight.Normal, spacing: Double = 0.0) = TextStyle(fontFamily = Onest, fontWeight = w, fontSize = size.sp, lineHeight = line.sp, letterSpacing = spacing.sp)
 
+/** Few sizes, so that size always means something: 40 a person's name, 28 a screen, 20 a card, 16 names and reading, 14 details, 12 small labels. */
 private val Type = Typography(
-    displayLarge = type(40, 46, FontWeight.SemiBold, -1.2), displayMedium = type(34, 40, FontWeight.SemiBold, -1.0), displaySmall = type(28, 36, FontWeight.SemiBold, -0.7),
-    headlineLarge = type(28, 34, FontWeight.SemiBold, -0.7), headlineMedium = type(24, 30, FontWeight.SemiBold, -0.5), headlineSmall = type(21, 28, FontWeight.SemiBold, -0.4),
-    titleLarge = type(20, 26, FontWeight.SemiBold, -0.3), titleMedium = type(17, 22, FontWeight.SemiBold, -0.2), titleSmall = type(15, 20, FontWeight.SemiBold),
-    bodyLarge = type(16, 24), bodyMedium = type(15, 20), bodySmall = type(13, 18),
-    labelLarge = type(15, 20, FontWeight.SemiBold), labelMedium = type(12, 16, FontWeight.SemiBold), labelSmall = type(12, 16, FontWeight.SemiBold),
+    displayLarge = type(40, 46, FontWeight.SemiBold, -1.2), displayMedium = type(28, 36, FontWeight.SemiBold, -0.7), displaySmall = type(28, 36, FontWeight.SemiBold, -0.7),
+    headlineLarge = type(28, 36, FontWeight.SemiBold, -0.7), headlineMedium = type(20, 28, FontWeight.SemiBold, -0.3), headlineSmall = type(20, 28, FontWeight.SemiBold, -0.3),
+    titleLarge = type(20, 28, FontWeight.SemiBold, -0.3), titleMedium = type(16, 22, FontWeight.SemiBold, -0.1), titleSmall = type(14, 20, FontWeight.SemiBold),
+    bodyLarge = type(16, 24), bodyMedium = type(14, 20), bodySmall = type(14, 20),
+    labelLarge = type(14, 20, FontWeight.SemiBold), labelMedium = type(12, 16, FontWeight.SemiBold), labelSmall = type(12, 16, FontWeight.SemiBold),
 )
 
-private val Rounded = Shapes(extraSmall = RoundedCornerShape(12.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(22.dp), extraLarge = RoundedCornerShape(26.dp))
+private val Rounded = Shapes(extraSmall = RoundedCornerShape(12.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp))
 
 /**
  * The colours to choose from. Each one is the green look with its hue moved, so every pair of colours keeps the contrast it was checked for.
- * Orange always means "time to call", so no look uses it.
+ * [late] is the hue of "time to call": orange with the green look, and a neighbour of the main colour with the others.
  */
-enum class Look(val key: String, val label: Int, private val hue: Float?, private val strength: Float = 1f) {
-    FOREST("forest", R.string.look_forest, null), LAGOON("lagoon", R.string.look_lagoon, 205f), OCEAN("ocean", R.string.look_ocean, 255f, 1.25f),
-    VIOLET("violet", R.string.look_violet, 300f, 1.25f), GRAPHITE("graphite", R.string.look_graphite, 260f, 0.12f), PHONE("phone", R.string.look_phone, null);
+enum class Look(val key: String, val label: Int, private val hue: Float?, private val strength: Float = 1f, private val late: Float = 0f, private val lateStrength: Float = 1f) {
+    FOREST("forest", R.string.look_forest, null), LAGOON("lagoon", R.string.look_lagoon, 205f, late = 255f), OCEAN("ocean", R.string.look_ocean, 255f, 1.25f, late = 305f),
+    VIOLET("violet", R.string.look_violet, 300f, 1.25f, late = 350f), GRAPHITE("graphite", R.string.look_graphite, 260f, 0.12f, late = 255f, lateStrength = 0.7f), PHONE("phone", R.string.look_phone, null);
 
     /** [context] is only needed for the phone's own colours. */
     fun colors(dark: Boolean, context: Context): ColorScheme = when (this) {
         FOREST -> if (dark) Dark else Light
         PHONE -> if (!phoneHasColors) FOREST.colors(dark, context) else {
             val (h, c) = hueOf((if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).primary)
-            (if (dark) Dark else Light).turned(h, (c / hueOf(Light.primary).second).coerceIn(0.1f, 1.3f))
+            (if (dark) Dark else Light).turned(h, (c / hueOf(Light.primary).second).coerceIn(0.1f, 1.3f), h + 50f)
         }
         else -> (if (dark) darks else lights).getValue(this)
     }
@@ -99,7 +100,7 @@ enum class Look(val key: String, val label: Int, private val hue: Float?, privat
         /** Android 12 and later take colours from the wallpaper. */
         val phoneHasColors get() = Build.VERSION.SDK_INT >= 31
         fun of(key: String) = entries.find { it.key == key } ?: FOREST
-        private fun all(from: ColorScheme) = entries.filter { it.hue != null }.associateWith { from.turned(it.hue!!, it.strength) }
+        private fun all(from: ColorScheme) = entries.filter { it.hue != null }.associateWith { from.turned(it.hue!!, it.strength, it.late, it.lateStrength) }
         private val lights by lazy { all(Light) }
         private val darks by lazy { all(Dark) }
     }
@@ -116,8 +117,10 @@ private fun Color.turned(hue: Float, strength: Float): Color {
     return Color(lab.red, (c * cos(h)).toFloat(), (c * sin(h)).toFloat(), 1f, ColorSpaces.Oklab).convert(ColorSpaces.Srgb)
 }
 
-/** Every colour except orange (time to call) and red (mistakes, deleting). */
-private fun ColorScheme.turned(hue: Float, strength: Float): ColorScheme = change { it.turned(hue, strength) }
+/** Every colour except red (mistakes, deleting). "Time to call" goes to its own hue, [late]. */
+private fun ColorScheme.turned(hue: Float, strength: Float, late: Float, lateStrength: Float = 1f): ColorScheme = change { it.turned(hue, strength) }.changeLate { it.turned(late, lateStrength) }
+
+private inline fun ColorScheme.changeLate(f: (Color) -> Color) = copy(tertiary = f(tertiary), onTertiary = f(onTertiary), tertiaryContainer = f(tertiaryContainer), onTertiaryContainer = f(onTertiaryContainer))
 
 private inline fun ColorScheme.change(f: (Color) -> Color) = copy(
     primary = f(primary), onPrimary = f(onPrimary), primaryContainer = f(primaryContainer), onPrimaryContainer = f(onPrimaryContainer), inversePrimary = f(inversePrimary),
@@ -131,8 +134,7 @@ private inline fun ColorScheme.change(f: (Color) -> Color) = copy(
 @Composable
 private fun ColorScheme.faded(): ColorScheme {
     @Composable fun f(c: Color) = animateColorAsState(c, tween(350), label = "look").value
-    return change { f(it) }.copy(tertiary = f(tertiary), onTertiary = f(onTertiary), tertiaryContainer = f(tertiaryContainer), onTertiaryContainer = f(onTertiaryContainer),
-        error = f(error), onError = f(onError), errorContainer = f(errorContainer), onErrorContainer = f(onErrorContainer))
+    return change { f(it) }.changeLate { f(it) }.copy(error = f(error), onError = f(onError), errorContainer = f(errorContainer), onErrorContainer = f(onErrorContainer))
 }
 
 /** Whether [theme], one of "system", "light" and "dark", is dark now. */

@@ -49,7 +49,7 @@ fun HistoryScreen() {
     val months = remember(data, filter, today) { history(data, filter, today) }
     val format = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()) }
     ListScreen(stringResource(R.string.hi_title), onBack = { nav.back() }) {
-        item { Choices(Filter.entries, filter, { stringResource(it.label) }, { filter = it }, Modifier.padding(horizontal = 4.dp).padding(bottom = 6.dp)) }
+        item { Choices(Filter.entries, filter, { stringResource(it.label) }, { filter = it }, Modifier.padding(horizontal = 4.dp).padding(bottom = 8.dp)) }
         if (months.isEmpty()) item { EmptyState(Icons.Rounded.History, stringResource(R.string.hi_empty), stringResource(R.string.hi_empty_text)) }
         for ((month, list) in months) {
             cardItems("m:$month", list, { it.id }, title = { CardTitle(month.format(format)) }) { x -> if (x is Interaction) TalkRow(x) else PastEventRow(x as Event) }
@@ -58,15 +58,12 @@ fun HistoryScreen() {
 }
 
 @Composable
-private fun RowIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) = Icon(icon, null, tint = MaterialTheme.colorScheme.secondary)
-
-@Composable
 private fun TalkRow(x: Interaction) {
     val data = LocalData.current
     val nav = LocalNav.current
     val kind = typeName(x.type).let { if (x.missed) stringResource(R.string.hi_missed_kind, it.lowercase()) else it }
     val detail = listOf(kind + ", " + dayAndTime(x.date!!, x.time), x.note).filter { it.isNotEmpty() }.joinToString(" · ")
-    ItemRow(data.names(x.people).ifEmpty { stringResource(R.string.hi_unknown) }, detail = detail, onClick = { nav.log(LogRequest(editId = x.id)) }, leading = { RowIcon(talkIcon(x.type, x.missed)) })
+    ItemRow(data.names(x.people).ifEmpty { stringResource(R.string.hi_unknown) }, detail = detail, onClick = { nav.log(LogRequest(editId = x.id)) }, leading = { IconTile(talkIcon(x.type, x.missed)) })
 }
 
 @Composable
@@ -80,5 +77,5 @@ private fun PastEventRow(e: Event) {
     }
     val who = e.share?.let { stringResource(R.string.cal_shared_circle, it.group.name) } ?: data.names(e.people)
     val detail = listOf(stringResource(R.string.hi_event) + ", " + dayAndTime(e.date!!, e.time), status, who).filter { it.isNotEmpty() }.joinToString(" · ")
-    ItemRow(e.title, detail = detail, onClick = { nav.open(Route.EditEvent(e.id, ownerId = e.share?.ownerId, circleId = e.share?.group?.id)) }, leading = { RowIcon(Icons.Rounded.Event) })
+    ItemRow(e.title, detail = detail, onClick = { nav.open(Route.EditEvent(e.id, ownerId = e.share?.ownerId, circleId = e.share?.group?.id)) }, leading = { IconTile(Icons.Rounded.Event) })
 }

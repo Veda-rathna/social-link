@@ -185,11 +185,24 @@ class PhotosDatesLooksTest : ScreenTest() {
         for (l in Look.entries) for (dark in listOf(false, true)) {
             val c: ColorScheme = l.colors(dark, context)
             val pairs = listOf("text" to (c.onSurface to c.background), "text on card" to (c.onSurface to c.surfaceContainerLow), "soft" to (c.onSurfaceVariant to c.background), "soft on card" to (c.onSurfaceVariant to c.surfaceContainerLow), "soft on track" to (c.onSurfaceVariant to c.surfaceVariant),
-                "button" to (c.onPrimary to c.primary), "link" to (c.primary to c.surfaceContainerLow), "link on page" to (c.primary to c.background), "bar" to (c.onSurface to c.primaryContainer), "soft on bar" to (c.onSurfaceVariant to c.primaryContainer), "chip" to (c.onSecondaryContainer to c.secondaryContainer), "late" to (c.onTertiaryContainer to c.tertiaryContainer), "soft button" to (c.onSurface to c.surfaceContainerHighest))
+                "button" to (c.onPrimary to c.primary), "link" to (c.primary to c.surfaceContainerLow), "link on page" to (c.primary to c.background), "bar" to (c.onSurface to c.primaryContainer), "soft on bar" to (c.onSurfaceVariant to c.primaryContainer), "chip" to (c.onSecondaryContainer to c.secondaryContainer), "late" to (c.onTertiaryContainer to c.tertiaryContainer), "name on late" to (c.onSurface to c.tertiaryContainer), "to call" to (c.tertiary to c.surfaceContainerLow), "soft button" to (c.onSurface to c.surfaceContainerHighest))
             for ((n, p) in pairs) { val r = ratio(p.first, p.second); assertTrue("$l dark=$dark $n $r", r >= 4.5f) }
             assertTrue("$l dark=$dark box", ratio(c.outline, c.background) >= 3f)
         }
     }
+
+    /** A full bar must not be mistaken for one that still has time, and it changes with the look. */
+    @Test @Config(sdk = [36]) fun everyLookHasItsOwnTimeToCall() {
+        fun apart(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color): Float { val s = androidx.compose.ui.graphics.colorspace.ColorSpaces.Oklab; val x = a.convert(s); val y = b.convert(s); return kotlin.math.sqrt((x.red - y.red).let { it * it } + (x.green - y.green).let { it * it } + (x.blue - y.blue).let { it * it }) }
+        for (dark in listOf(false, true)) {
+            for (l in Look.entries) { val c = l.colors(dark, context); val d = apart(c.tertiaryContainer, c.primaryContainer); println("LATE $l $dark $d"); assertTrue("$l dark=$dark $d", d >= 0.055f) }
+            val own = Look.entries.filter { it != Look.PHONE }.map { it.colors(dark, context).tertiaryContainer }
+            assertEquals(own.size, own.toSet().size)
+        }
+    }
+    @Test fun lagoonToday() { open(container = testContainer(FakeApi(Sample.items()), phone = { it.copy(look = "lagoon") })); shot("lagoon_today") }
+    @Test fun violetToday() { open(container = testContainer(FakeApi(Sample.items()), phone = { it.copy(look = "violet") })); shot("violet_today") }
+    @Test fun graphiteToday() { open(container = testContainer(FakeApi(Sample.items()), phone = { it.copy(look = "graphite") })); shot("graphite_today") }
 
     @Test fun choosingALook() {
         open(Route.More, Route.Appearance); shot("looks")

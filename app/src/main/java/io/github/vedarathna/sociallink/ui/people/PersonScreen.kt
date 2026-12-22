@@ -48,6 +48,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalLayoutDirection
 import io.github.vedarathna.sociallink.R
 import io.github.vedarathna.sociallink.data.*
 import io.github.vedarathna.sociallink.rules.DateItem
@@ -133,7 +137,7 @@ private fun Header(c: Contact, onPhoto: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             // Focusable so that opening the tablet's second pane never lands on the gift field and opens the keyboard.
             // The name shrinks before it breaks or is cut off.
@@ -164,10 +168,10 @@ private fun Header(c: Contact, onPhoto: () -> Unit) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val log = { nav.log(LogRequest(listOf(c.id))) }
             if (hasPhone) {
-                MainButton(stringResource(R.string.call), { nav.report(callPerson(context, app, c), context) }, Modifier.weight(1f).heightIn(min = 54.dp))
-                SoftButton(stringResource(R.string.whatsapp), { scope.launch { nav.report(whatsApp(context, app, c), context) } }, Modifier.heightIn(min = 54.dp))
-                SoftButton(stringResource(R.string.log_talk), log, Modifier.heightIn(min = 54.dp))
-            } else MainButton(stringResource(R.string.log_talk), log, Modifier.weight(1f).heightIn(min = 54.dp))
+                MainButton(stringResource(R.string.call), { nav.report(callPerson(context, app, c), context) }, Modifier.weight(1f).heightIn(min = 56.dp))
+                SoftButton(stringResource(R.string.whatsapp), { scope.launch { nav.report(whatsApp(context, app, c), context) } }, Modifier.heightIn(min = 56.dp))
+                SoftButton(stringResource(R.string.log_talk), log, Modifier.heightIn(min = 56.dp))
+            } else MainButton(stringResource(R.string.log_talk), log, Modifier.weight(1f).heightIn(min = 56.dp))
         }
         if (!hasPhone) TextButton({ nav.open(Route.EditPerson(c.id)) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.person_add_phone)) }
     }
@@ -186,12 +190,12 @@ private fun ComingUp(c: Contact) {
     TitledPanel(stringResource(R.string.person_coming)) {
         rows.forEachIndexed { i, (on, x) ->
             if (i > 0) rowDivider(CardPadding)
-            val whenText = shortDate(on) + " · " + relativeDay(on)
+            val whenText = relativeDay(on) + if (daysBetween(today, on) > 366) " · " + on.year else ""
             if (x is DateItem) {
                 val years = x.years?.let { pluralStringResource(if (x.isBirthday) R.plurals.person_turns else R.plurals.person_years, it, it) }
-                ItemRow(x.date.label + if (years == null) "" else " · $years", detail = whenText)
+                ItemRow(x.date.label + if (years == null) "" else " · $years", detail = whenText, leading = { DateTile(on) })
             } else if (x is Event) {
-                ItemRow(x.title, detail = if (x.time.isEmpty()) whenText else whenText + " · " + clockTime(x.time), onClick = { nav.open(Route.EditEvent(x.id)) })
+                ItemRow(x.title, detail = if (x.time.isEmpty()) whenText else whenText + " · " + clockTime(x.time), onClick = { nav.open(Route.EditEvent(x.id)) }, leading = { DateTile(on) })
             }
         }
     }
@@ -260,6 +264,17 @@ private fun Notes(c: Contact) {
     }
 }
 
+/** Joins the icons of a timeline with a line behind them. */
+@Composable
+private fun Modifier.joined(above: Boolean, below: Boolean): Modifier {
+    val color = MaterialTheme.colorScheme.outlineVariant
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    return drawBehind {
+        val x = 36.dp.toPx().let { if (rtl) size.width - it else it }
+        drawLine(color, Offset(x, if (above) 0f else size.height / 2), Offset(x, if (below) size.height else size.height / 2), 2.dp.toPx())
+    }
+}
+
 private class Past(val date: LocalDate, val talk: Interaction?, val event: Event?)
 
 @Composable
@@ -274,18 +289,20 @@ private fun Timeline(c: Contact) {
     val list = (talks.map { Past(it.date!!, it, null) } + events.map { Past(it.date!!, null, it) }).sortedWith(compareByDescending<Past> { it.date }.thenByDescending { it.talk?.time ?: it.event!!.time })
     if (list.isEmpty()) return
     TitledPanel(stringResource(R.string.person_timeline), Modifier.animateContentSize(), action = if (list.size > 5 && !all) stringResource(R.string.see_all) else null, onAction = { all = true }) {
-        (if (all) list else list.take(5)).forEach { p ->
+        val shown = if (all) list else list.take(5)
+        shown.forEachIndexed { i, p ->
+            val line = Modifier.joined(i > 0, i < shown.lastIndex)
             val x = p.talk
             if (x != null) {
                 val what = typeName(x.type) + if (x.missed) " · " + stringResource(R.string.person_no_answer) else ""
-                ItemRow(what, detail = listOf(dayAndTime(p.date, x.time), x.note).filter { it.isNotBlank() }.joinToString(" · "),
+                ItemRow(what, line, detail = listOf(dayAndTime(p.date, x.time), x.note).filter { it.isNotBlank() }.joinToString(" · "),
                     onClick = { nav.log(LogRequest(x.people, x.type, x.missed, x.id)) },
-                    leading = { Icon(talkIcon(x.type, x.missed), null, tint = MaterialTheme.colorScheme.secondary) })
+                    leading = { IconTile(talkIcon(x.type, x.missed)) })
             } else {
                 val e = p.event!!
                 val state = when (e.status) { "met" -> ""; "missed" -> stringResource(R.string.person_missed_event); "skipped" -> stringResource(R.string.person_skipped_event); else -> stringResource(R.string.person_open_event) }
-                ItemRow(e.title, detail = listOf(dayAndTime(p.date, e.time), state).filter { it.isNotBlank() }.joinToString(" · "), onClick = { nav.open(Route.EditEvent(e.id)) },
-                    leading = { Icon(Icons.Rounded.Event, null, tint = MaterialTheme.colorScheme.secondary) })
+                ItemRow(e.title, line, detail = listOf(dayAndTime(p.date, e.time), state).filter { it.isNotBlank() }.joinToString(" · "), onClick = { nav.open(Route.EditEvent(e.id)) },
+                    leading = { IconTile(Icons.Rounded.Event) })
             }
         }
     }
@@ -304,7 +321,7 @@ private fun Memories(c: Contact) {
                 val photo = rememberPhoto(m.photo)
                 if (photo != null) Image(photo, stringResource(R.string.memory_photo), Modifier.size(56.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop)
                 else Icon(Icons.Rounded.PhotoCamera, null, tint = MaterialTheme.colorScheme.secondary)
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     if (m.text.isNotBlank()) Text(m.text, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(shortDate(m.date!!), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

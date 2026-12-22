@@ -53,7 +53,6 @@ fun TodayScreen() {
     Column(Modifier.fillMaxSize()) {
         ScreenBar(dayName(rules.today)) {
             FilterMenu(filter, { filter = it }, canClear = clearable.isNotEmpty()) { clearing = true }
-            AddAction()
         }
         PullToRefreshBox(
             refreshing,
@@ -111,10 +110,11 @@ private const val CALLS = 4
 private fun QuietDay(rules: Rules, modifier: Modifier) {
     val talked = remember(rules) { rules.talkedThisWeek() }
     val ink = MaterialTheme.colorScheme.onPrimary
-    Column(modifier.fillMaxWidth().padding(bottom = CardGap).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.primary).padding(horizontal = 18.dp, vertical = 20.dp)) {
+    Column(modifier.fillMaxWidth().padding(bottom = CardGap).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.primary).padding(horizontal = 16.dp, vertical = 20.dp)) {
+        Icon(Icons.Rounded.CheckCircle, null, Modifier.padding(bottom = 8.dp).size(32.dp), tint = ink)
         Text(stringResource(R.string.nothing_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, color = ink)
-        Text(stringResource(R.string.nobody_waiting) + if (talked > 0) " " + pluralStringResource(R.plurals.talked_week, talked, talked) else "", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyLarge, color = ink)
-        if (rules.comingUp().isEmpty()) Text(nextText(rules), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyLarge, color = ink)
+        Text(stringResource(R.string.nobody_waiting) + if (talked > 0) " " + pluralStringResource(R.plurals.talked_week, talked, talked) else "", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge, color = ink)
+        if (rules.comingUp().isEmpty()) Text(nextText(rules), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge, color = ink)
     }
 }
 
@@ -169,12 +169,13 @@ private fun ComingRow(item: TodayItem) {
     val context = LocalContext.current
     val person = personOf(data, item)
     val detail = when (item) {
-        is TodayItem.Date -> listOf(dayMonth(item.item.on), item.item.date.label, itemExtra(context, data, item))
-        is TodayItem.Reminder -> listOf(dayMonth(item.event.date!!), if (item.event.time.isEmpty()) "" else timeText(context, item.event.time), itemExtra(context, data, item))
-        is TodayItem.Upcoming -> listOf(dayMonth(item.event.date!!), if (item.event.time.isEmpty()) "" else timeText(context, item.event.time), item.event.place)
+        is TodayItem.Date -> listOf(item.item.date.label, relativeDay(item.item.on), itemExtra(context, data, item))
+        is TodayItem.Reminder -> listOf(relativeDay(item.event.date!!), if (item.event.time.isEmpty()) "" else timeText(context, item.event.time), itemExtra(context, data, item))
+        is TodayItem.Upcoming -> listOf(relativeDay(item.event.date!!), if (item.event.time.isEmpty()) "" else timeText(context, item.event.time), item.event.place)
         else -> emptyList()
     }.filter { it.isNotEmpty() }.joinToString(" · ")
-    ItemRow(itemTitle(context, data, item), detail = detail, onClick = openRoute(item, person)?.let { r -> { nav.open(r) } })
+    val on = when (item) { is TodayItem.Date -> item.item.on; is TodayItem.Reminder -> item.event.date; is TodayItem.Upcoming -> item.event.date; else -> null }
+    ItemRow(itemTitle(context, data, item), detail = detail, onClick = openRoute(item, person)?.let { r -> { nav.open(r) } }, leading = on?.let { { DateTile(it) } })
 }
 
 /** What comes next, for a day with nothing to do. */

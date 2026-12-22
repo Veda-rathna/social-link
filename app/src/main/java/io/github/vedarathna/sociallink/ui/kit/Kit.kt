@@ -48,11 +48,14 @@ import io.github.vedarathna.sociallink.R
 import io.github.vedarathna.sociallink.data.Cat
 import io.github.vedarathna.sociallink.data.Contact
 import io.github.vedarathna.sociallink.ui.nav.LocalNav
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Space kept at the end of lists, clear of the phone's own buttons. */
 val EndSpace = 64.dp
 /** The space between two cards. */
-val CardGap = 10.dp
+val CardGap = 12.dp
 /** Text and forms stay readable on tablets. */
 val MaxContentWidth = 640.dp
 
@@ -88,17 +91,29 @@ fun ScreenBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = n
         actions()
     }
 
-/** A full-screen form: close on the left, one Save button on the right, fields below in a scrolling column. */
+/** True when a screen is tall enough for a bar with its main button at the bottom, where a thumb reaches. */
+val roomForBottomButton @Composable get() = LocalConfiguration.current.screenHeightDp >= 480
+
+/** The main button of a screen in a bar at the bottom. It stays above the keyboard. */
+@Composable
+fun BottomButton(text: String, onClick: () -> Unit, enabled: Boolean = true) =
+    Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+        MainButton(text, onClick, Modifier.widthIn(max = MaxContentWidth).fillMaxWidth().heightIn(min = 56.dp), enabled = enabled)
+    }
+
+/** A full-screen form: close on the left, fields in a scrolling column, and Save at the bottom. On a phone held sideways Save is at the top. */
 @Composable
 fun FormScreen(title: String, onClose: () -> Unit, onSave: () -> Unit, saveEnabled: Boolean = true, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxSize().imePadding()) {
+    val low = roomForBottomButton
     Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = 4.dp, end = 12.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClose) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
         Text(title, Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        MainButton(stringResource(R.string.save), onSave, enabled = saveEnabled)
+        if (!low) MainButton(stringResource(R.string.save), onSave, enabled = saveEnabled)
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = MaxContentWidth).fillMaxSize().verticalScrollForm().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 32.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = MaxContentWidth).fillMaxSize().verticalScrollForm().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 32.dp).then(if (low) Modifier else Modifier.navigationBarsPadding()), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
     }
+    if (low) BottomButton(stringResource(R.string.save), onSave, saveEnabled)
 }
 
 /** Small heading above a group of rows, with an optional action such as "See all". */
@@ -128,6 +143,33 @@ private fun PlainButton(text: String, onClick: () -> Unit, modifier: Modifier, i
     }
 }
 
+/** The one action of a row as a square with an icon, so a column of them lines up. Holding it shows [label]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ActionTile(icon: ImageVector, label: String, strong: Boolean = false, onClick: () -> Unit) {
+    val taps = remember { MutableInteractionSource() }
+    val colors = MaterialTheme.colorScheme
+    TooltipBox(TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above), { PlainTooltip { Text(label) } }, rememberTooltipState()) {
+        FilledIconButton(onClick, Modifier.pressed(taps, 0.9f).size(48.dp), shape = MaterialTheme.shapes.small, interactionSource = taps,
+            colors = IconButtonDefaults.filledIconButtonColors(if (strong) colors.primary else colors.secondaryContainer, if (strong) colors.onPrimary else colors.onSecondaryContainer)) {
+            Icon(icon, label, Modifier.size(22.dp))
+        }
+    }
+}
+
+/** An icon on a quiet square, at the start of a row. */
+@Composable
+fun IconTile(icon: ImageVector, tint: Color = MaterialTheme.colorScheme.primary) =
+    Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(22.dp), tint = tint) }
+
+/** A day as a leaf of a calendar, at the start of a row: the number with the month under it. */
+@Composable
+fun DateTile(d: LocalDate) =
+    Column(Modifier.widthIn(min = 48.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 4.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(d.dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 1)
+        Text(remember(d) { d.format(DateTimeFormatter.ofPattern("MMM", Locale.getDefault())) }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 1)
+    }
+
 /** True inside a card, where rows keep to the card's own padding. */
 private val LocalInCard = compositionLocalOf { false }
 
@@ -147,7 +189,7 @@ val CardPadding = Modifier.padding(horizontal = 16.dp)
 /** The heading of a card, with a short count or one action on the right. */
 @Composable
 fun CardTitle(title: String, note: String? = null, urgent: Boolean = false, action: String? = null, onAction: () -> Unit = {}) =
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = if (action == null) 16.dp else 4.dp, top = 6.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = if (action == null) 16.dp else 4.dp, top = 8.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         if (note != null) Text(note, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.labelLarge, color = if (urgent) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
         if (action != null) TextButton(onAction, Modifier.heightIn(min = 48.dp)) { Text(action) }
@@ -185,7 +227,7 @@ fun MoreRow(text: String, onClick: () -> Unit, open: Boolean = false, forward: B
     }
 }
 
-/** The + at the top of a screen. On a tablet the same button is beside the tabs. */
+/** The + on a page without tabs. The tab bar, and the rail of a tablet, have their own. */
 @Composable
 fun AddAction() {
     val nav = LocalNav.current
@@ -235,7 +277,7 @@ fun EmptyState(icon: ImageVector, title: String, text: String, modifier: Modifie
         Box(Modifier.size(80.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) }
         Spacer(Modifier.height(20.dp))
         Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         if (action != null) { Spacer(Modifier.height(20.dp)); MainButton(action, onAction) }
         if (more != null) { Spacer(Modifier.height(8.dp)); SoftButton(more, onMore) }

@@ -48,7 +48,7 @@ class TodayTest : ScreenTest() {
         rule.onNodeWithText("Coming up").performClick(); settle(); shot("due_coming_up")
     }
 
-    @Test fun largeFont() { RuntimeEnvironment.setFontScale(2f); open(); shot("today_large_font"); scrollTo("It happened"); shot("today_large_font_2") }
+    @Test fun largeFont() { RuntimeEnvironment.setFontScale(2f); open(); shot("today_large_font"); scrollTo("Did it happen"); shot("today_large_font_2") }
 
     @Config(qualifiers = "w1000dp-h700dp") @Test fun tablet() { open(); shot("today_tablet") }
 
@@ -61,8 +61,8 @@ class TodayTest : ScreenTest() {
     }
 
     @Test fun itHappenedLogsAMeeting() {
-        open(); scrollTo("It happened")
-        rule.onNodeWithText("It happened").performClick()
+        open(); scrollTo("Did it happen")
+        rule.onNodeWithContentDescription("It happened").performClick()
         settle()
         assertEquals("met", data().event("e3")!!.status)
         assertTrue(data().interactionsWith("john").any { it.type == "meeting" && it.note == "Tea with John" })

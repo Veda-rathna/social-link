@@ -107,7 +107,6 @@ fun PeopleScreen() {
                 if (!searching) IconButton({ searching = true }) { Icon(Icons.Rounded.Search, stringResource(R.string.people_search)) }
                 IconButton({ focus.clearFocus(); filterOpen = true }) { Icon(Icons.Rounded.Tune, stringResource(R.string.people_filter)) }
             }
-            AddAction()
         }
         if (count == 0) {
             Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
@@ -120,7 +119,7 @@ fun PeopleScreen() {
             LaunchedEffect(Unit) { if (query.isEmpty() && ready.isEmpty()) field.requestFocus() }
             TextField(
                 query, { query = it.take(100) },
-                Modifier.widthIn(max = MaxContentWidth).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 10.dp).focusRequester(field).testTag("search"),
+                Modifier.widthIn(max = MaxContentWidth).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp).focusRequester(field).testTag("search"),
                 placeholder = { Text(stringResource(R.string.people_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 trailingIcon = { IconButton({ if (query.isEmpty()) leaveSearch() else query = "" }) { Icon(Icons.Rounded.Close, stringResource(if (query.isEmpty()) R.string.close else R.string.people_search_clear)) } },
@@ -151,7 +150,7 @@ fun PeopleScreen() {
                     }, divider = false) { r -> ItemRow(r, onClick = { query = r }, leading = { Icon(Icons.Rounded.History, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }) }
                 } else {
                     if (ready.isNotEmpty() || cats.isNotEmpty() || lateOnly || sort != Sort.GROUP) item("filters") {
-                        FlowRow(Modifier.padding(horizontal = 4.dp).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(Modifier.padding(horizontal = 4.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (ready.isNotEmpty()) RemovableChip(readyLabel(ready)) { ready = "" }
                             cats.mapNotNull(Cat::of).forEach { c -> RemovableChip(c.label) { cats = cats - c.key } }
                             if (lateOnly) RemovableChip(stringResource(R.string.people_late_only)) { lateOnly = false }

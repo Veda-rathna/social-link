@@ -177,7 +177,7 @@
     <!-- Themes -->
     <string name="look_title">Themes</string>
     <string name="look_colours">Colours</string>
-    <string name="look_note">Orange always means it is time to call. The widget uses the same colours.</string>
+    <string name="look_note">The top bar in each picture shows someone it is time to call. The widget uses the same colours.</string>
     <string name="look_forest">Forest</string>
     <string name="look_lagoon">Lagoon</string>
     <string name="look_ocean">Ocean</string>

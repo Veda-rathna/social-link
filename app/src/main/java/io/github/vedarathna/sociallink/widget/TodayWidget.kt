@@ -124,7 +124,7 @@ private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings
             )
             is WidgetModel.Due -> {
                 model.rows.forEach { row ->
-                    // As in the app, someone to call is a full orange bar.
+                    // As in the app, someone to call is a full bar in the "time to call" colour.
                     val late = row.item is TodayItem.CatchUp
                     Spacer(GlanceModifier.height(4.dp))
                     Row((if (late) GlanceModifier.background(color { it.tertiaryContainer }).cornerRadius(14.dp).padding(start = 10.dp) else GlanceModifier).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

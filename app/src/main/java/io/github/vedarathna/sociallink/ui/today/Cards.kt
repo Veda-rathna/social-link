@@ -8,9 +8,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -35,10 +34,10 @@ fun openRoute(item: TodayItem, person: Contact?): Route? = when (item) {
     else -> person?.let { Route.Person(it.id) }
 }
 
-private class Choice(val label: String, val run: () -> Unit)
+private class Choice(val label: String, val icon: ImageVector = Icons.Rounded.Check, val run: () -> Unit)
 
 /** The actions for one thing: the button, and what is behind ⋮. */
-private class Acts(val main: Choice?, val menu: List<Choice>, val soft: Boolean = false)
+private class Acts(val main: Choice?, val menu: List<Choice>)
 
 @Composable
 private fun actsFor(item: TodayItem, person: Contact?): Acts {
@@ -56,7 +55,7 @@ private fun actsFor(item: TodayItem, person: Contact?): Acts {
     val phone = person?.takeIf { it.phone.isNotBlank() }
     when (item) {
         is TodayItem.Date -> {
-            if (phone != null && item.item.daysLeft == 0) main = Choice(stringResource(R.string.send_wish)) { message(phone, wishText(context, item.item.date.key, phone.first)) }
+            if (phone != null && item.item.daysLeft == 0) main = Choice(stringResource(R.string.send_wish), Icons.Rounded.Cake) { message(phone, wishText(context, item.item.date.key, phone.first)) }
             other = Choice(stringResource(R.string.done)) { act { reminderDone(item.key) } }
         }
         is TodayItem.Upcoming -> other = Choice(stringResource(R.string.done)) { act { reminderDone(item.key) } }
@@ -74,7 +73,7 @@ private fun actsFor(item: TodayItem, person: Contact?): Acts {
             menu = listOf(Choice(stringResource(R.string.dismiss)) { act { eventDismiss(item.event) } })
         }
         is TodayItem.MissedCall -> {
-            if (phone != null) main = Choice(stringResource(R.string.call_back)) { call(phone) }
+            if (phone != null) main = Choice(stringResource(R.string.call_back), Icons.Rounded.Call) { call(phone) }
             other = Choice(stringResource(R.string.we_talked)) { act { calledBack(item.interaction) } }
             menu = listOf(
                 Choice(stringResource(R.string.remind_tomorrow)) { act { callBackTomorrow(item.interaction) } },
@@ -84,19 +83,19 @@ private fun actsFor(item: TodayItem, person: Contact?): Acts {
         is TodayItem.CatchUp -> {
             val c = item.contact
             val log = { nav.log(LogRequest(listOf(c.id))) }
-            main = if (phone != null) Choice(stringResource(R.string.call)) { call(c) } else Choice(stringResource(R.string.log_talk), log)
+            main = if (phone != null) Choice(stringResource(R.string.call)) { call(c) } else Choice(stringResource(R.string.log_talk), run = log)
             other = Choice(stringResource(R.string.later)) { act { catchUpLater(c.id) } }
             menu = listOfNotNull(
-                Choice(stringResource(R.string.log_a_talk), log),
+                Choice(stringResource(R.string.log_a_talk), run = log),
                 phone?.let { Choice(stringResource(R.string.whatsapp)) { message(c, "") } },
                 Choice(stringResource(R.string.open_profile)) { nav.open(Route.Person(c.id)) },
             )
         }
     }
 
-    // The second action leads the menu. One that stands alone is a quiet button.
+    // The second action leads the menu. One that stands alone is the button.
     val second = other
-    return if (main == null) Acts(second, menu, soft = true) else Acts(main, listOfNotNull(second) + menu)
+    return if (main == null) Acts(second, menu) else Acts(main, listOfNotNull(second) + menu)
 }
 
 /** One thing to answer, as a row of a card: a person to call is a bar, anything else is text with one button. */
@@ -117,20 +116,17 @@ fun TodayRow(item: TodayItem, buttons: Boolean = true) {
     val title = itemTitle(context, data, item)
     val extra = itemExtra(context, data, item)
     val acts = if (buttons) actsFor(item, person) else Acts(null, emptyList())
-    // With large text or on a narrow phone the button goes under the words.
-    val under = LocalDensity.current.fontScale > 1.3f || LocalConfiguration.current.screenWidthDp < 340
-    val button: @Composable () -> Unit = { acts.main?.let { if (acts.soft) SoftButton(it.label, it.run) else MainButton(it.label, it.run) } }
-    Column((if (open == null) Modifier else Modifier.clickable(onClick = open)).fillMaxWidth().padding(start = 16.dp, end = if (acts.menu.isEmpty()) 16.dp else 4.dp, top = 8.dp, bottom = 8.dp)) {
+    Column((if (open == null) Modifier else Modifier.clickable(onClick = open)).fillMaxWidth().padding(start = 16.dp, end = 24.dp, top = 8.dp, bottom = 8.dp)) {
         Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Text(itemDetail(context, today, item), style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (extra.isNotEmpty()) Text(extra, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            if (!under) button()
-            if (acts.menu.isNotEmpty()) Menu(title, acts.menu)
+            // The menu also has the button's action, in words.
+            if (acts.menu.isNotEmpty()) Menu(title, listOfNotNull(acts.main) + acts.menu)
+            acts.main?.let { ActionTile(it.icon, it.label, onClick = it.run) }
         }
-        if (under && acts.main != null) Box(Modifier.padding(top = 6.dp)) { button() }
     }
 }
 

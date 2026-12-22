@@ -98,11 +98,12 @@ fun ImportContactsScreen() {
     fun addPhotos() = work(photos, Message.PHOTOS_SAVED, { it.second }) { (c, _), photo -> if (photo.isEmpty()) null else (data.contact(c.id) ?: c).with("photo" to photo) }
 
     val busy = progress != null
+    val low = roomForBottomButton
     Column(Modifier.fillMaxSize()) {
         ScreenBar(stringResource(R.string.import_title), onBack = { nav.back() }) {
-            if (fresh.isNotEmpty()) MainButton(if (chosen.isEmpty()) stringResource(R.string.add) else stringResource(R.string.import_add, chosen.size), ::add, Modifier.padding(end = 8.dp).animateContentSize(), enabled = chosen.isNotEmpty() && !busy)
+            if (!low && fresh.isNotEmpty()) MainButton(if (chosen.isEmpty()) stringResource(R.string.add) else stringResource(R.string.import_add, chosen.size), ::add, Modifier.padding(end = 8.dp).animateContentSize(), enabled = chosen.isNotEmpty() && !busy)
         }
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace)) {
                 if (!allowed) { item("ask") { AskForContacts { allowed = true } }; return@LazyColumn }
                 progress?.let { part -> item("progress") {
@@ -139,7 +140,7 @@ fun ImportContactsScreen() {
                     val on = p.id in chosen
                     Row(Modifier.fillMaxWidth().toggleable(on, enabled = !busy, role = Role.Checkbox) { buzz.tick(); chosen = if (it) chosen + p.id else chosen - p.id }.padding(horizontal = 16.dp).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(on, null)
-                        Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                        Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 8.dp)) {
                             Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(p.phones.firstOrNull() ?: p.email, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
@@ -148,6 +149,7 @@ fun ImportContactsScreen() {
                 }
             }
         }
+        if (low && allowed && fresh.isNotEmpty()) BottomButton(if (chosen.isEmpty()) stringResource(R.string.add) else stringResource(R.string.import_add, chosen.size), ::add, chosen.isNotEmpty() && !busy)
     }
 }
 

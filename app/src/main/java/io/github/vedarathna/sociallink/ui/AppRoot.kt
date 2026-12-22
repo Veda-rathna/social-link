@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.vedarathna.sociallink.rules.TodayFilter
 import io.github.vedarathna.sociallink.ui.kit.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -114,6 +115,8 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     val wide = LocalConfiguration.current.screenWidthDp >= 600
     val top = stack.last()
     val tab = tabs.lastOrNull { it.route in stack } ?: tabs[0]
+    // These have their main button at the bottom, which a message must not cover.
+    val saves = top is Route.EditPerson || top is Route.EditMemory || top is Route.LinkPeople || top is Route.EditEvent || top is Route.EditReminder || top is Route.EditCircle || top is Route.ImportContacts
     val isTab = tabs.any { it.route == top }
     val due = LocalRules.current.let { remember(it) { it.dueNow(TodayFilter.ALL).size } }
     val listDetail = rememberListDetailSceneStrategy<NavKey>()
@@ -124,9 +127,9 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
         }
         Scaffold(
             Modifier.weight(1f), containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets(0),
-            snackbarHost = { SnackbarHost(snack, if (isTab) Modifier.imePadding() else Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) { MessageBar(it) } },
+            snackbarHost = { SnackbarHost(snack, if (isTab) Modifier.imePadding() else Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)).padding(bottom = if (saves && roomForBottomButton) 80.dp else 0.dp)) { MessageBar(it) } },
             bottomBar = {
-                if (!wide) AnimatedVisibility(isTab, enter = fadeIn(tween(200)) + expandVertically(tween(200)), exit = fadeOut(tween(120)) + shrinkVertically(tween(160))) { TabBar(tab, due) { nav.tab(it.route) } }
+                if (!wide) AnimatedVisibility(isTab, enter = fadeIn(tween(200)) + expandVertically(tween(200)), exit = fadeOut(tween(120)) + shrinkVertically(tween(160))) { TabBar(tab, due, { nav.addMenuOpen = true }) { nav.tab(it.route) } }
             },
         ) { pad ->
             NavDisplay(
@@ -182,16 +185,20 @@ private fun AddButton(onClick: () -> Unit) = FloatingActionButton(onClick, conta
     Icon(Icons.Rounded.Add, stringResource(R.string.add))
 }
 
-/** The four tabs, with the number of things waiting beside Today. */
+/** The four tabs, with the number of things waiting beside Today, and + in the middle where a thumb reaches it. */
 @Composable
-private fun TabBar(chosen: Tab, due: Int, onPick: (Tab) -> Unit) {
+private fun TabBar(chosen: Tab, due: Int, onAdd: () -> Unit, onPick: (Tab) -> Unit) {
     val colors = NavigationBarItemDefaults.colors(selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary, indicatorColor = Color.Transparent)
     val big = LocalDensity.current.fontScale.coerceAtLeast(1f)
     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-        tabs.forEach { t ->
+        tabs.forEachIndexed { i, t ->
+            if (i == tabs.size / 2) Box(Modifier.weight(1f).height(80.dp), contentAlignment = Alignment.Center) {
+                val taps = remember { MutableInteractionSource() }
+                FilledIconButton(onAdd, Modifier.pressed(taps, 0.9f).size(56.dp, 48.dp), shape = MaterialTheme.shapes.medium, interactionSource = taps) { Icon(Icons.Rounded.Add, stringResource(R.string.add), Modifier.size(28.dp)) }
+            }
             NavigationBarItem(t == chosen, { onPick(t) }, {
                 BadgedBox({
-                    if (t.route == Route.Today && due > 0) Badge(Modifier.offset(6.dp, (-2).dp).clearAndSetSemantics {}, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AnimatedContent(due, label = "due") { Text(if (it > 99) "99+" else it.toString()) } }
+                    if (t.route == Route.Today && due > 0) Badge(Modifier.offset(6.dp, (-2).dp).clearAndSetSemantics {}, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AnimatedContent(due, label = "due") { Text(if (it > 99) "99+" else it.toString(), fontSize = 12.sp * (big.coerceAtMost(1.2f) / big), lineHeight = 16.sp / big) } }
                 }) {
                     val size by animateFloatAsState(if (t == chosen) 1.12f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow), label = "tab")
                     Icon(if (t == chosen) t.icon else t.plain, null, Modifier.scale(size))
@@ -213,7 +220,7 @@ private fun MessageBar(data: SnackbarData) {
     Snackbar(Modifier.padding(12.dp), shape = MaterialTheme.shapes.medium,
         action = if (undo == null) null else { { TextButton({ data.performAction() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)) { Text(undo) } } }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (undo != null) { Icon(Icons.Rounded.CheckCircle, null, Modifier.size(20.dp).scale(pop.value), tint = MaterialTheme.colorScheme.inversePrimary); Spacer(Modifier.width(10.dp)) }
+            if (undo != null) { Icon(Icons.Rounded.CheckCircle, null, Modifier.size(20.dp).scale(pop.value), tint = MaterialTheme.colorScheme.inversePrimary); Spacer(Modifier.width(12.dp)) }
             Text(data.visuals.message)
         }
     }

@@ -128,7 +128,6 @@ private fun MonthHeader(month: YearMonth, away: Boolean, onToday: () -> Unit, on
             if (away) TextButton(onToday, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.today_word)) }
             IconButton({ onMove(-1) }) { Icon(Icons.Rounded.ChevronLeft, stringResource(R.string.cal_previous)) }
             IconButton({ onMove(1) }) { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.cal_next)) }
-            AddAction()
         }
     }
 

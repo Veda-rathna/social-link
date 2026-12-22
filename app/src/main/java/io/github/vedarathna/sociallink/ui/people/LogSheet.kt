@@ -160,4 +160,4 @@ fun AddMenu(personId: String?, onClose: () -> Unit) {
 }
 
 @Composable
-internal fun SheetRow(icon: ImageVector, text: String, danger: Boolean = false, onClick: () -> Unit) = ItemRow(text, onClick = onClick, leading = { Icon(icon, null, tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) })
+internal fun SheetRow(icon: ImageVector, text: String, danger: Boolean = false, onClick: () -> Unit) = ItemRow(text, onClick = onClick, leading = { IconTile(icon, if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) })
