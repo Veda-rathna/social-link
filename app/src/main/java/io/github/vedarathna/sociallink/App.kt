@@ -36,6 +36,7 @@ class App : Application() {
         // Send now while the app is open. The background work sends it later when there is no connection.
         c.repo.onChange = { c.repo.syncSoon(); io.github.vedarathna.sociallink.work.Background.dataChanged(this) }
         c.repo.onSynced = { io.github.vedarathna.sociallink.work.Background.synced(this) }
+        c.repo.beforeSignOut = { io.github.vedarathna.sociallink.work.CalendarSync.leave(this, c) }
         c.scope.launch { c.repo.load(); io.github.vedarathna.sociallink.work.Background.start(this@App) }
     }
 }

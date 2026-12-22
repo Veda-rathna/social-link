@@ -58,6 +58,18 @@ class SampleDataTest : ScreenTest() {
     @Test fun person() = show("show_person", Route.Person(SAMPLE + "arun"))
     @Test fun personDark() = show("show_person_dark", Route.Person(SAMPLE + "meena"), theme = "dark")
     @Test fun calendar() = show("show_calendar", Route.Calendar)
+    private fun withCalendar(name: String, r: Route) {
+        val before = PhoneCalendar.source
+        val me = CalendarInfo(1, "me@example.com", "me@example.com", 0xFF4285F4.toInt(), true, true, true)
+        fun e(id: Long, title: String, n: Long, time: String, end: String, place: String = "") = PhoneEvent(id, 1, title, TODAY.plusDays(n), time = time, endTime = end, place = place, color = me.color, begin = id)
+        PhoneCalendar.source = { FakeCalendar(listOf(me), listOf(e(1, "Lunch with Priya", -1, "13:00", "14:00", "Nungambakkam"), e(2, "Site visit", 0, "10:00", "11:30", "Velachery"), e(3, "Dentist", 0, "17:15", "17:45"), e(4, "Trip to Madurai", 4, "", ""), e(5, "Budget review", 8, "15:00", "16:00"))) }
+        org.robolectric.Shadows.shadowOf(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()).grantPermissions(*PhoneCalendar.PERMISSIONS)
+        try { open(r, container = testContainer(FakeApi(sampleItems(TODAY, photo = ::photo).associateByTo(LinkedHashMap()) { it.str("id") }), phone = { it.copy(theme = "light", calendarShown = true) })); settle(); shot(name)
+            if (r == Route.Today) { rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lunch with Priya")); rule.onNode(hasScrollToNodeAction()).performTouchInput { swipeUp(centerY, centerY - 300f) }; settle(); shot(name + "2") } }
+        finally { PhoneCalendar.source = before }
+    }
+    @Test fun phoneCalendar() = withCalendar("show_gcal", Route.Calendar)
+    @Test fun phoneMeeting() = withCalendar("show_met", Route.Today)
     @Test fun history() = show("show_history", Route.History)
     @Test fun circles() = show("show_circles", Route.Circles)
     @Test fun badge() { open(Route.Circles, Route.EditCircle(SAMPLE + "college"), container = loaded()); settle(); rule.onNodeWithText("Badge").performClick(); settle(); shot("show_badge") }

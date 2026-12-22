@@ -178,9 +178,15 @@ class Repo(private val dao: RecordDao, val prefs: Prefs, val api: Api, private v
         syncNow()
     }
 
+    /** Called before the data of this account leaves the phone. */
+    var beforeSignOut: suspend () -> Unit = {}
+
     /** Removes the sign-in key and all data from this phone. Ask first when changes are still waiting. */
-    suspend fun signOut() = locked {
-        prefs.clear(); dao.clear(); rows.clear(); shares = JsonObject(emptyMap()); publish(); onChange()
+    suspend fun signOut() {
+        runCatching { beforeSignOut() }
+        locked {
+            prefs.clear(); dao.clear(); rows.clear(); shares = JsonObject(emptyMap()); publish(); onChange()
+        }
     }
 
     suspend fun changePassword(current: String, next: String) { api.changePassword(current, next)?.let { prefs.setToken(it) } }

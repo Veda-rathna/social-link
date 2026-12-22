@@ -32,6 +32,7 @@ internal fun containerOf(context: Context): AppContainer? = (context.application
 object Background {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var widgetJob: Job? = null
+    private var calendarJob: Job? = null
     private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
     /** The app started: schedule the regular sync and the next morning summary. */
@@ -43,6 +44,7 @@ object Background {
         Notifications.channels(context)
         scope.launch { reschedule(context, app) }
         updateWidget(context)
+        updateCalendar(context, app)
     }
 
     /** A record changed on the phone: send it when there is a connection, and refresh reminders and the widget. */
@@ -60,6 +62,7 @@ object Background {
         // Signing out must not leave names behind.
         scope.launch { if (!app.repo.phone.first().signedIn) Notifications.cancelAll(context); ReminderAlarm.update(context, app) }
         updateWidget(context)
+        updateCalendar(context, app)
     }
 
     /** New data came from the server: refresh reminders and the widget. */
@@ -67,6 +70,7 @@ object Background {
         val app = containerOf(context) ?: return
         scope.launch { reschedule(context, app) }
         updateWidget(context)
+        updateCalendar(context, app)
     }
 
     /** A reminder setting changed: move the morning summary. */
@@ -95,6 +99,13 @@ object Background {
     private fun updateWidget(context: Context) {
         widgetJob?.cancel()
         widgetJob = scope.launch { delay(500); refreshWidget(context) }
+    }
+
+    /** Writes birthdays and events to the phone's calendar a moment after the last change, if the user wants that. */
+    @Synchronized
+    fun updateCalendar(context: Context, app: AppContainer) {
+        calendarJob?.cancel()
+        calendarJob = scope.launch { delay(2000); scope.launch { CalendarSync.run(context, app) } }
     }
 
     private fun work(context: Context, block: WorkManager.() -> Unit) {

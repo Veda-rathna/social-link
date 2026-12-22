@@ -25,6 +25,8 @@ import io.github.vedarathna.sociallink.R
 import io.github.vedarathna.sociallink.rules.Rules
 import io.github.vedarathna.sociallink.rules.TodayFilter
 import io.github.vedarathna.sociallink.rules.TodayItem
+import io.github.vedarathna.sociallink.ui.calendar.MeetingRow
+import io.github.vedarathna.sociallink.ui.calendar.rememberMeetingsToLog
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.more.SampleDialog
 import io.github.vedarathna.sociallink.ui.nav.*
@@ -45,6 +47,7 @@ fun TodayScreen() {
     val next = remember(rules, filter) { if (everything || filter == TodayFilter.RECONNECT) rules.nextInLine().take(3) else emptyList() }
     val calls = remember(rules, filter) { if (everything) rules.callList() else list.filterIsInstance<TodayItem.CatchUp>() }
     val things = list.filter { it !is TodayItem.CatchUp }
+    val met = if (everything || filter == TodayFilter.EVENTS) rememberMeetingsToLog().take(5) else emptyList()
     // Only the first few missed ones are on this screen.
     val hidden = if (everything) (rules.missed().size - list.count { it is TodayItem.MissedCall || it is TodayItem.MissedEvent }).coerceAtLeast(0) else 0
     val clearable = remember(rules, filter) { rules.dueNow(filter) }
@@ -76,7 +79,7 @@ fun TodayScreen() {
                     InputChip(true, { filter = TodayFilter.ALL }, { Text(stringResource(filter.label)) }, Modifier.padding(start = 4.dp, bottom = 8.dp).heightIn(min = 40.dp).animateItem(),
                         leadingIcon = { Icon(filter.icon, null, Modifier.size(18.dp)) }, trailingIcon = { Icon(Icons.Rounded.Close, stringResource(R.string.show_everything), Modifier.size(18.dp)) })
                 }
-                if (list.isEmpty()) item(key = "empty") {
+                if (list.isEmpty() && met.isEmpty()) item(key = "empty") {
                     if (data.contacts.isEmpty()) EmptyState(Icons.Rounded.PersonAdd, stringResource(R.string.no_people_title), stringResource(R.string.no_people_text),
                         action = stringResource(R.string.add_first_person), more = stringResource(R.string.sample_add), onMore = { sample = true }, onAction = { nav.open(Route.EditPerson()) })
                     else if (!everything) EmptyState(filter.icon, stringResource(R.string.filter_empty_title), stringResource(filter.emptyText), Modifier.animateItem())
@@ -86,6 +89,7 @@ fun TodayScreen() {
                     "things", things, { it.key }, title = { CardTitle(stringResource(if (everything) R.string.tab_today else filter.label), pluralStringResource(R.plurals.things, things.size, things.size)) },
                     end = if (hidden == 0) null else { { MoreRow(pluralStringResource(R.plurals.more_missed, hidden, hidden), { nav.open(Route.Due("missed")) }, forward = true) } },
                 ) { TodayRow(it) }
+                if (met.isNotEmpty()) cardItems("met", met, { it.event.key }, title = { CardTitle(stringResource(R.string.gcal_met), stringResource(R.string.gcal_from)) }) { MeetingRow(it) }
                 if (calls.isNotEmpty()) {
                     val shown = if (everything) calls.take(CALLS) else calls
                     cardItems(

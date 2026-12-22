@@ -149,7 +149,7 @@ fun HelpScreen() {
     val questions = listOf(
         R.string.help_q_call to R.string.help_a_call, R.string.help_q_remind to R.string.help_a_remind, R.string.help_q_reminder to R.string.help_a_reminder, R.string.help_q_offline to R.string.help_a_offline,
         R.string.help_q_whatsapp to R.string.help_a_whatsapp, R.string.help_q_family to R.string.help_a_family, R.string.help_q_widget to R.string.help_a_widget,
-        R.string.help_q_quick to R.string.help_a_quick, R.string.help_q_share to R.string.help_a_share, R.string.help_q_private to R.string.help_a_private,
+        R.string.help_q_quick to R.string.help_a_quick, R.string.help_q_gcal to R.string.help_a_gcal, R.string.help_q_csync to R.string.help_a_csync, R.string.help_q_share to R.string.help_a_share, R.string.help_q_private to R.string.help_a_private,
     )
     ListScreen(stringResource(R.string.help_title), onBack = { nav.back() }) {
         questions.forEachIndexed { i, (q, a) ->

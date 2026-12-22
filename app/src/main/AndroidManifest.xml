@@ -7,8 +7,11 @@
     <!-- Optional: reminders with a time work without it, but may come late. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
-    <!-- Optional: asked for only when the user brings in people or photos from their contacts. -->
+    <!-- Optional: asked for only when the user brings in people or photos from their contacts, or keeps people up to date from them. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Optional: asked for only when the user turns on Google Calendar in the settings. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
     <queries>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>

@@ -53,11 +53,11 @@ fun LogSheet(request: LogRequest, onClose: () -> Unit) {
     var people by rememberSaveable { mutableStateOf(ArrayList(old?.people ?: request.people)) }
     var type by rememberSaveable { mutableStateOf(old?.type ?: request.type) }
     var missed by rememberSaveable { mutableStateOf(old?.missed ?: request.missed) }
-    var date by rememberSaveable { mutableStateOf<LocalDate>(old?.date ?: today) }
-    var note by rememberSaveable { mutableStateOf(old?.note ?: "") }
+    var date by rememberSaveable { mutableStateOf<LocalDate>(old?.date ?: request.date ?: today) }
+    var note by rememberSaveable { mutableStateOf(old?.note ?: request.note) }
     // A new entry for today happened now. For another day the time is asked.
-    var time by rememberSaveable { mutableStateOf(old?.time ?: app.actions.clock()) }
-    var timed by rememberSaveable { mutableStateOf(old != null) }
+    var time by rememberSaveable { mutableStateOf(old?.time ?: request.time ?: app.actions.clock()) }
+    var timed by rememberSaveable { mutableStateOf(old != null || request.time != null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     fun day(d: LocalDate) {
         if (!timed) time = if (d == today) app.actions.clock() else ""

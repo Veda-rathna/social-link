@@ -10,6 +10,9 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val app = containerOf(applicationContext) ?: return Result.success()
         app.repo.ready()
         if (inputData.getBoolean(ONLY_WAITING, false) && app.repo.sync.value.waiting == 0) return Result.success()
+        // Changes made here are sent by the work that every change starts.
+        ContactSync.run(applicationContext, app)
+        CalendarSync.run(applicationContext, app)
         // After five tries, stop. The next change or the regular sync starts again.
         return if (app.repo.syncNow() || runAttemptCount >= 4) Result.success() else Result.retry()
     }

@@ -22,7 +22,7 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 - The colour themes are the green one with its hue moved (`Look` in `ui/theme/Theme.kt`). Each has its own colour for "time to call". A test checks the contrast of each.
 - The main button is at the bottom, where a thumb reaches: + in the tab bar, Save under a form (`BottomButton`). Spacing keeps to a 4 dp grid.
 - Dates near today use Android's calendar. Birthdays use wheels (`ui/kit/Dates.kt`). Neither opens the keyboard.
-- `READ_CONTACTS` is optional and only asked for when the user brings in people or photos from their contacts.
+- `READ_CONTACTS` is optional and only asked for when the user brings in people or photos from their contacts, or turns on contact sync.
 - The font is Onest (SIL Open Font License, `licenses/Onest-OFL.txt`). Scripts it does not have, such as Tamil, use the phone's own font.
 - Names wrap or shrink instead of being cut off. `WorstCaseTest` draws the screens with long names, large text and a narrow phone.
 - Earlier looks: plain and calm in 0.5.0 (`02315b9`), livelier in 0.4.0 (`8fef429`).
@@ -51,6 +51,21 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 ## Messages
 
 - A message goes away when anything else is touched. Anything fixed to the bottom of a screen needs `Modifier.staysBelowMessages()`, so that messages appear above it.
+
+## Google Calendar
+
+- It goes through Android's own calendar (`CalendarContract`), which the phone keeps the same as Google Calendar. There is no Google sign-in and no key. `data/PhoneCalendar.kt` reads and writes it; tests replace `PhoneCalendar.source`.
+- Reading: events are shown and never saved or sent, unless the user logs a meeting. `EventPeople` finds who an event is with by a guest's email, a full name in the title, or a first name or nickname that only one person has.
+- Writing is one way, from the app to the calendar. `planCalendar` compares what should be there with what is. This phone keeps a list of what it added and removes only those. Each entry also has `sociallink:<id>` in its description, so another phone or a new installation finds it and does not add it twice.
+- An entry the user deletes in the calendar stays deleted until it changes in the app. Sample people are never written.
+- Signing out removes the entries first, because the list of them goes too.
+
+## Contact sync
+
+- `work/ContactSync.kt` updates people who are already in the app. It never adds anyone and never writes to the contacts.
+- `matchContacts` links by phone number, then by a full name that only one contact has. When it is not clear, nobody is linked, and the user can choose.
+- For each link the phone keeps what the contact said last time. A field is updated only when the contact changed since then and the app still has the old value, so what the user typed stays. Nothing is ever emptied.
+- It runs when the app comes to the front (at most every ten minutes) and with the background sync.
 
 ## Shortcuts and sharing into the app
 

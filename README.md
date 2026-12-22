@@ -7,11 +7,11 @@
 **Remember who to call, get in touch, and keep what you talked about.**<br>
 A personal contact app, fully native, built with Kotlin and Jetpack Compose.
 
-[![Version](https://img.shields.io/badge/version-0.9.0-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link-android/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.10.0-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link-android/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=12271d)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=12271d)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=12271d)](https://developer.android.com/compose)
-[![Tests](https://img.shields.io/badge/tests-256-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
+[![Tests](https://img.shields.io/badge/tests-279-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
 
 [**Download**](#download) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Design](#design) &nbsp;·&nbsp; [Build](#build-from-source) &nbsp;·&nbsp; [Architecture](#architecture) &nbsp;·&nbsp; [Testing](#testing)
 
@@ -28,6 +28,7 @@ for a while, and what is coming up.
 - **Knows your family.** A family tree shows who is who, from grandparents to cousins.
 - **Quick to use.** Call or message from the list. When you come back, the app asks if you talked and logs it.
 - **Private by design.** It never reads your call log, and names stay hidden on the lock screen unless you allow them.
+  Your calendar and contacts are read only when you turn that on.
 
 ## Features
 
@@ -71,6 +72,17 @@ for a while, and what is coming up.
 - **History** lists every call, meeting, message and event
 - **Circles** group people, each with its own colour, shape, emoji or icon, and can be shared with someone else who uses Social Link
 
+### Connect your calendar and contacts
+
+<img src="docs/screenshots/sync.webp" alt="Google Calendar events in the app's calendar, a meeting to log on Today, the Google Calendar settings and Contact sync" width="100%">
+
+- **See Google Calendar in the app:** your events appear beside birthdays, from the calendars you choose
+- **Log meetings with one tap:** when a meeting with someone you know is over, Today offers to log it
+- **Add to Google Calendar:** birthdays and events you save here appear in your calendar, on all your devices
+- **Contact sync:** a new number, email, name, birthday or photo in your phone's contacts is updated here too, and what you typed yourself is kept
+
+Both use what is already on the phone, so there is no second sign-in.
+
 ### Make it yours
 
 <img src="docs/screenshots/themes.webp" alt="The Themes page, and the Ocean, Violet and dark Lagoon themes" width="100%">
@@ -108,7 +120,7 @@ Get the latest signed build from the [**Releases**](https://github.com/Veda-rath
 
 | File | Use it to |
 | :-- | :-- |
-| `SocialLink-0.9.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
+| `SocialLink-0.10.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
 
 Every version is signed with the same key, so a new one installs as an update and keeps your data.
 
@@ -118,7 +130,8 @@ Every version is signed with the same key, so a new one installs as an update an
 
 | Version | Highlights |
 | :-- | :-- |
-| [**0.9.0**](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.9.0) | Circle badges, starred people, swipes, shortcuts, sharing into the app, and a steady family tree |
+| [**0.10.0**](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.10.0) | Google Calendar, and people kept up to date from your contacts |
+| [0.9.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.9.0) | Circle badges, starred people, swipes, shortcuts, sharing into the app, and a steady family tree |
 | [0.8.1](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.8.1) | A family tree with branches and portraits, and sample data |
 | [0.8.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.8.0) | Family tree |
 | [0.7.1](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.7.1) | Equal buttons on Today, theme colours everywhere, + and Save within thumb reach |
@@ -224,7 +237,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how saving and syncing wor
 ./gradlew :app:testDebugUnitTest
 ```
 
-The 256 tests cover the rules, saving and syncing, and the contrast of every theme.
+The 279 tests cover the rules, the calendar and contact sync, saving and syncing, and the contrast of every theme.
 
 ### Screenshots from the tests
 
@@ -242,6 +255,7 @@ shows how to draw them again.
 - [x] Reminders, morning summary and widget
 - [x] Import from contacts, photos and themes
 - [x] Family tree
+- [x] Google Calendar and contact sync
 - [ ] Password reset by email (needs server work)
 - [ ] Deleting the account from the app (needs server work)
 - [ ] Google Play listing

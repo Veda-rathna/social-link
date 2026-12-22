@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -69,6 +70,21 @@ data class PhoneSettings(
     val theme: String = "system",
     /** Key of the colours, see Look in the theme. */
     val look: String = "forest",
+    /** Show the phone's calendar in the app, except the calendars in [calendarHidden]. */
+    val calendarShown: Boolean = false,
+    val calendarHidden: Set<String> = emptySet(),
+    /** The calendar of the phone that birthdays and events are added to, or empty. */
+    val calendarTo: String = "",
+    val calendarDates: Boolean = true,
+    val calendarEvents: Boolean = true,
+    /** Meetings of the phone's calendar the user does not want to log. */
+    val calendarSkip: Set<String> = emptySet(),
+    /** Keep people up to date from the phone's contacts. */
+    val contactSync: Boolean = false,
+    /** When the contacts were last compared, and how many people changed the last time something did. */
+    val contactsAt: Long = 0,
+    val contactsChanged: Int = 0,
+    val contactsChangedAt: Long = 0,
 ) { val signedIn get() = userId.isNotEmpty() }
 
 private val Context.store by preferencesDataStore("phone")
@@ -82,26 +98,32 @@ class Prefs(private val ds: DataStore<Preferences>, private val vault: Vault, pr
         val on = booleanPreferencesKey("on"); val names = booleanPreferencesKey("names"); val cc = stringPreferencesKey("cc")
         val sync = longPreferencesKey("sync"); val ask = stringPreferencesKey("ask"); val askType = stringPreferencesKey("askType"); val askAt = longPreferencesKey("askAt")
         val recent = stringPreferencesKey("recent"); val shares = stringPreferencesKey("shares"); val theme = stringPreferencesKey("theme"); val look = stringPreferencesKey("look")
+        val calShown = booleanPreferencesKey("calShown"); val calHidden = stringSetPreferencesKey("calHidden"); val calTo = stringPreferencesKey("calTo")
+        val calDates = booleanPreferencesKey("calDates"); val calEvents = booleanPreferencesKey("calEvents"); val calSkip = stringSetPreferencesKey("calSkip")
+        val conSync = booleanPreferencesKey("conSync"); val conAt = longPreferencesKey("conAt"); val conChanged = intPreferencesKey("conChanged"); val conChangedAt = longPreferencesKey("conChangedAt")
     }
 
-    val flow: Flow<PhoneSettings> = ds.data.map { p ->
-        PhoneSettings(
-            userId = p[K.user] ?: "", userName = p[K.name] ?: "", email = p[K.email] ?: "", hasSession = p[K.token] != null,
-            welcomeDone = p[K.welcome] ?: false, summaryMinute = p[K.minute] ?: 480, remindersOn = p[K.on] ?: true,
-            namesOnLockScreen = p[K.names] ?: false, countryCode = p[K.cc] ?: defaultCountry, lastSync = p[K.sync] ?: 0,
-            askAbout = p[K.ask] ?: "", askType = p[K.askType] ?: "call", askAt = p[K.askAt] ?: 0,
-            recentSearches = p[K.recent]?.split('\n')?.filter { it.isNotBlank() } ?: emptyList(),
-            theme = p[K.theme] ?: "system", look = p[K.look] ?: "forest",
-        )
-    }
+    val flow: Flow<PhoneSettings> = ds.data.map(::read)
+
+    private fun read(p: Preferences) = PhoneSettings(
+        userId = p[K.user] ?: "", userName = p[K.name] ?: "", email = p[K.email] ?: "", hasSession = p[K.token] != null,
+        welcomeDone = p[K.welcome] ?: false, summaryMinute = p[K.minute] ?: 480, remindersOn = p[K.on] ?: true,
+        namesOnLockScreen = p[K.names] ?: false, countryCode = p[K.cc] ?: defaultCountry, lastSync = p[K.sync] ?: 0,
+        askAbout = p[K.ask] ?: "", askType = p[K.askType] ?: "call", askAt = p[K.askAt] ?: 0,
+        recentSearches = p[K.recent]?.split('\n')?.filter { it.isNotBlank() } ?: emptyList(),
+        theme = p[K.theme] ?: "system", look = p[K.look] ?: "forest",
+        calendarShown = p[K.calShown] ?: false, calendarHidden = p[K.calHidden].orEmpty(), calendarTo = p[K.calTo] ?: "", calendarDates = p[K.calDates] ?: true, calendarEvents = p[K.calEvents] ?: true, calendarSkip = p[K.calSkip].orEmpty(),
+        contactSync = p[K.conSync] ?: false, contactsAt = p[K.conAt] ?: 0, contactsChanged = p[K.conChanged] ?: 0, contactsChangedAt = p[K.conChangedAt] ?: 0,
+    )
 
     /** Changes the user-facing settings. Account fields are set by [signIn] and [clear] only. */
     suspend fun update(change: (PhoneSettings) -> PhoneSettings) {
         ds.edit { p ->
-            val now = PhoneSettings(welcomeDone = p[K.welcome] ?: false, summaryMinute = p[K.minute] ?: 480, remindersOn = p[K.on] ?: true, namesOnLockScreen = p[K.names] ?: false, countryCode = p[K.cc] ?: defaultCountry, lastSync = p[K.sync] ?: 0, askAbout = p[K.ask] ?: "", askType = p[K.askType] ?: "call", askAt = p[K.askAt] ?: 0, recentSearches = p[K.recent]?.split('\n')?.filter { it.isNotBlank() } ?: emptyList(), theme = p[K.theme] ?: "system", look = p[K.look] ?: "forest")
-            val n = change(now)
+            val n = change(read(p))
             p[K.welcome] = n.welcomeDone; p[K.minute] = n.summaryMinute; p[K.on] = n.remindersOn; p[K.names] = n.namesOnLockScreen
             p[K.cc] = n.countryCode; p[K.sync] = n.lastSync; p[K.ask] = n.askAbout; p[K.askType] = n.askType; p[K.askAt] = n.askAt; p[K.theme] = n.theme; p[K.look] = n.look
+            p[K.calShown] = n.calendarShown; p[K.calHidden] = n.calendarHidden; p[K.calTo] = n.calendarTo; p[K.calDates] = n.calendarDates; p[K.calEvents] = n.calendarEvents; p[K.calSkip] = n.calendarSkip
+            p[K.conSync] = n.contactSync; p[K.conAt] = n.contactsAt; p[K.conChanged] = n.contactsChanged; p[K.conChangedAt] = n.contactsChangedAt
             p[K.recent] = n.recentSearches.joinToString("\n") { it.replace('\n', ' ') }
         }
     }
@@ -112,6 +134,9 @@ class Prefs(private val ds: DataStore<Preferences>, private val vault: Vault, pr
     suspend fun token(): String? { var t: String? = null; ds.edit { t = it[K.token] }; return t?.let(vault::open) }
     suspend fun shares(): String? { var t: String? = null; ds.edit { t = it[K.shares] }; return t }
     suspend fun setShares(json: String) { ds.edit { it[K.shares] = json } }
+    /** Text one part of the app keeps for itself on this phone. */
+    fun note(name: String): Flow<String?> = ds.data.map { it[stringPreferencesKey("note_$name")] }
+    suspend fun setNote(name: String, value: String?) { ds.edit { val k = stringPreferencesKey("note_$name"); if (value == null) it.remove(k) else it[k] = value } }
     suspend fun clear() { ds.edit { it.clear() } }
 }
 

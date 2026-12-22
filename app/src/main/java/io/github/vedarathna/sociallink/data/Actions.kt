@@ -10,7 +10,7 @@ import java.util.Locale
 
 /** What an action did, for the message at the bottom of the screen. [name] is who it was about, or how many for CLEARED, IMPORTED and PHOTOS_SAVED. */
 class Done(val message: Message, val name: String = "", val undo: (suspend () -> Unit)? = null)
-enum class Message { SAVED, SAMPLE_ADDED, SAMPLE_REMOVED, LOGGED, MISSED_LOGGED, DONE, SNOOZED_DAY, SNOOZED_WEEK, DELETED, CONFIRMED, DISMISSED, CALL_BACK_TOMORROW, NOTE_SAVED, CLEARED, IMPORTED, PHOTO_SAVED, PHOTOS_SAVED, PHOTO_REMOVED, STARRED, UNSTARRED, ALL_REMOVED }
+enum class Message { SAVED, SAMPLE_ADDED, SAMPLE_REMOVED, LOGGED, MISSED_LOGGED, DONE, SNOOZED_DAY, SNOOZED_WEEK, DELETED, CONFIRMED, DISMISSED, CALL_BACK_TOMORROW, NOTE_SAVED, CLEARED, IMPORTED, PHOTO_SAVED, PHOTOS_SAVED, PHOTO_REMOVED, STARRED, UNSTARRED, ALL_REMOVED, CONTACTS_SYNCED }
 
 /** The things a person can do, written once for screens, notifications and the widget. */
 class Actions(private val repo: Repo, private val today: () -> LocalDate = LocalDate::now, private val now: () -> LocalTime = LocalTime::now) {
@@ -24,6 +24,13 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = Local
     /** [time] null = now, or not known for another day. */
     suspend fun log(people: List<String>, type: String = "call", date: LocalDate = today(), note: String = "", missed: Boolean = false, time: String? = null): Done =
         saved(if (missed) Message.MISSED_LOGGED else Message.LOGGED, first(people), newItem("inter", "i", "type" to type, "date" to date, "time" to (time ?: if (date == today()) clock() else ""), "people" to people, "note" to note, "status" to if (missed) "missed" else null))
+
+    /** Stops asking to log a meeting that is in the phone's calendar. */
+    suspend fun meetingDismiss(key: String): Done {
+        // Old ones are never asked about again, so a few hundred are enough.
+        repo.prefs.update { it.copy(calendarSkip = (it.calendarSkip.toList().takeLast(300) + key).toSet()) }
+        return Done(Message.DISMISSED) { repo.prefs.update { it.copy(calendarSkip = it.calendarSkip - key) } }
+    }
 
     /** Hides a date or event reminder for good. A finished birthday comes back next year. */
     suspend fun reminderDone(key: String): Done = saved(Message.DONE, "", state(key).edit("done" to System.currentTimeMillis()))

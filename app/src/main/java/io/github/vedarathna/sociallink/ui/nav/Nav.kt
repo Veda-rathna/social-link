@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation3.runtime.NavKey
+import java.time.LocalDate
 import kotlinx.serialization.Serializable
 import io.github.vedarathna.sociallink.AppContainer
 import io.github.vedarathna.sociallink.data.Done
@@ -46,6 +47,8 @@ import androidx.compose.runtime.mutableStateMapOf
     @Serializable data object Appearance : Route
     @Serializable data object ReminderSettings : Route
     @Serializable data object CategorySettings : Route
+    @Serializable data object CalendarSettings : Route
+    @Serializable data object ContactSettings : Route
     @Serializable data object Account : Route
     @Serializable data object Backup : Route
     @Serializable data object Help : Route
@@ -53,7 +56,9 @@ import androidx.compose.runtime.mutableStateMapOf
 }
 
 /** What the "log a talk" sheet opens with. [editId] = change an existing entry. */
-data class LogRequest(val people: List<String> = emptyList(), val type: String = "call", val missed: Boolean = false, val editId: String? = null)
+data class LogRequest(val people: List<String> = emptyList(), val type: String = "call", val missed: Boolean = false, val editId: String? = null,
+    /** When and what it was, for a meeting from the calendar. */
+    val date: LocalDate? = null, val time: String? = null, val note: String = "")
 
 /** Moves between screens and shows short messages. Get it with LocalNav.current. */
 class Nav(private val stack: MutableList<NavKey>) {

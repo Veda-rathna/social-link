@@ -65,6 +65,8 @@ fun MoreScreen() {
                 val value = if (phone.remindersOn) clockTime(LocalTime.of(phone.summaryMinute / 60, phone.summaryMinute % 60)) else stringResource(R.string.more_off)
                 Entry(Icons.Rounded.Notifications, R.string.more_reminders, value) { nav.open(Route.ReminderSettings) }
                 Entry(Icons.Rounded.Palette, R.string.look_title, stringResource(Look.of(phone.look).label) + ", " + stringResource((modes.find { it.first == phone.theme } ?: modes[0]).second).lowercase()) { nav.open(Route.Appearance) }
+                Entry(Icons.Rounded.CalendarMonth, R.string.gcal_title, stringResource(when { phone.calendarShown && phone.calendarTo.isNotEmpty() -> R.string.gcal_both; phone.calendarShown -> R.string.gcal_shown; phone.calendarTo.isNotEmpty() -> R.string.gcal_added; else -> R.string.more_off })) { nav.open(Route.CalendarSettings) }
+                Entry(Icons.Rounded.Sync, R.string.csync_title, stringResource(if (phone.contactSync) R.string.csync_on else R.string.more_off)) { nav.open(Route.ContactSettings) }
                 Entry(Icons.Rounded.Label, R.string.more_categories, stringResource(R.string.more_categories_detail)) { nav.open(Route.CategorySettings) }
             }
         }

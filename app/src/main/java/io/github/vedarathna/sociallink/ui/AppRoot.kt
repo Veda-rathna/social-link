@@ -71,6 +71,8 @@ import io.github.vedarathna.sociallink.ui.more.*
 import io.github.vedarathna.sociallink.ui.nav.*
 import io.github.vedarathna.sociallink.ui.people.*
 import io.github.vedarathna.sociallink.ui.today.*
+import io.github.vedarathna.sociallink.work.ContactSync
+import kotlinx.coroutines.launch
 
 private class Tab(val route: Route, val label: Int, val icon: ImageVector, val plain: ImageVector)
 private val tabs = listOf(
@@ -103,10 +105,23 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
                     if (target != null) targetUsed()
                 }
                 Shell(nav, stack, phone)
+                KeepContacts(phone)
                 shared?.let { OpenShared(it, sharedUsed) }
             }
         }
     } }
+}
+
+/** Compares people with the phone's contacts when the app comes to the front, at most every ten minutes. */
+@Composable
+private fun KeepContacts(phone: PhoneSettings) {
+    val app = LocalApp.current
+    val nav = LocalNav.current
+    val context = LocalContext.current.applicationContext
+    LifecycleResumeEffect(phone.contactSync) {
+        if (phone.contactSync && System.currentTimeMillis() - phone.contactsAt > 600_000) app.scope.launch { ContactSync.run(context, app)?.let { nav.say(it) } }
+        onPauseOrDispose {}
+    }
 }
 
 /** Keeps the clock and battery readable when the app's look differs from the phone's. */
@@ -179,6 +194,8 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
                     entry<Route.Appearance> { AppearanceScreen() }
                     entry<Route.ReminderSettings> { ReminderSettingsScreen() }
                     entry<Route.CategorySettings> { CategorySettingsScreen() }
+                    entry<Route.CalendarSettings> { CalendarSettingsScreen() }
+                    entry<Route.ContactSettings> { ContactSettingsScreen() }
                     entry<Route.Account> { AccountScreen() }
                     entry<Route.Backup> { BackupScreen() }
                     entry<Route.Help> { HelpScreen() }
@@ -282,6 +299,7 @@ private fun Messages(nav: Nav, snack: SnackbarHostState) {
                 Message.CALL_BACK_TOMORROW -> res.getString(R.string.msg_call_back)
                 Message.STARRED -> res.getString(R.string.msg_starred, m.name)
                 Message.UNSTARRED -> res.getString(R.string.msg_unstarred, m.name)
+                Message.CONTACTS_SYNCED -> m.name.toInt().let { res.getQuantityString(R.plurals.msg_contacts, it, it) }
                 Message.ALL_REMOVED -> res.getString(R.string.msg_wiped)
             }
             else -> m.toString()

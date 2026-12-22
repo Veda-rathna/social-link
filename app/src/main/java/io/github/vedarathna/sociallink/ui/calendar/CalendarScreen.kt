@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.R
+import io.github.vedarathna.sociallink.data.PhoneEvent
 import io.github.vedarathna.sociallink.data.Snapshot
 import io.github.vedarathna.sociallink.rules.DateItem
 import io.github.vedarathna.sociallink.rules.nextOccurrence
@@ -47,9 +48,9 @@ private const val PAGES = 2400
 private const val MIDDLE = PAGES / 2
 
 /** What one day of the grid shows. */
-private class Mark(var dates: Int = 0, var events: Int = 0, var open: Int = 0)
+private class Mark(var dates: Int = 0, var events: Int = 0, var open: Int = 0, var phone: Int = 0)
 
-private fun monthMarks(data: Snapshot, month: YearMonth, today: LocalDate): Map<Int, Mark> {
+private fun monthMarks(data: Snapshot, phone: List<PhoneEvent>, month: YearMonth, today: LocalDate): Map<Int, Mark> {
     val out = HashMap<Int, Mark>()
     fun at(d: LocalDate) = out.getOrPut(d.dayOfMonth) { Mark() }
     val start = month.atDay(1)
@@ -64,6 +65,10 @@ private fun monthMarks(data: Snapshot, month: YearMonth, today: LocalDate): Map<
         val d = e.date ?: continue
         if (YearMonth.from(d) != month) continue
         if (e.share == null && d < today && (e.status == "" || e.status == "missed")) at(d).open++ else at(d).events++
+    }
+    for (e in phone) {
+        var d = maxOf(e.start, start)
+        while (d <= e.end && YearMonth.from(d) == month) { at(d).phone++; d = d.plusDays(1) }
     }
     return out
 }
@@ -84,6 +89,12 @@ fun CalendarScreen() {
         if (YearMonth.from(LocalDate.parse(picked)) != m) picked = (if (m == base) today else m.atDay(1)).toString()
     }
 
+    val shown = monthOf(pager.settledPage)
+    // The months on both sides too, so that a swipe shows them at once.
+    val phone = rememberPhoneEvents(shown.minusMonths(1).atDay(1), shown.plusMonths(1).atEndOfMonth())
+    var opened by remember { mutableStateOf<PhoneEvent?>(null) }
+    opened?.let { PhoneEventSheet(it, { opened = null }) }
+
     val buzz = rememberBuzz()
     val header: @Composable () -> Unit = {
         MonthHeader(month, month != base,
@@ -93,14 +104,15 @@ fun CalendarScreen() {
     val grid: @Composable () -> Unit = {
         Panel(Modifier.padding(bottom = CardGap), PaddingValues(vertical = 12.dp)) {
             HorizontalPager(pager, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp), pageSpacing = 16.dp, verticalAlignment = Alignment.Top) { page ->
-                MonthGrid(monthOf(page), selected) { buzz.tick(); picked = it.toString() }
+                MonthGrid(monthOf(page), phone, selected) { buzz.tick(); picked = it.toString() }
             }
         }
     }
     val data = LocalData.current
     val dates = remember(data, selected, today) { rules.datesOn(selected) }
     val events = remember(data, selected) { rules.eventsOn(selected) }
-    val day: LazyListScope.() -> Unit = { dayItems(selected, dates, events) }
+    val mine = remember(phone, selected) { phone.filter { it.on(selected) } }
+    val day: LazyListScope.() -> Unit = { dayItems(selected, dates, events, mine) { opened = it } }
 
     val config = LocalConfiguration.current
     val side = config.screenWidthDp >= 600 || config.screenWidthDp > config.screenHeightDp
@@ -132,10 +144,10 @@ private fun MonthHeader(month: YearMonth, away: Boolean, onToday: () -> Unit, on
     }
 
 @Composable
-private fun MonthGrid(month: YearMonth, selected: LocalDate, onPick: (LocalDate) -> Unit) {
+private fun MonthGrid(month: YearMonth, phone: List<PhoneEvent>, selected: LocalDate, onPick: (LocalDate) -> Unit) {
     val data = LocalData.current
     val today = LocalRules.current.today
-    val marks = remember(data, month, today) { monthMarks(data, month, today) }
+    val marks = remember(data, phone, month, today) { monthMarks(data, phone, month, today) }
     val first = WeekFields.of(Locale.getDefault()).firstDayOfWeek
     val lead = (month.atDay(1).dayOfWeek.value - first.value + 7) % 7
     val weeks = (lead + month.lengthOfMonth() + 6) / 7
@@ -157,7 +169,7 @@ private fun MonthGrid(month: YearMonth, selected: LocalDate, onPick: (LocalDate)
 @Composable
 private fun DayCell(day: LocalDate, mark: Mark?, selected: Boolean, today: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
-    val count = mark?.let { it.dates + it.events + it.open } ?: 0
+    val count = mark?.let { it.dates + it.events + it.open + it.phone } ?: 0
     val said = buildList {
         add(day.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault())))
         if (today) add(stringResource(R.string.cal_day_today))
@@ -176,6 +188,7 @@ private fun DayCell(day: LocalDate, mark: Mark?, selected: Boolean, today: Boole
                 if (mark.dates > 0) Dot(if (selected || today) ink else colors.tertiary)
                 if (mark.events > 0) Dot(if (selected || today) ink else colors.primary)
                 if (mark.open > 0) Dot(if (selected || today) ink else colors.error)
+                if (mark.phone > 0) Dot(if (selected || today) ink else colors.outline)
             }
         }
     }
@@ -184,9 +197,12 @@ private fun DayCell(day: LocalDate, mark: Mark?, selected: Boolean, today: Boole
 @Composable
 private fun Dot(color: androidx.compose.ui.graphics.Color) = Box(Modifier.size(6.dp).clip(CircleShape).background(color))
 
-private fun LazyListScope.dayItems(day: LocalDate, dates: List<DateItem>, events: List<io.github.vedarathna.sociallink.data.Event>) {
-    val list: List<Any> = dates + events
-    cardItems("day", list, { if (it is DateItem) "d" + it.key else "e" + (it as io.github.vedarathna.sociallink.data.Event).id }, title = { CardTitle(dayName(day)) }, end = if (list.isNotEmpty()) null else { {
+private fun timeOf(x: Any) = when (x) { is io.github.vedarathna.sociallink.data.Event -> x.time; is PhoneEvent -> x.time; else -> "" }
+
+private fun LazyListScope.dayItems(day: LocalDate, dates: List<DateItem>, events: List<io.github.vedarathna.sociallink.data.Event>, phone: List<PhoneEvent>, onOpen: (PhoneEvent) -> Unit) {
+    // In the order of the day: birthdays, then what has no time, then the rest.
+    val list: List<Any> = dates + (events + phone).sortedBy { timeOf(it) }
+    cardItems("day", list, { when (it) { is DateItem -> "d" + it.key; is PhoneEvent -> "p" + it.key; else -> "e" + (it as io.github.vedarathna.sociallink.data.Event).id } }, title = { CardTitle(dayName(day)) }, end = if (list.isNotEmpty()) null else { {
         val nav = LocalNav.current
         Column {
             Text(stringResource(R.string.cal_empty_day), CardPadding, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -195,6 +211,7 @@ private fun LazyListScope.dayItems(day: LocalDate, dates: List<DateItem>, events
     } }) { d ->
         val nav = LocalNav.current
         if (d is io.github.vedarathna.sociallink.data.Event) return@cardItems EventRow(d)
+        if (d is PhoneEvent) return@cardItems PhoneEventRow(d) { onOpen(d) }
         d as DateItem
         val years = d.years
         val detail = when {
