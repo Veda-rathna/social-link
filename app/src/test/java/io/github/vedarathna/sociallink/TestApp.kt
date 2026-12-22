@@ -52,7 +52,7 @@ fun testContainer(api: FakeApi = FakeApi(), signedIn: Boolean = true, welcomeDon
     val repo = Repo(AppDb.open(context, null).records(), prefs, api, CoroutineScope(SupervisorJob() + Dispatchers.Default))
     if (signedIn) repo.signIn { it.login("a@example.com", "password123") } else repo.load()
     prefs.update { phone(it.copy(welcomeDone = welcomeDone)) }
-    AppContainer(repo, CoroutineScope(SupervisorJob() + Dispatchers.Main)) { TODAY }
+    AppContainer(repo, CoroutineScope(SupervisorJob() + Dispatchers.Main), { TODAY }) { java.time.LocalTime.of(18, 40) }
 }
 
 /** Base for tests that draw the real app. [shot] saves a picture to build/shots/<name>.png. */

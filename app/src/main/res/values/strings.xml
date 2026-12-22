@@ -57,4 +57,11 @@
     <string name="msg_note">Note about %1$s saved</string>
     <plurals name="msg_cleared"><item quantity="one">%1$d item cleared</item><item quantity="other">%1$d items cleared</item></plurals>
     <string name="msg_call_back">Reminder set for tomorrow</string>
+    <string name="msg_undone">Undone</string>
+    <string name="msg_up_to_date">Up to date</string>
+    <string name="msg_discarded">Discarded</string>
+    <string name="msg_photo">Photo saved</string>
+    <string name="msg_photo_removed">Photo removed</string>
+    <plurals name="msg_photos"><item quantity="one">%1$d photo added</item><item quantity="other">%1$d photos added</item></plurals>
+    <plurals name="msg_imported"><item quantity="one">%1$d person added</item><item quantity="other">%1$d people added</item></plurals>
 </resources>

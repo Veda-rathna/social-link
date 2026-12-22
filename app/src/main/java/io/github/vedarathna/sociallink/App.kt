@@ -13,10 +13,11 @@ import io.github.vedarathna.sociallink.data.Done
 import io.github.vedarathna.sociallink.data.Prefs
 import io.github.vedarathna.sociallink.data.Repo
 import java.time.LocalDate
+import java.time.LocalTime
 
 /** Builds and holds the parts of the app. Tests make their own with a fake server and a fixed date. */
-class AppContainer(val repo: Repo, val scope: CoroutineScope, val today: () -> LocalDate = LocalDate::now) {
-    val actions = Actions(repo, today)
+class AppContainer(val repo: Repo, val scope: CoroutineScope, val today: () -> LocalDate = LocalDate::now, now: () -> LocalTime = LocalTime::now) {
+    val actions = Actions(repo, today, now)
     /** Runs an action that must finish even if the screen closes. */
     fun run(then: (Done) -> Unit = {}, block: suspend Actions.() -> Done) { scope.launch { then(actions.block()) } }
 }

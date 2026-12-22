@@ -1,9 +1,6 @@
 package io.github.vedarathna.sociallink.ui.people
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -22,7 +19,6 @@ import io.github.vedarathna.sociallink.data.Relation
 import io.github.vedarathna.sociallink.data.newItem
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
@@ -37,7 +33,6 @@ fun EditMemoryScreen(personId: String, id: String?) {
     val nav = LocalNav.current
     val app = LocalApp.current
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val today = LocalRules.current.today
     val route = Route.EditMemory(personId, id)
     val old = id?.let { data.memory(it) }
@@ -56,17 +51,13 @@ fun EditMemoryScreen(personId: String, id: String?) {
     fun setPhoto(p: String) { val k = System.nanoTime().toString(); pickedPhotos.clear(); pickedPhotos[k] = p; photoKey = k }
 
     BackHandler(dirty) { discard = true }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            val p = memoryPhoto(context, uri)
-            if (p == null) nav.say(context.getString(R.string.edit_photo_failed)) else setPhoto(p)
-        }
-    }
+    var addingPhoto by rememberSaveable { mutableStateOf(false) }
     val empty = text.isBlank() && photo.isEmpty()
 
     FormScreen(stringResource(if (id == null) R.string.memory_new_title else R.string.memory_edit_title), { if (dirty) discard = true else nav.back() }, {
         tried = true
-        if (!empty && !saving) {
+        if (empty) nav.say(context.getString(R.string.memory_needs))
+        else if (!saving) {
             saving = true
             val fields = arrayOf("contact" to personId, "date" to date, "text" to text.trim(), "photo" to photo)
             val record = old?.with(*fields) ?: newItem("memory", "m", *fields)
@@ -80,14 +71,14 @@ fun EditMemoryScreen(personId: String, id: String?) {
         @OptIn(ExperimentalLayoutApi::class)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SoftButton(stringResource(if (photo.isEmpty()) R.string.edit_add_photo else R.string.edit_change_photo),
-                { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, icon = Icons.Rounded.AddAPhoto)
-            if (photo.isNotEmpty()) TextButton({ setPhoto("") }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.edit_remove_photo)) }
+                { addingPhoto = true }, icon = Icons.Rounded.AddAPhoto)
         }
         if (old != null) SoftButton(stringResource(R.string.memory_delete), {
             app.run({ nav.say(it) }) { delete(old) }
             nav.back()
         }, icon = Icons.Rounded.Delete, danger = true)
     }
+    if (addingPhoto) PhotoSheet(photo, { addingPhoto = false }, false, { c, uri -> memoryPhoto(c, uri) }) { setPhoto(it) }
     if (discard) DiscardDialog({ discard = false; nav.back() }) { discard = false }
 }
 
@@ -96,6 +87,7 @@ fun LinkPeopleScreen(personId: String) {
     val data = LocalData.current
     val nav = LocalNav.current
     val app = LocalApp.current
+    val context = LocalContext.current
     val person = data.contact(personId) ?: return Gone(Route.LinkPeople(personId)) { it.contact(personId) != null }
     var other by rememberSaveable { mutableStateOf("") }
     var type by rememberSaveable { mutableStateOf("friend") }
@@ -104,7 +96,8 @@ fun LinkPeopleScreen(personId: String) {
 
     FormScreen(stringResource(R.string.link_title), { nav.back() }, {
         tried = true
-        if (data.contact(other) != null && !saving) {
+        if (data.contact(other) == null) nav.say(context.getString(R.string.link_person_error))
+        else if (!saving) {
             saving = true
             val record = newItem("rel", "r", "a" to personId, "b" to other, "type" to type, "since" to "", "note" to "")
             app.run({ nav.say(it); nav.back() }) { save(record) }

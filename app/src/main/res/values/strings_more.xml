@@ -59,8 +59,8 @@
     <string name="more_saved">Everything is saved</string>
     <string name="more_saving">Saving…</string>
     <plurals name="more_waiting">
-        <item quantity="one">%1$d change waiting for a connection</item>
-        <item quantity="other">%1$d changes waiting for a connection</item>
+        <item quantity="one">%1$d change waiting to be sent</item>
+        <item quantity="other">%1$d changes waiting to be sent</item>
     </plurals>
     <string name="more_sync_error">Could not sync. %1$s</string>
     <plurals name="more_refused">
@@ -173,4 +173,16 @@
     <string name="theme_system">Same as phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+
+    <!-- Themes -->
+    <string name="look_title">Themes</string>
+    <string name="look_colours">Colours</string>
+    <string name="look_note">Orange always means it is time to call. The widget uses the same colours.</string>
+    <string name="look_forest">Forest</string>
+    <string name="look_lagoon">Lagoon</string>
+    <string name="look_ocean">Ocean</string>
+    <string name="look_violet">Violet</string>
+    <string name="look_graphite">Graphite</string>
+    <string name="look_phone">Wallpaper</string>
+    <string name="set_keep_one">Keep at least one day</string>
 </resources>

@@ -103,4 +103,5 @@
     <string name="hi_empty">Nothing here yet</string>
     <string name="hi_empty_text">Calls, meetings and past events you record show up here.</string>
     <string name="hi_unknown">Someone no longer in your people</string>
+    <string name="ci_left">You left %1$s</string>
 </resources>

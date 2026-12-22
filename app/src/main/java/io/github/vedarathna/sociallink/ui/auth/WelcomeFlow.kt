@@ -115,14 +115,12 @@ private fun Welcome(onCreate: () -> Unit, onSignIn: () -> Unit) = AuthPage(cente
 @Composable
 internal fun PasswordBox(value: String, onChange: (String) -> Unit, label: String, new: Boolean, onDone: (() -> Unit)?, modifier: Modifier = Modifier, helper: String? = null, error: String? = null) {
     var show by rememberSaveable { mutableStateOf(false) }
-    OutlinedTextField(
-        value, { onChange(it.take(200)) }, modifier.fillMaxWidth().semantics { contentType = if (new) ContentType.NewPassword else ContentType.Password },
-        label = { Text(label) }, singleLine = true, isError = error != null, supportingText = (error ?: helper)?.let { { Text(it) } },
-        visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
-        trailingIcon = { IconButton({ show = !show }) { Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, stringResource(if (show) R.string.auth_hide else R.string.auth_show)) } },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = if (onDone == null) ImeAction.Next else ImeAction.Done, autoCorrectEnabled = false),
-        keyboardActions = KeyboardActions(onDone = onDone?.let { done -> { done() } }),
-        shape = MaterialTheme.shapes.medium, colors = boxColors(),
+    InputBox(
+        value, { onChange(it.take(200)) }, label, modifier.semantics { contentType = if (new) ContentType.NewPassword else ContentType.Password }, helper, error,
+        hide = if (show) VisualTransformation.None else PasswordVisualTransformation(),
+        trailing = { IconButton({ show = !show }) { Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, stringResource(if (show) R.string.auth_hide else R.string.auth_show)) } },
+        keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = if (onDone == null) ImeAction.Next else ImeAction.Done, autoCorrectEnabled = false),
+        actions = KeyboardActions(onDone = onDone?.let { done -> { done() } }),
     )
 }
 
@@ -214,7 +212,7 @@ private fun SessionEnded(phone: PhoneSettings) {
     AuthPage {
         Spacer(Modifier.height(32.dp))
         Headline(stringResource(R.string.auth_again_title), stringResource(R.string.auth_again_text))
-        OutlinedTextField(phone.email, {}, Modifier.fillMaxWidth(), readOnly = true, enabled = false, label = { Text(stringResource(R.string.auth_email)) }, singleLine = true, shape = MaterialTheme.shapes.medium)
+        InputBox(phone.email, {}, stringResource(R.string.auth_email), enabled = false)
         PasswordBox(password, { password = it }, stringResource(R.string.auth_password), false, { submit() }, error = if (tried && password.length < 8) stringResource(R.string.auth_password_rule) else null)
         errorText(error)?.let { ErrorLine(it) }
         if (busy) Busy(stringResource(R.string.auth_working))

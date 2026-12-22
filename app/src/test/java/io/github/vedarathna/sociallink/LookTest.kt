@@ -28,9 +28,10 @@ class LookTest : ScreenTest() {
 
     @Test fun choosingDark() {
         open(Route.More); shot("light_more")
+        rule.onNodeWithText("Themes").performClick(); repeat(10) { rule.waitForIdle(); Thread.sleep(50) }
         rule.onNodeWithText("Dark").performClick()
         repeat(10) { rule.waitForIdle(); Thread.sleep(50) }
-        rule.onNodeWithText("Dark").assertIsSelected(); shot("dark_more")
+        rule.onNodeWithText("Dark").assertIsSelected(); shot("dark_themes")
     }
 
     @Test fun finishingACardRemovesIt() {

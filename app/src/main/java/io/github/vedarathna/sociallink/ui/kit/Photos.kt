@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import io.github.vedarathna.sociallink.data.Snapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -32,10 +33,18 @@ private fun decode(data: String): ImageBitmap? = runCatching {
     BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap()?.also { cache.put(keyOf(data), it) }
 }.getOrNull()
 
-/** Reads a picked photo and makes it small enough for one record: a 320 px square for a person. */
-suspend fun personPhoto(context: Context, uri: Uri): String? = shrink(context, uri, 320, square = true, maxChars = 60_000)
-/** At most 1280 px on the long side for a memory. */
-suspend fun memoryPhoto(context: Context, uri: Uri): String? = shrink(context, uri, 1280, square = false, maxChars = 220_000)
+/*
+ * The server sends every record in one reply of at most 4.5 MB, so photos are kept small: a few hundred people with a photo take about 2 MB.
+ */
+/** Reads a picked photo as a square of 192 px. [many] makes it a little smaller, for bringing in a whole phone book. */
+suspend fun personPhoto(context: Context, uri: Uri, many: Boolean = false): String? = shrink(context, uri, if (many) 160 else 192, square = true, maxChars = if (many) 7_000 else 10_000)
+/** At most 1080 px on the long side for a memory. */
+suspend fun memoryPhoto(context: Context, uri: Uri): String? = shrink(context, uri, 1080, square = false, maxChars = 90_000)
+
+/** The most that all photos together may take, in characters. */
+const val PHOTO_ROOM = 3_400_000
+/** False when one more photo could make the server's reply too large. */
+fun Snapshot.hasRoomFor(photo: String, instead: String = "") = photo.length <= instead.length || photoSize - instead.length + photo.length <= PHOTO_ROOM
 
 /** A picked or taken picture, turned the right way up and less than twice [size] px on the long side. */
 suspend fun loadPicture(context: Context, uri: Uri, size: Int): Bitmap? = withContext(Dispatchers.IO) { runCatching { decodeUpright(context, uri, size, square = false) }.getOrNull() }
@@ -52,16 +61,22 @@ private fun decodeUpright(context: Context, uri: Uri, size: Int, square: Boolean
     return if (turn == 0f) bmp else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(turn) }, true)
 }
 
+/** About a third smaller than JPEG. The website shows it too. */
+@Suppress("DEPRECATION") private val WEBP = if (android.os.Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
+
 private suspend fun shrink(context: Context, uri: Uri, size: Int, square: Boolean, maxChars: Int): String? = withContext(Dispatchers.IO) {
     runCatching {
         var bmp = decodeUpright(context, uri, size, square)
-        if (square) { val s = minOf(bmp.width, bmp.height); bmp = Bitmap.createBitmap(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s) }
+        if (square) {
+            // In a tall photo the face is above the middle.
+            val s = minOf(bmp.width, bmp.height); bmp = Bitmap.createBitmap(bmp, (bmp.width - s) / 2, (bmp.height - s) / 3, s, s)
+        }
         val k = size.toFloat() / maxOf(bmp.width, bmp.height)
         if (k < 1) bmp = Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt().coerceAtLeast(1), (bmp.height * k).toInt().coerceAtLeast(1), true)
         var quality = 85
         while (true) {
-            val out = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }
-            val s = "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+            val out = ByteArrayOutputStream().also { bmp.compress(WEBP, quality, it) }
+            val s = "data:image/webp;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
             if (s.length <= maxChars) return@runCatching s
             if (quality > 45) quality -= 15 else bmp = Bitmap.createScaledBitmap(bmp, bmp.width * 3 / 4, bmp.height * 3 / 4, true)
         }

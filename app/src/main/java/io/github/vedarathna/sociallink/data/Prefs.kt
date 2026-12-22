@@ -67,6 +67,8 @@ data class PhoneSettings(
     val recentSearches: List<String> = emptyList(),
     /** "system", "light" or "dark". */
     val theme: String = "system",
+    /** Key of the colours, see Look in the theme. */
+    val look: String = "forest",
 ) { val signedIn get() = userId.isNotEmpty() }
 
 private val Context.store by preferencesDataStore("phone")
@@ -79,7 +81,7 @@ class Prefs(private val ds: DataStore<Preferences>, private val vault: Vault, pr
         val token = stringPreferencesKey("token"); val welcome = booleanPreferencesKey("welcome"); val minute = intPreferencesKey("minute")
         val on = booleanPreferencesKey("on"); val names = booleanPreferencesKey("names"); val cc = stringPreferencesKey("cc")
         val sync = longPreferencesKey("sync"); val ask = stringPreferencesKey("ask"); val askType = stringPreferencesKey("askType"); val askAt = longPreferencesKey("askAt")
-        val recent = stringPreferencesKey("recent"); val shares = stringPreferencesKey("shares"); val theme = stringPreferencesKey("theme")
+        val recent = stringPreferencesKey("recent"); val shares = stringPreferencesKey("shares"); val theme = stringPreferencesKey("theme"); val look = stringPreferencesKey("look")
     }
 
     val flow: Flow<PhoneSettings> = ds.data.map { p ->
@@ -89,17 +91,17 @@ class Prefs(private val ds: DataStore<Preferences>, private val vault: Vault, pr
             namesOnLockScreen = p[K.names] ?: false, countryCode = p[K.cc] ?: defaultCountry, lastSync = p[K.sync] ?: 0,
             askAbout = p[K.ask] ?: "", askType = p[K.askType] ?: "call", askAt = p[K.askAt] ?: 0,
             recentSearches = p[K.recent]?.split('\n')?.filter { it.isNotBlank() } ?: emptyList(),
-            theme = p[K.theme] ?: "system",
+            theme = p[K.theme] ?: "system", look = p[K.look] ?: "forest",
         )
     }
 
     /** Changes the user-facing settings. Account fields are set by [signIn] and [clear] only. */
     suspend fun update(change: (PhoneSettings) -> PhoneSettings) {
         ds.edit { p ->
-            val now = PhoneSettings(welcomeDone = p[K.welcome] ?: false, summaryMinute = p[K.minute] ?: 480, remindersOn = p[K.on] ?: true, namesOnLockScreen = p[K.names] ?: false, countryCode = p[K.cc] ?: defaultCountry, lastSync = p[K.sync] ?: 0, askAbout = p[K.ask] ?: "", askType = p[K.askType] ?: "call", askAt = p[K.askAt] ?: 0, recentSearches = p[K.recent]?.split('\n')?.filter { it.isNotBlank() } ?: emptyList(), theme = p[K.theme] ?: "system")
+            val now = PhoneSettings(welcomeDone = p[K.welcome] ?: false, summaryMinute = p[K.minute] ?: 480, remindersOn = p[K.on] ?: true, namesOnLockScreen = p[K.names] ?: false, countryCode = p[K.cc] ?: defaultCountry, lastSync = p[K.sync] ?: 0, askAbout = p[K.ask] ?: "", askType = p[K.askType] ?: "call", askAt = p[K.askAt] ?: 0, recentSearches = p[K.recent]?.split('\n')?.filter { it.isNotBlank() } ?: emptyList(), theme = p[K.theme] ?: "system", look = p[K.look] ?: "forest")
             val n = change(now)
             p[K.welcome] = n.welcomeDone; p[K.minute] = n.summaryMinute; p[K.on] = n.remindersOn; p[K.names] = n.namesOnLockScreen
-            p[K.cc] = n.countryCode; p[K.sync] = n.lastSync; p[K.ask] = n.askAbout; p[K.askType] = n.askType; p[K.askAt] = n.askAt; p[K.theme] = n.theme
+            p[K.cc] = n.countryCode; p[K.sync] = n.lastSync; p[K.ask] = n.askAbout; p[K.askType] = n.askType; p[K.askAt] = n.askAt; p[K.theme] = n.theme; p[K.look] = n.look
             p[K.recent] = n.recentSearches.joinToString("\n") { it.replace('\n', ' ') }
         }
     }

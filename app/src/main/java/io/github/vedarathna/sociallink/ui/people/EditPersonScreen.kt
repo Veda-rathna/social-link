@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink.ui.people
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -8,13 +9,13 @@ import android.net.Uri
 import android.provider.ContactsContract
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -47,7 +48,7 @@ import java.time.LocalDate
 /** What is typed in the person form. Serializable so it survives rotation. */
 private data class PersonForm(
     val photo: String, val name: String, val phone: String, val cats: ArrayList<String>,
-    val birthday: LocalDate?, val noYear: Boolean, val nick: String, val email: String, val anniv: LocalDate?,
+    val birthday: LocalDate?, val nick: String, val email: String, val anniv: LocalDate?,
     val otherLabel: String, val otherDate: LocalDate?, val keep: String, val customKeep: Boolean,
     val city: String, val home: String, val work: String, val edu: String, val met: LocalDate?, val metWhere: String, val metHow: String,
     val likes: String, val dislikes: String, val tags: String, val notes: String,
@@ -60,7 +61,7 @@ private fun formOf(c: Contact?): PersonForm {
     return PersonForm(
         photo = c?.photo ?: "", name = c?.name ?: "", phone = c?.phone ?: "",
         cats = ArrayList(c?.cats?.map { it.key }?.ifEmpty { null } ?: listOf(Cat.FRIEND.key)),
-        birthday = c?.birthday, noYear = c?.birthday?.let { it.year <= 1900 } ?: false, nick = c?.nick ?: "", email = c?.email ?: "", anniv = c?.anniv,
+        birthday = c?.birthday, nick = c?.nick ?: "", email = c?.email ?: "", anniv = c?.anniv,
         otherLabel = other?.str("label") ?: "", otherDate = parseDate(other?.str("date")), keep = c?.keep ?: "", customKeep = (c?.keep ?: "") !in KeepPresets,
         city = c?.city ?: "", home = c?.home ?: "", work = c?.work ?: "", edu = c?.edu ?: "", met = c?.met, metWhere = c?.metWhere ?: "", metHow = c?.metHow ?: "",
         likes = c?.likes ?: "", dislikes = c?.dislikes ?: "", tags = c?.tags ?: "", notes = c?.notes ?: "",
@@ -74,7 +75,7 @@ private fun PersonForm.toRecord(c: Contact?): JsonObject {
     val oldCats = c?.cats?.map { it.key }.orEmpty()
     val ordered = oldCats.filter { it in cats } + cats.filter { it !in oldCats }
     val oldBirthday = c?.json?.str("birthday") ?: ""
-    val bday = if (noYear && birthday != null && birthday.year > 1900) "1900-%02d-%02d".format(java.util.Locale.ROOT, birthday.monthValue, birthday.dayOfMonth) else dateText(oldBirthday, birthday)
+    val bday = dateText(oldBirthday, birthday)
 
     val oldDates = (c?.json?.get("dates") as? JsonArray).orEmpty()
     val first = oldDates.firstOrNull() as? JsonObject
@@ -110,6 +111,7 @@ fun EditPersonScreen(id: String?, scan: Boolean = false) {
     var discard by rememberSaveable { mutableStateOf(false) }
     var duplicate by rememberSaveable { mutableStateOf<String?>(null) }
     var scanning by rememberSaveable { mutableStateOf(scan) }
+    var addingPhoto by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     val dirty = f != start
 
@@ -129,34 +131,39 @@ fun EditPersonScreen(id: String?, scan: Boolean = false) {
     }
     fun save() {
         tried = true
-        if (f.name.isBlank()) return
+        if (f.name.isBlank()) return nav.say(context.getString(R.string.field_name_error))
         val same = if (id == null) data.contacts.firstOrNull { samePhone(it.phone, f.phone) } else null
         if (same != null) duplicate = same.id else write()
     }
 
-    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            val p = personPhoto(context, uri)
-            if (p == null) nav.say(context.getString(R.string.edit_photo_failed)) else f = f.copy(photo = p)
-        }
+    // The photo of a contact can only be read when the app may see contacts, so that is asked for when there is one.
+    var contactPhoto by rememberSaveable { mutableStateOf<String?>(null) }
+    fun useContactPhoto(uri: Uri) { scope.launch { personPhoto(context, uri)?.let { if (data.hasRoomFor(it, existing?.photo ?: "")) f = f.copy(photo = it) else nav.say(context.getString(R.string.photo_no_room)) } } }
+    val contactsAllowed = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        val uri = contactPhoto; contactPhoto = null
+        if (uri != null) if (ok) useContactPhoto(Uri.parse(uri)) else nav.say(context.getString(R.string.photo_contacts_denied))
     }
     val contactPicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data
         if (result.resultCode == Activity.RESULT_OK && uri != null) scope.launch {
             readPicked(context, uri)?.let { (name, number) -> f = f.copy(name = name.ifBlank { f.name }, phone = number.ifBlank { f.phone }) }
+            withContext(Dispatchers.IO) { photoAddress(context, uri) }?.let { if (PhoneBook.allowed(context)) useContactPhoto(it) else { contactPhoto = it.toString(); contactsAllowed.launch(Manifest.permission.READ_CONTACTS) } }
         }
     }
 
     FormScreen(stringResource(if (id == null) R.string.edit_new_title else R.string.edit_title), ::close, ::save) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             val label = stringResource(if (f.photo.isEmpty()) R.string.edit_add_photo else R.string.edit_change_photo)
-            val pick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
             val photo = rememberPhoto(f.photo)
-            Box(Modifier.size(96.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable(role = Role.Button, onClickLabel = label, onClick = pick), contentAlignment = Alignment.Center) {
-                if (photo != null) Image(photo, label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else Icon(Icons.Rounded.AddAPhoto, label, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
+            val taps = remember { MutableInteractionSource() }
+            Box(Modifier.pressed(taps).size(96.dp).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerLow).clickable(taps, ripple(), role = Role.Button, onClickLabel = label) { addingPhoto = true }, contentAlignment = Alignment.Center) {
+                Crossfade(photo, label = "photo") { p ->
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        if (p != null) Image(p, label, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        else Icon(Icons.Rounded.AddAPhoto, label, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
             }
-            if (f.photo.isNotEmpty()) TextButton({ f = f.copy(photo = "") }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.edit_remove_photo)) }
         }
         if (id == null) FlowRow(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SoftButton(stringResource(R.string.edit_from_contacts), {
@@ -174,24 +181,21 @@ fun EditPersonScreen(id: String?, scan: Boolean = false) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 rules.settings.catOrder.forEach { cat ->
                     val on = cat.key in f.cats
-                    FilterChip(on, {
-                        if (!on) f = f.copy(cats = ArrayList(f.cats + cat.key)) else if (f.cats.size > 1) f = f.copy(cats = ArrayList(f.cats - cat.key))
-                    }, { Text(cat.label) }, Modifier.heightIn(min = 40.dp), leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null)
+                    PickChip(on, cat.label) {
+                        if (!on) f = f.copy(cats = ArrayList(f.cats + cat.key)) else if (f.cats.size > 1) f = f.copy(cats = ArrayList(f.cats - cat.key)) else nav.say(context.getString(R.string.edit_one_category))
+                    }
                 }
             }
         }
 
-        Column {
-            DateBox(if (f.noYear) f.birthday?.withYear(1900) else f.birthday, { f = f.copy(birthday = it) }, stringResource(R.string.field_birthday), startTyping = true)
-            SwitchRow(stringResource(R.string.field_no_year), f.noYear, { f = f.copy(noYear = it) })
-        }
+        YearlyDateBox(f.birthday, { f = f.copy(birthday = it) }, stringResource(R.string.field_birthday))
 
         MoreDetails(more, { more = true }) {
             TextBox(f.nick, { f = f.copy(nick = it) }, stringResource(R.string.field_nick), capitalize = KeyboardCapitalization.Words)
             TextBox(f.email, { f = f.copy(email = it) }, stringResource(R.string.field_email), keyboard = KeyboardType.Email)
-            DateBox(f.anniv, { f = f.copy(anniv = it) }, stringResource(R.string.field_anniv), startTyping = true)
+            YearlyDateBox(f.anniv, { f = f.copy(anniv = it) }, stringResource(R.string.field_anniv), icon = Icons.Rounded.Favorite)
             TextBox(f.otherLabel, { f = f.copy(otherLabel = it) }, stringResource(R.string.field_other_label))
-            DateBox(f.otherDate, { f = f.copy(otherDate = it) }, stringResource(R.string.field_other_date))
+            YearlyDateBox(f.otherDate, { f = f.copy(otherDate = it) }, stringResource(R.string.field_other_date), icon = Icons.Rounded.CalendarMonth)
 
             Column {
                 Text(stringResource(R.string.field_keep), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary)
@@ -203,7 +207,7 @@ fun EditPersonScreen(id: String?, scan: Boolean = false) {
                         "30" -> stringResource(R.string.keep_monthly); "0" -> stringResource(R.string.keep_off); else -> stringResource(R.string.keep_custom)
                     }
                 }, { o -> f = if (o == "custom") f.copy(customKeep = true) else f.copy(customKeep = false, keep = o) })
-                if (f.customKeep) TextBox(f.keep, { v -> f = f.copy(keep = v.filter { it.isDigit() }) }, stringResource(R.string.keep_custom_days), keyboard = KeyboardType.Number, maxLength = 4)
+                Reveal(f.customKeep) { TextBox(f.keep, { v -> f = f.copy(keep = v.filter { it.isDigit() }) }, stringResource(R.string.keep_custom_days), keyboard = KeyboardType.Number, maxLength = 4) }
             }
 
             TextBox(f.city, { f = f.copy(city = it) }, stringResource(R.string.field_city), capitalize = KeyboardCapitalization.Words)
@@ -228,6 +232,7 @@ fun EditPersonScreen(id: String?, scan: Boolean = false) {
         )
         nav.say(context.getString(R.string.scan_done))
     }
+    if (addingPhoto) PhotoSheet(f.photo, { addingPhoto = false }, true, { c, uri -> personPhoto(c, uri) }) { f = f.copy(photo = it) }
     if (discard) DiscardDialog({ discard = false; nav.back() }) { discard = false }
     duplicate?.let { data.contact(it) }?.let { other ->
         AlertDialog(

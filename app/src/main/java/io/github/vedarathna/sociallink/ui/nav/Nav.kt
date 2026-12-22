@@ -35,6 +35,9 @@ import io.github.vedarathna.sociallink.rules.Rules
     @Serializable data class SharedCircleDetail(val ownerId: String, val id: String) : Route
     @Serializable data class EditCircle(val id: String? = null) : Route
     @Serializable data object History : Route
+    /** Choosing people, and photos, from the phone's contacts. */
+    @Serializable data object ImportContacts : Route
+    @Serializable data object Appearance : Route
     @Serializable data object ReminderSettings : Route
     @Serializable data object CategorySettings : Route
     @Serializable data object Account : Route

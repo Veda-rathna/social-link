@@ -1,6 +1,13 @@
 package io.github.vedarathna.sociallink.ui.kit
 
 import android.text.format.DateFormat
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Chat
+import androidx.compose.material.icons.automirrored.rounded.PhoneMissed
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -25,6 +32,16 @@ fun clockTime(t: LocalTime): String = t.format(DateTimeFormatter.ofPattern(if (D
 /** Turns a saved "18:30" into the phone's own time style. */
 @Composable
 fun clockTime(saved: String): String = runCatching { LocalTime.parse(saved) }.getOrNull()?.let { clockTime(it) } ?: saved
+
+/** "22 Dec, 6:40 PM", or only the day when the time is not known. */
+@Composable
+fun dayAndTime(d: LocalDate, time: String): String = if (time.isEmpty()) shortDate(d) else shortDate(d) + ", " + clockTime(time)
+
+/** The picture for a kind of talk. */
+fun talkIcon(type: String, missed: Boolean = false) = when {
+    missed -> Icons.AutoMirrored.Rounded.PhoneMissed
+    else -> when (type) { "meeting" -> Icons.Rounded.Groups; "message" -> Icons.AutoMirrored.Rounded.Chat; "visit" -> Icons.Rounded.Home; "video call" -> Icons.Rounded.Videocam; else -> Icons.Rounded.Call }
+}
 
 /** "Today", "Yesterday", "Tomorrow", "In 5 days", "34 days ago" */
 @Composable

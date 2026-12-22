@@ -24,8 +24,9 @@ import io.github.vedarathna.sociallink.ui.nav.*
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffset
+import java.util.Locale
 
 /** A sheet that opens fully and scrolls when the text is large. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,7 +55,14 @@ fun LogSheet(request: LogRequest, onClose: () -> Unit) {
     var missed by rememberSaveable { mutableStateOf(old?.missed ?: request.missed) }
     var date by rememberSaveable { mutableStateOf<LocalDate>(old?.date ?: today) }
     var note by rememberSaveable { mutableStateOf(old?.note ?: "") }
+    // A new entry for today happened now. For another day the time is asked.
+    var time by rememberSaveable { mutableStateOf(old?.time ?: app.actions.clock()) }
+    var timed by rememberSaveable { mutableStateOf(old != null) }
     var picking by rememberSaveable { mutableStateOf(false) }
+    fun day(d: LocalDate) {
+        if (!timed) time = if (d == today) app.actions.clock() else ""
+        date = d
+    }
 
     Sheet(onClose) {
         SheetTitle(stringResource(if (old == null) R.string.sheet_log_title else R.string.sheet_log_edit))
@@ -64,18 +72,17 @@ fun LogSheet(request: LogRequest, onClose: () -> Unit) {
         val yesterday = today.minusDays(1)
         val other = date != today && date != yesterday
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            @Composable fun chip(on: Boolean, text: String, pick: () -> Unit) =
-                FilterChip(on, pick, { Text(text) }, Modifier.heightIn(min = 40.dp), leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null)
-            chip(date == today, stringResource(R.string.today_word)) { date = today }
-            chip(date == yesterday, stringResource(R.string.yesterday)) { date = yesterday }
-            chip(other, if (other) shortDate(date) else stringResource(R.string.sheet_other_date)) { picking = true }
+            PickChip(date == today, stringResource(R.string.today_word)) { day(today) }
+            PickChip(date == yesterday, stringResource(R.string.yesterday)) { day(yesterday) }
+            PickChip(other, if (other) shortDate(date) else stringResource(R.string.sheet_other_date)) { picking = true }
         }
+        TimeBox(time, { time = it; timed = true }, stringResource(R.string.sheet_time))
         TextBox(note, { note = it }, stringResource(R.string.sheet_note), lines = 2, maxLength = 2000)
         MainButton(stringResource(R.string.save), {
             val who = people.toList()
-            if (old == null) app.run({ nav.say(it) }) { log(who, type, date, note.trim(), missed) }
+            if (old == null) app.run({ nav.say(it) }) { log(who, type, date, note.trim(), missed, time) }
             else {
-                val record = old.with("people" to who, "type" to type, "date" to date, "note" to note.trim(), "status" to if (missed) "missed" else null)
+                val record = old.with("people" to who, "type" to type, "date" to date, "time" to time, "note" to note.trim(), "status" to if (missed) "missed" else null)
                 app.run({ nav.say(it) }) { save(record) }
             }
             onClose()
@@ -83,12 +90,7 @@ fun LogSheet(request: LogRequest, onClose: () -> Unit) {
         if (old != null) SoftButton(stringResource(R.string.delete), { app.run({ nav.say(it) }) { delete(old) }; onClose() }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Delete, danger = true)
     }
 
-    if (picking) {
-        val state = rememberDatePickerState(date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-        DatePickerDialog({ picking = false },
-            confirmButton = { TextButton({ state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }; picking = false }) { Text(stringResource(R.string.ok)) } },
-            dismissButton = { TextButton({ picking = false }) { Text(stringResource(R.string.cancel)) } }) { DatePicker(state) }
-    }
+    if (picking) DayDialog(date, { picking = false }) { day(it); picking = false }
 }
 
 private fun dayOf(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -116,9 +118,11 @@ fun DidYouTalk(phone: PhoneSettings) {
     val c = data.contact(phone.askAbout)
     if (!show || c == null) return
     val type = phone.askType
+    // The call began when the app opened the dialler, not when this question is answered.
+    val calledAt = Instant.ofEpochMilli(phone.askAt).atZone(ZoneId.systemDefault()).let { "%02d:%02d".format(Locale.ROOT, it.hour, it.minute) }
     fun answer(note: String?, missed: Boolean = false) {
         show = false
-        if (note != null) app.run({ nav.say(it) }) { log(listOf(c.id), type, note = note.trim(), missed = missed) }
+        if (note != null) app.run({ nav.say(it) }) { log(listOf(c.id), type, note = note.trim(), missed = missed, time = calledAt) }
         clear()
     }
     DidYouTalkSheet(c.first, type == "message", onYes = { answer(it) }, onMissed = { answer(it, missed = true) }, onSkip = { answer(null) })
@@ -144,15 +148,16 @@ fun AddMenu(personId: String?, onClose: () -> Unit) {
     val people = listOfNotNull(person?.id)
     Sheet(onClose) {
         Column {
-            AddRow(Icons.Rounded.Call, if (person == null) stringResource(R.string.add_log) else stringResource(R.string.add_log_with, person.first)) { onClose(); nav.log(LogRequest(people)) }
-            AddRow(Icons.Rounded.EditNote, if (person == null) stringResource(R.string.add_note) else stringResource(R.string.add_note_with, person.first)) { onClose(); nav.note(person?.id) }
-            AddRow(Icons.Rounded.Alarm, if (person == null) stringResource(R.string.add_reminder) else stringResource(R.string.add_reminder_with, person.first)) { onClose(); nav.open(Route.EditReminder(people)) }
-            AddRow(Icons.Rounded.Event, if (person == null) stringResource(R.string.add_event) else stringResource(R.string.add_event_with, person.first)) { onClose(); nav.open(Route.EditEvent(people = people)) }
-            AddRow(Icons.Rounded.PersonAdd, stringResource(R.string.add_person)) { onClose(); nav.open(Route.EditPerson()) }
-            AddRow(Icons.Rounded.DocumentScanner, stringResource(R.string.add_scan)) { onClose(); nav.open(Route.EditPerson(scan = true)) }
+            SheetRow(Icons.Rounded.Call, if (person == null) stringResource(R.string.add_log) else stringResource(R.string.add_log_with, person.first)) { onClose(); nav.log(LogRequest(people)) }
+            SheetRow(Icons.Rounded.EditNote, if (person == null) stringResource(R.string.add_note) else stringResource(R.string.add_note_with, person.first)) { onClose(); nav.note(person?.id) }
+            SheetRow(Icons.Rounded.Alarm, if (person == null) stringResource(R.string.add_reminder) else stringResource(R.string.add_reminder_with, person.first)) { onClose(); nav.open(Route.EditReminder(people)) }
+            SheetRow(Icons.Rounded.Event, if (person == null) stringResource(R.string.add_event) else stringResource(R.string.add_event_with, person.first)) { onClose(); nav.open(Route.EditEvent(people = people)) }
+            SheetRow(Icons.Rounded.PersonAdd, stringResource(R.string.add_person)) { onClose(); nav.open(Route.EditPerson()) }
+            SheetRow(Icons.Rounded.Contacts, stringResource(R.string.import_title)) { onClose(); nav.open(Route.ImportContacts) }
+            SheetRow(Icons.Rounded.DocumentScanner, stringResource(R.string.add_scan)) { onClose(); nav.open(Route.EditPerson(scan = true)) }
         }
     }
 }
 
 @Composable
-private fun AddRow(icon: ImageVector, text: String, onClick: () -> Unit) = ItemRow(text, onClick = onClick, leading = { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) })
+internal fun SheetRow(icon: ImageVector, text: String, danger: Boolean = false, onClick: () -> Unit) = ItemRow(text, onClick = onClick, leading = { Icon(icon, null, tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) })

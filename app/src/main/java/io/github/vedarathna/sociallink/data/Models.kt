@@ -65,6 +65,13 @@ fun newItem(kind: String, prefix: String, vararg fields: Pair<String, Any?>): Js
 fun newId(prefix: String): String =
     prefix + "_" + System.currentTimeMillis().toString(36) + (1..5).map { "0123456789abcdefghijklmnopqrstuvwxyz".random() }.joinToString("")
 
+/** When a record was made. Ids of the app and of the website both start with it. */
+fun madeAt(id: String): java.time.LocalDateTime? {
+    val millis = Regex("[a-z]+_([0-9a-z]{8})[0-9a-z]{4,6}").matchEntire(id)?.groupValues?.get(1)?.toLongOrNull(36) ?: return null
+    if (millis !in 1_500_000_000_000..4_000_000_000_000) return null
+    return java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime()
+}
+
 class SpecialDate(val key: String, val label: String, val date: LocalDate)
 
 class Contact(json: JsonObject) : Item(json) {
@@ -112,6 +119,8 @@ class Interaction(json: JsonObject) : Item(json) {
     val note = json.str("note")
     val missed = json.str("status") == "missed"
     val resolved = json.bool("resolved")
+    /** "18:30", or empty when it is not known. Older entries fall back to when they were logged, if that was the same day. */
+    val time: String = if ("time" in json) json.str("time") else madeAt(id)?.takeIf { it.toLocalDate() == date }?.let { "%02d:%02d".format(java.util.Locale.ROOT, it.hour, it.minute) } ?: ""
     companion object { val TYPES = listOf("call", "meeting", "message", "visit", "video call") }
 }
 

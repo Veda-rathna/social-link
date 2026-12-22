@@ -37,9 +37,18 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import io.github.vedarathna.sociallink.AppContainer
 import io.github.vedarathna.sociallink.R
+import io.github.vedarathna.sociallink.ui.theme.Look
 import io.github.vedarathna.sociallink.ui.theme.SocialLinkTheme
+import io.github.vedarathna.sociallink.ui.theme.isDark
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.isSystemInDarkTheme
+import android.graphics.drawable.ColorDrawable
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.draw.scale
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import io.github.vedarathna.sociallink.data.Done
@@ -66,9 +75,10 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
     val phone = app.repo.phone.collectAsStateWithLifecycle(null).value
     var today by remember { mutableStateOf(app.today()) }
     LifecycleResumeEffect(Unit) { today = app.today(); onPauseOrDispose {} }
-    val dark = when (phone?.theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
-    BarIcons(dark)
-    SocialLinkTheme(dark) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    val dark = isDark(phone?.theme)
+    val look = Look.of(phone?.look ?: "")
+    BarIcons(dark, look.colors(dark, LocalContext.current).background)
+    SocialLinkTheme(dark, look) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (data == null || phone == null) return@Surface
         val rules = remember(data, today) { Rules(data, today) }
         val stack = rememberNavBackStack(*start.toTypedArray())
@@ -89,10 +99,11 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
 
 /** Keeps the clock and battery readable when the app's look differs from the phone's. */
 @Composable
-private fun BarIcons(dark: Boolean) {
+private fun BarIcons(dark: Boolean, page: Color) {
     val view = LocalView.current
     val window = LocalActivity.current?.window ?: return
     SideEffect { WindowCompat.getInsetsController(window, view).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark } }
+    LaunchedEffect(page) { window.setBackgroundDrawable(ColorDrawable(page.toArgb())) }
 }
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalLayoutApi::class)
@@ -113,7 +124,7 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
         }
         Scaffold(
             Modifier.weight(1f), containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets(0),
-            snackbarHost = { SnackbarHost(snack) },
+            snackbarHost = { SnackbarHost(snack, if (isTab) Modifier.imePadding() else Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))) { MessageBar(it) } },
             bottomBar = {
                 if (!wide) AnimatedVisibility(isTab, enter = fadeIn(tween(200)) + expandVertically(tween(200)), exit = fadeOut(tween(120)) + shrinkVertically(tween(160))) { TabBar(tab, due) { nav.tab(it.route) } }
             },
@@ -140,6 +151,8 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
                     entry<Route.SharedCircleDetail> { SharedCircleScreen(it.ownerId, it.id) }
                     entry<Route.EditCircle> { EditCircleScreen(it.id) }
                     entry<Route.History> { HistoryScreen() }
+                    entry<Route.ImportContacts> { ImportContactsScreen() }
+                    entry<Route.Appearance> { AppearanceScreen() }
                     entry<Route.ReminderSettings> { ReminderSettingsScreen() }
                     entry<Route.CategorySettings> { CategorySettingsScreen() }
                     entry<Route.Account> { AccountScreen() }
@@ -178,15 +191,33 @@ private fun TabBar(chosen: Tab, due: Int, onPick: (Tab) -> Unit) {
         tabs.forEach { t ->
             NavigationBarItem(t == chosen, { onPick(t) }, {
                 BadgedBox({
-                    if (t.route == Route.Today && due > 0) Badge(Modifier.offset(6.dp, (-2).dp).clearAndSetSemantics {}, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Text(if (due > 99) "99+" else due.toString()) }
-                }) { Icon(if (t == chosen) t.icon else t.plain, null) }
+                    if (t.route == Route.Today && due > 0) Badge(Modifier.offset(6.dp, (-2).dp).clearAndSetSemantics {}, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { AnimatedContent(due, label = "due") { Text(if (it > 99) "99+" else it.toString()) } }
+                }) {
+                    val size by animateFloatAsState(if (t == chosen) 1.12f else 1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow), label = "tab")
+                    Icon(if (t == chosen) t.icon else t.plain, null, Modifier.scale(size))
+                }
             }, colors = colors, label = { Text(stringResource(t.label), fontSize = 12.sp * (big.coerceAtMost(1.4f) / big), maxLines = 1, softWrap = false) }, alwaysShowLabel = true)
         }
     }
 }
 
 /** What the phone answers with a short buzz. */
-private val finished = setOf(Message.SAVED, Message.LOGGED, Message.DONE, Message.CONFIRMED, Message.NOTE_SAVED, Message.CLEARED)
+private val finished = setOf(Message.MISSED_LOGGED, Message.IMPORTED, Message.PHOTO_SAVED, Message.PHOTOS_SAVED, Message.SAVED, Message.LOGGED, Message.DONE, Message.CONFIRMED, Message.NOTE_SAVED, Message.CLEARED)
+
+/** A message with a tick that pops in, so that a finished action is seen at a glance. */
+@Composable
+private fun MessageBar(data: SnackbarData) {
+    val pop = remember(data) { Animatable(0f) }
+    LaunchedEffect(data) { pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow)) }
+    val undo = data.visuals.actionLabel
+    Snackbar(Modifier.padding(12.dp), shape = MaterialTheme.shapes.medium,
+        action = if (undo == null) null else { { TextButton({ data.performAction() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)) { Text(undo) } } }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (undo != null) { Icon(Icons.Rounded.CheckCircle, null, Modifier.size(20.dp).scale(pop.value), tint = MaterialTheme.colorScheme.inversePrimary); Spacer(Modifier.width(10.dp)) }
+            Text(data.visuals.message)
+        }
+    }
+}
 
 /** Shows what an action did, with Undo when it can be undone. */
 @Composable
@@ -198,7 +229,8 @@ private fun Messages(nav: Nav, snack: SnackbarHostState) {
     LaunchedEffect(m) {
         if (m == null) return@LaunchedEffect
         if (m is Done && m.message in finished) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-        else if (m is String) haptic.performHapticFeedback(HapticFeedbackType.Reject)
+        else if (m is Done) haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
+        else haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         val text = when (m) {
             is Done -> when (m.message) {
                 Message.SAVED -> res.getString(R.string.msg_saved)
@@ -212,13 +244,18 @@ private fun Messages(nav: Nav, snack: SnackbarHostState) {
                 Message.DISMISSED -> res.getString(R.string.msg_dismissed)
                 Message.NOTE_SAVED -> res.getString(R.string.msg_note, m.name)
                 Message.CLEARED -> m.name.toInt().let { res.getQuantityString(R.plurals.msg_cleared, it, it) }
+                Message.IMPORTED -> m.name.toInt().let { res.getQuantityString(R.plurals.msg_imported, it, it) }
+                Message.PHOTO_SAVED -> res.getString(R.string.msg_photo)
+                Message.PHOTOS_SAVED -> m.name.toInt().let { res.getQuantityString(R.plurals.msg_photos, it, it) }
+                Message.PHOTO_REMOVED -> res.getString(R.string.msg_photo_removed)
                 Message.CALL_BACK_TOMORROW -> res.getString(R.string.msg_call_back)
             }
             else -> m.toString()
         }
         val undo = (m as? Done)?.undo
         val r = snack.showSnackbar(text, if (undo != null) res.getString(R.string.undo) else null, duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short)
-        if (r == SnackbarResult.ActionPerformed && undo != null) app.run { undo(); Done(Message.SAVED) }
-        nav.messageShown()
+        if (r == SnackbarResult.ActionPerformed && undo != null) {
+            app.run({ nav.say(res.getString(R.string.msg_undone)) }) { undo(); Done(Message.SAVED) }
+        } else nav.messageShown()
     }
 }

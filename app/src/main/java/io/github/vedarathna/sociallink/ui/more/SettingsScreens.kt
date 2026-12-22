@@ -75,10 +75,10 @@ fun ReminderSettingsScreen() {
                         permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     else change { it.copy(remindersOn = on) }
                 }, stringResource(R.string.set_summary_detail))
-                if (phone.remindersOn) TimeBox("%02d:%02d".format(java.util.Locale.ROOT, phone.summaryMinute / 60, phone.summaryMinute % 60), { v ->
+                Reveal(phone.remindersOn) { TimeBox("%02d:%02d".format(java.util.Locale.ROOT, phone.summaryMinute / 60, phone.summaryMinute % 60), { v ->
                     val (h, m) = v.split(':').map { it.toInt() }
                     change { it.copy(summaryMinute = h * 60 + m) }
-                }, stringResource(R.string.set_time), Modifier.padding(vertical = 8.dp), canClear = false)
+                }, stringResource(R.string.set_time), Modifier.padding(vertical = 8.dp), canClear = false) }
                 SwitchRow(stringResource(R.string.set_names), phone.namesOnLockScreen, { on -> change { it.copy(namesOnLockScreen = on) } }, stringResource(R.string.set_names_detail))
                 SwitchRow(stringResource(R.string.set_digest), settings.digest, { share("digest" to it) }, stringResource(R.string.set_digest_detail))
             }
@@ -113,18 +113,20 @@ fun ReminderSettingsScreen() {
 /** Several days out of a few, as chips. At least one stays chosen. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DayChips(options: List<Int>, chosen: List<Int>, onChange: (List<Int>) -> Unit) =
+private fun DayChips(options: List<Int>, chosen: List<Int>, onChange: (List<Int>) -> Unit) {
+    val nav = LocalNav.current
+    val keepOne = stringResource(R.string.set_keep_one)
     FlowRow(CardPadding, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // Days set elsewhere (on the website) stay visible so they can be removed.
         (options + chosen).distinct().sorted().forEach { d ->
             val on = d in chosen
-            FilterChip(on, {
+            PickChip(on, if (d == 0) stringResource(R.string.set_same_day) else pluralStringResource(R.plurals.set_days, d, d)) {
                 val next = if (on) chosen - d else chosen + d
-                if (next.isNotEmpty()) onChange(next.distinct().sortedDescending())
-            }, { Text(if (d == 0) stringResource(R.string.set_same_day) else pluralStringResource(R.plurals.set_days, d, d)) },
-                Modifier.heightIn(min = 40.dp), leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null)
+                if (next.isNotEmpty()) onChange(next.distinct().sortedDescending()) else nav.say(keepOne)
+            }
         }
     }
+}
 
 @Composable
 private fun keepText(days: Int): String = if (days <= 0) stringResource(R.string.cat_off) else pluralStringResource(R.plurals.cat_every, days, days)
@@ -136,9 +138,11 @@ fun CategorySettingsScreen() {
     val settings = LocalData.current.settings
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val order = settings.catOrder
+    val buzz = rememberBuzz()
 
     fun keepWith(changes: Map<String, Int>): Map<String, Any?> = (settings.json["keepDays"] as? JsonObject).orEmpty() + changes
     fun move(from: Int, to: Int) {
+        buzz.tick()
         val next = order.toMutableList().apply { add(to, removeAt(from)) }
         app.run { save(settings.with("catOrder" to next.map { it.key })) }
     }
@@ -156,14 +160,14 @@ fun CategorySettingsScreen() {
                 })
         }
         item {
-            TextButton({ app.run { save(settings.with("catOrder" to Cat.entries.map { it.key }, "keepDays" to keepWith(Cat.entries.associate { it.key to it.defaultKeep }))) } }, Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
+            TextButton({ app.run({ nav.say(it) }) { save(settings.with("catOrder" to Cat.entries.map { it.key }, "keepDays" to keepWith(Cat.entries.associate { it.key to it.defaultKeep }))) } }, Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.cat_reset))
             }
         }
     }
     Cat.of(editing)?.let { c ->
         DaysSheet(c, settings.keepDays(c), { editing = null }) { days ->
-            app.run { save(settings.with("keepDays" to keepWith(mapOf(c.key to days)))) }
+            app.run({ nav.say(it) }) { save(settings.with("keepDays" to keepWith(mapOf(c.key to days)))) }
             editing = null
         }
     }

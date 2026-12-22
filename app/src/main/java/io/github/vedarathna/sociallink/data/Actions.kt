@@ -2,21 +2,26 @@ package io.github.vedarathna.sociallink.data
 
 import io.github.vedarathna.sociallink.rules.TodayItem
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** What an action did, for the message at the bottom of the screen. [name] is who it was about, or how many for CLEARED. */
+/** What an action did, for the message at the bottom of the screen. [name] is who it was about, or how many for CLEARED, IMPORTED and PHOTOS_SAVED. */
 class Done(val message: Message, val name: String = "", val undo: (suspend () -> Unit)? = null)
-enum class Message { SAVED, LOGGED, MISSED_LOGGED, DONE, SNOOZED_DAY, SNOOZED_WEEK, DELETED, CONFIRMED, DISMISSED, CALL_BACK_TOMORROW, NOTE_SAVED, CLEARED }
+enum class Message { SAVED, LOGGED, MISSED_LOGGED, DONE, SNOOZED_DAY, SNOOZED_WEEK, DELETED, CONFIRMED, DISMISSED, CALL_BACK_TOMORROW, NOTE_SAVED, CLEARED, IMPORTED, PHOTO_SAVED, PHOTOS_SAVED, PHOTO_REMOVED }
 
 /** The things a person can do, written once for screens, notifications and the widget. */
-class Actions(private val repo: Repo, private val today: () -> LocalDate = LocalDate::now) {
+class Actions(private val repo: Repo, private val today: () -> LocalDate = LocalDate::now, private val now: () -> LocalTime = LocalTime::now) {
     private val s get() = repo.snapshot.value!!
     private suspend fun saved(message: Message, name: String, vararg items: kotlinx.serialization.json.JsonObject) = Done(message, name, repo.change(items.toList()))
     private fun first(ids: List<String>) = ids.mapNotNull { s.contact(it)?.first }.joinToString(", ")
 
-    suspend fun log(people: List<String>, type: String = "call", date: LocalDate = today(), note: String = "", missed: Boolean = false): Done =
-        saved(if (missed) Message.MISSED_LOGGED else Message.LOGGED, first(people), newItem("inter", "i", "type" to type, "date" to date, "people" to people, "note" to note, "status" to if (missed) "missed" else null))
+    /** The time now, as records keep it: "18:30". */
+    fun clock() = now().let { "%02d:%02d".format(Locale.ROOT, it.hour, it.minute) }
+
+    /** [time] null = now, or not known for another day. */
+    suspend fun log(people: List<String>, type: String = "call", date: LocalDate = today(), note: String = "", missed: Boolean = false, time: String? = null): Done =
+        saved(if (missed) Message.MISSED_LOGGED else Message.LOGGED, first(people), newItem("inter", "i", "type" to type, "date" to date, "time" to (time ?: if (date == today()) clock() else ""), "people" to people, "note" to note, "status" to if (missed) "missed" else null))
 
     /** Hides a date or event reminder for good. A finished birthday comes back next year. */
     suspend fun reminderDone(key: String): Done = saved(Message.DONE, "", state(key).edit("done" to System.currentTimeMillis()))
@@ -30,13 +35,13 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = Local
 
     /** "It happened": confirms the event and logs a meeting with everyone who was there. */
     suspend fun eventHappened(e: Event): Done {
-        val log = if (e.people.isEmpty()) emptyList() else listOf(newItem("inter", "i", "type" to "meeting", "date" to e.date, "people" to e.people, "note" to e.title))
+        val log = if (e.people.isEmpty()) emptyList() else listOf(newItem("inter", "i", "type" to "meeting", "date" to e.date, "time" to e.time, "people" to e.people, "note" to e.title))
         return Done(Message.CONFIRMED, e.title, repo.change(listOf(e.with("status" to "met")) + log))
     }
     suspend fun eventDismiss(e: Event): Done = saved(Message.DISMISSED, e.title, e.with("status" to "skipped"))
 
     suspend fun calledBack(x: Interaction): Done =
-        saved(Message.LOGGED, first(x.people), x.with("resolved" to System.currentTimeMillis()), newItem("inter", "i", "type" to x.type, "date" to today(), "people" to x.people, "note" to ""))
+        saved(Message.LOGGED, first(x.people), x.with("resolved" to System.currentTimeMillis()), newItem("inter", "i", "type" to x.type, "date" to today(), "time" to clock(), "people" to x.people, "note" to ""))
     suspend fun callBackTomorrow(x: Interaction): Done =
         saved(Message.CALL_BACK_TOMORROW, first(x.people), x.with("resolved" to System.currentTimeMillis()), newItem("event", "e", "title" to "Call back " + first(x.people), "date" to today().plusDays(1), "people" to x.people, "remind" to "0", "reminder" to true))
     suspend fun missedDismiss(x: Interaction): Done = saved(Message.DISMISSED, first(x.people), x.with("resolved" to System.currentTimeMillis()))
@@ -74,6 +79,11 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = Local
         }
         return saved(Message.CLEARED, items.size.toString(), *changed.toTypedArray())
     }
+
+    /** Saves [items] as one action that one undo takes back. */
+    suspend fun saveAll(message: Message, items: List<kotlinx.serialization.json.JsonObject>): Done = saved(message, items.size.toString(), *items.toTypedArray())
+    /** Sets a person's photo, or removes it when [photo] is empty. */
+    suspend fun setPhoto(c: Contact, photo: String): Done = saved(if (photo.isEmpty()) Message.PHOTO_REMOVED else Message.PHOTO_SAVED, c.first, c.with("photo" to photo))
 
     suspend fun save(vararg items: kotlinx.serialization.json.JsonObject, name: String = ""): Done = saved(Message.SAVED, name, *items)
     suspend fun delete(item: Item, name: String = ""): Done = Done(Message.DELETED, name, repo.change(delete = listOf(item.id)))

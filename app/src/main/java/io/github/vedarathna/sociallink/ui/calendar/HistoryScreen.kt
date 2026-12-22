@@ -35,7 +35,8 @@ private fun history(data: Snapshot, filter: Filter, today: LocalDate): List<Pair
         d <= today && (filter != Filter.MISSED || it.status == "missed" || (it.status.isEmpty() && it.share == null && d < today))
     }
     fun date(x: Item) = if (x is Interaction) x.date!! else (x as Event).date!!
-    return (talks + events).sortedByDescending { date(it) }.groupBy { YearMonth.from(date(it)) }.toList()
+    fun time(x: Item) = if (x is Interaction) x.time else (x as Event).time
+    return (talks + events).sortedWith(compareByDescending<Item> { date(it) }.thenByDescending { time(it) }).groupBy { YearMonth.from(date(it)) }.toList()
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -64,12 +65,8 @@ private fun TalkRow(x: Interaction) {
     val data = LocalData.current
     val nav = LocalNav.current
     val kind = typeName(x.type).let { if (x.missed) stringResource(R.string.hi_missed_kind, it.lowercase()) else it }
-    val detail = listOf(kind + ", " + shortDate(x.date!!), x.note).filter { it.isNotEmpty() }.joinToString(" · ")
-    val icon = when (x.type) {
-        "meeting" -> Icons.Rounded.Groups; "message" -> Icons.Rounded.ChatBubble; "visit" -> Icons.Rounded.Home; "video call" -> Icons.Rounded.Videocam
-        else -> if (x.missed) Icons.Rounded.PhoneMissed else Icons.Rounded.Call
-    }
-    ItemRow(data.names(x.people).ifEmpty { stringResource(R.string.hi_unknown) }, detail = detail, onClick = { nav.log(LogRequest(editId = x.id)) }, leading = { RowIcon(icon) })
+    val detail = listOf(kind + ", " + dayAndTime(x.date!!, x.time), x.note).filter { it.isNotEmpty() }.joinToString(" · ")
+    ItemRow(data.names(x.people).ifEmpty { stringResource(R.string.hi_unknown) }, detail = detail, onClick = { nav.log(LogRequest(editId = x.id)) }, leading = { RowIcon(talkIcon(x.type, x.missed)) })
 }
 
 @Composable
@@ -82,6 +79,6 @@ private fun PastEventRow(e: Event) {
         "" -> if (e.share == null && e.date!! < today) stringResource(R.string.cal_status_open) else ""; else -> ""
     }
     val who = e.share?.let { stringResource(R.string.cal_shared_circle, it.group.name) } ?: data.names(e.people)
-    val detail = listOf(stringResource(R.string.hi_event) + ", " + shortDate(e.date!!), status, who).filter { it.isNotEmpty() }.joinToString(" · ")
+    val detail = listOf(stringResource(R.string.hi_event) + ", " + dayAndTime(e.date!!, e.time), status, who).filter { it.isNotEmpty() }.joinToString(" · ")
     ItemRow(e.title, detail = detail, onClick = { nav.open(Route.EditEvent(e.id, ownerId = e.share?.ownerId, circleId = e.share?.group?.id)) }, leading = { RowIcon(Icons.Rounded.Event) })
 }

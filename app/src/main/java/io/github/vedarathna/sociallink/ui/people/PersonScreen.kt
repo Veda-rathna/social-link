@@ -5,12 +5,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
 import androidx.compose.animation.core.*
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardActions
@@ -30,6 +32,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -63,6 +66,7 @@ fun PersonScreen(id: String) {
     val app = LocalApp.current
     val context = LocalContext.current
     var addingGift by rememberSaveable(id) { mutableStateOf(false) }
+    var addingPhoto by rememberSaveable(id) { mutableStateOf(false) }
     val gifts = data.giftsFor(id)
 
     Column(Modifier.fillMaxSize()) {
@@ -76,6 +80,7 @@ fun PersonScreen(id: String) {
                         DropdownMenuItem({ Text(stringResource(text)) }, { menu = false; run() }, leadingIcon = { Icon(icon, null) },
                             colors = if (danger) MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error, leadingIconColor = MaterialTheme.colorScheme.error) else MenuDefaults.itemColors())
                     option(R.string.edit, Icons.Rounded.Edit) { nav.open(Route.EditPerson(id)) }
+                    option(if (c.photo.isEmpty()) R.string.edit_add_photo else R.string.edit_change_photo, Icons.Rounded.AddAPhoto) { addingPhoto = true }
                     if (c.email.isNotBlank()) option(R.string.email, Icons.Rounded.Email) {
                         if (emailPerson(context, c) == ContactResult.NO_APP) nav.say(context.getString(R.string.no_app))
                     }
@@ -94,7 +99,7 @@ fun PersonScreen(id: String) {
         }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = EndSpace)) {
-                item("header") { Header(c) }
+                item("header") { Header(c) { addingPhoto = true } }
                 item("coming") { ComingUp(c) }
                 if (gifts.isNotEmpty() || addingGift) item("gifts") { Gifts(c, gifts, focusField = addingGift && gifts.isEmpty()) }
                 if (c.notes.isNotBlank()) item("notes") { Notes(c) }
@@ -104,6 +109,7 @@ fun PersonScreen(id: String) {
             }
         }
     }
+    if (addingPhoto) PhotoSheet(c.photo, { addingPhoto = false }, true, { context, uri -> personPhoto(context, uri) }) { p -> app.run({ nav.say(it) }) { setPhoto(app.repo.snapshot.value?.contact(id) ?: c, p) } }
 }
 
 /** Leaves a screen whose record no longer exists. */
@@ -119,7 +125,7 @@ internal fun Gone(route: Route, stillThere: (Snapshot) -> Boolean) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Header(c: Contact) {
+private fun Header(c: Contact, onPhoto: () -> Unit) {
     val rules = LocalRules.current
     val data = LocalData.current
     val nav = LocalNav.current
@@ -135,7 +141,8 @@ private fun Header(c: Contact) {
                 autoSize = TextAutoSize.StepBased(18.sp, MaterialTheme.typography.displayLarge.fontSize, 1.sp))
             Text((listOf(c.nick) + rules.ranked(c).map { it.label }).filter { it.isNotBlank() }.joinToString(", "), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = soft)
         }
-        if (c.photo.isNotEmpty()) { Spacer(Modifier.width(16.dp)); Photo(c, 72.dp) }
+        if (c.photo.isNotEmpty()) { Spacer(Modifier.width(16.dp)); val taps = remember { MutableInteractionSource() }
+            Photo(c, 88.dp, Modifier.pressed(taps).clip(MaterialTheme.shapes.medium).clickable(taps, ripple(), role = Role.Button, onClickLabel = stringResource(R.string.edit_change_photo), onClick = onPhoto)) }
     }
     Panel(Modifier.padding(bottom = CardGap)) {
         val last = data.lastTalked(c.id)
@@ -143,7 +150,7 @@ private fun Header(c: Contact) {
         val days = rules.daysSince(c)
         Text(when {
             last == null || days == null -> stringResource(R.string.person_never)
-            days == 0 -> stringResource(R.string.person_talked_today)
+            days == 0 -> data.lastTalk(c.id)?.time?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.person_talked_today_at, clockTime(it)) } ?: stringResource(R.string.person_talked_today)
             else -> pluralStringResource(R.plurals.person_since, days, days)
         }, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
         if (goal > 0 && days != null) GoalBar(days, goal, Modifier.padding(top = 12.dp))
@@ -236,12 +243,11 @@ private fun Gifts(c: Contact, gifts: List<Gift>, focusField: Boolean) {
                 }
             }
         }
-        OutlinedTextField(
-            text, { text = it.take(200) }, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).focusRequester(focus),
-            placeholder = { Text(stringResource(R.string.person_gift_hint)) }, singleLine = true, shape = MaterialTheme.shapes.medium,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { add() }),
-            trailingIcon = { IconButton({ add() }, enabled = text.isNotBlank()) { Icon(Icons.Rounded.Add, stringResource(R.string.person_gift_add)) } },
+        InputBox(
+            text, { text = it.take(200) }, stringResource(R.string.person_gift_hint), CardPadding.padding(vertical = 8.dp).focusRequester(focus),
+            keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            actions = KeyboardActions(onDone = { add() }),
+            trailing = { IconButton({ add() }, enabled = text.isNotBlank()) { Icon(Icons.Rounded.Add, stringResource(R.string.person_gift_add)) } },
         )
     }
 }
@@ -265,28 +271,24 @@ private fun Timeline(c: Contact) {
     val talks = data.interactionsWith(c.id)
     // A confirmed event was also logged as a meeting with the same title, so it is listed once.
     val events = data.eventsWith(c.id).filter { e -> !e.reminder && e.date != null && e.date < today && !(e.status == "met" && talks.any { it.date == e.date && it.note == e.title }) }
-    val list = (talks.map { Past(it.date!!, it, null) } + events.map { Past(it.date!!, null, it) }).sortedByDescending { it.date }
+    val list = (talks.map { Past(it.date!!, it, null) } + events.map { Past(it.date!!, null, it) }).sortedWith(compareByDescending<Past> { it.date }.thenByDescending { it.talk?.time ?: it.event!!.time })
     if (list.isEmpty()) return
-    TitledPanel(stringResource(R.string.person_timeline), action = if (list.size > 5 && !all) stringResource(R.string.see_all) else null, onAction = { all = true }) {
+    TitledPanel(stringResource(R.string.person_timeline), Modifier.animateContentSize(), action = if (list.size > 5 && !all) stringResource(R.string.see_all) else null, onAction = { all = true }) {
         (if (all) list else list.take(5)).forEach { p ->
             val x = p.talk
             if (x != null) {
                 val what = typeName(x.type) + if (x.missed) " · " + stringResource(R.string.person_no_answer) else ""
-                ItemRow(what, detail = listOf(shortDate(p.date), x.note).filter { it.isNotBlank() }.joinToString(" · "),
+                ItemRow(what, detail = listOf(dayAndTime(p.date, x.time), x.note).filter { it.isNotBlank() }.joinToString(" · "),
                     onClick = { nav.log(LogRequest(x.people, x.type, x.missed, x.id)) },
-                    leading = { Icon(if (x.missed) Icons.AutoMirrored.Rounded.PhoneMissed else typeIcon(x.type), null, tint = MaterialTheme.colorScheme.secondary) })
+                    leading = { Icon(talkIcon(x.type, x.missed), null, tint = MaterialTheme.colorScheme.secondary) })
             } else {
                 val e = p.event!!
                 val state = when (e.status) { "met" -> ""; "missed" -> stringResource(R.string.person_missed_event); "skipped" -> stringResource(R.string.person_skipped_event); else -> stringResource(R.string.person_open_event) }
-                ItemRow(e.title, detail = listOf(shortDate(p.date), state).filter { it.isNotBlank() }.joinToString(" · "), onClick = { nav.open(Route.EditEvent(e.id)) },
+                ItemRow(e.title, detail = listOf(dayAndTime(p.date, e.time), state).filter { it.isNotBlank() }.joinToString(" · "), onClick = { nav.open(Route.EditEvent(e.id)) },
                     leading = { Icon(Icons.Rounded.Event, null, tint = MaterialTheme.colorScheme.secondary) })
             }
         }
     }
-}
-
-private fun typeIcon(type: String) = when (type) {
-    "meeting" -> Icons.Rounded.Groups; "message" -> Icons.AutoMirrored.Rounded.Chat; "visit" -> Icons.Rounded.Home; "video call" -> Icons.Rounded.Videocam; else -> Icons.Rounded.Call
 }
 
 @Composable
@@ -296,7 +298,7 @@ private fun Memories(c: Contact) {
     var all by rememberSaveable(c.id) { mutableStateOf(false) }
     val list = data.memoriesOf(c.id)
     if (list.isEmpty()) return
-    TitledPanel(stringResource(R.string.person_memories), action = if (list.size > 3 && !all) stringResource(R.string.see_all) else null, onAction = { all = true }) {
+    TitledPanel(stringResource(R.string.person_memories), Modifier.animateContentSize(), action = if (list.size > 3 && !all) stringResource(R.string.see_all) else null, onAction = { all = true }) {
         (if (all) list else list.take(3)).forEach { m ->
             Row(Modifier.fillMaxWidth().clickable { nav.open(Route.EditMemory(c.id, m.id)) }.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val photo = rememberPhoto(m.photo)
@@ -340,14 +342,13 @@ private fun Closed(c: Contact) {
             links.forEach { (r, other) ->
                 var menu by remember { mutableStateOf(false) }
                 ItemRow(other.name, Modifier.combinedClickable(onLongClick = { menu = true }) { nav.open(Route.Person(other.id)) }, detail = relationName(r.type),
-                    leading = photoOf(other),
                     trailing = {
-                        Box {
+                        Row(verticalAlignment = Alignment.CenterVertically) { photoOf(other)?.invoke(); Box {
                             IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.person_link_options, other.name)) }
                             DropdownMenu(menu, { menu = false }) {
                                 DropdownMenuItem({ Text(stringResource(R.string.person_remove_link)) }, { menu = false; app.run({ nav.say(it) }) { delete(r) } }, leadingIcon = { Icon(Icons.Rounded.LinkOff, null) })
                             }
-                        }
+                        } }
                     })
             }
         }

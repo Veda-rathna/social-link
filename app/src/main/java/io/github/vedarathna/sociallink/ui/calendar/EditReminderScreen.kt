@@ -32,9 +32,10 @@ fun EditReminderScreen(old: Event?, people: List<String> = emptyList()) {
     var f by rememberSaveable { mutableStateOf(start) }
     var tried by rememberSaveable { mutableStateOf(false) }
     val close = closeForm(f != start)
+    val needed = stringResource(R.string.rem_text_needed)
 
     fun save() {
-        if (f.text.isBlank()) { tried = true; return }
+        if (f.text.isBlank()) { tried = true; nav.say(needed); return }
         app.run({ nav.say(it) }) { remind(f.text.trim(), f.date, f.time, f.people, old) }
         nav.back()
     }

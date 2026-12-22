@@ -4,16 +4,17 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -62,29 +63,34 @@ fun AccountScreen() {
     }
 
     ListScreen(stringResource(R.string.acc_title), onBack = { nav.back() }) {
-        item { Panel(Modifier.padding(bottom = 12.dp), PaddingValues(vertical = 4.dp)) { ItemRow(phone.userName.ifEmpty { phone.email }, detail = phone.email) } }
         item {
-            TextBox(code, { v ->
-                code = v.filter { it.isDigit() }
-                val saved = code
-                app.scope.launch { app.repo.prefs.update { it.copy(countryCode = saved) } }
-            }, stringResource(R.string.acc_code), helper = stringResource(R.string.acc_code_helper), keyboard = KeyboardType.Number, maxLength = 4)
-        }
-        item { SectionTitle(stringResource(R.string.acc_password)) }
-        item {
-            Column(Modifier.padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                PasswordBox(current, { current = it }, stringResource(R.string.acc_current), false, null)
-                PasswordBox(next, { next = it }, stringResource(R.string.acc_new), true, { changePassword() }, helper = stringResource(R.string.auth_password_rule),
-                    error = if (tried && next.length < 8) stringResource(R.string.auth_password_rule) else null)
-                errorText(error)?.let { ErrorLine(it) }
-                if (busy) Busy(stringResource(R.string.auth_working))
-                MainButton(stringResource(R.string.acc_password), { changePassword() }, enabled = !busy && current.isNotEmpty() && next.isNotEmpty())
+            Panel(Modifier.padding(bottom = CardGap), PaddingValues(vertical = 4.dp)) {
+                ItemRow(phone.userName.ifEmpty { phone.email }, detail = phone.email)
+                SoftButton(stringResource(R.string.acc_sign_out), { leaving = true }, CardPadding.padding(bottom = 12.dp).fillMaxWidth())
             }
         }
-        item { rowDivider() }
-        item { SoftButton(stringResource(R.string.acc_sign_out), { leaving = true }, Modifier.padding(top = 16.dp).fillMaxWidth()) }
-        item { SectionTitle(stringResource(R.string.acc_delete)) }
-        item { Text(stringResource(R.string.acc_delete_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item {
+            TitledPanel(stringResource(R.string.whatsapp)) {
+                TextBox(code, { v ->
+                    code = v.filter { it.isDigit() }
+                    val saved = code
+                    app.scope.launch { app.repo.prefs.update { it.copy(countryCode = saved) } }
+                }, stringResource(R.string.acc_code), CardPadding.padding(bottom = 8.dp), helper = stringResource(R.string.acc_code_helper), keyboard = KeyboardType.Number, maxLength = 4)
+            }
+        }
+        item {
+            TitledPanel(stringResource(R.string.acc_password)) {
+                Column(CardPadding.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PasswordBox(current, { current = it }, stringResource(R.string.acc_current), false, null)
+                    PasswordBox(next, { next = it }, stringResource(R.string.acc_new), true, { changePassword() }, helper = stringResource(R.string.auth_password_rule),
+                        error = if (tried && next.length < 8) stringResource(R.string.auth_password_rule) else null)
+                    errorText(error)?.let { ErrorLine(it) }
+                    if (busy) Busy(stringResource(R.string.auth_working))
+                    MainButton(stringResource(R.string.acc_password), { changePassword() }, Modifier.fillMaxWidth(), enabled = !busy && current.isNotEmpty() && next.isNotEmpty())
+                }
+            }
+        }
+        item { TitledPanel(stringResource(R.string.acc_delete)) { Text(stringResource(R.string.acc_delete_text), CardPadding.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
     }
     if (leaving) SignOutDialog { leaving = false }
 }
@@ -117,19 +123,21 @@ fun BackupScreen() {
         }
     }
     ListScreen(stringResource(R.string.backup_title), onBack = { nav.back() }) {
-        item { Text(stringResource(R.string.backup_text), style = MaterialTheme.typography.bodyLarge) }
-        item { Panel(Modifier.padding(vertical = 16.dp)) { Text(stringResource(R.string.backup_warning), style = MaterialTheme.typography.bodyMedium) } }
         item {
-            MainButton(stringResource(R.string.backup_save), {
-                try { save.launch("social-link-backup-$today.json") } catch (e: android.content.ActivityNotFoundException) { nav.say(noApp) }
-            }, Modifier.fillMaxWidth())
+            Panel {
+                Text(stringResource(R.string.backup_text), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.backup_warning), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                MainButton(stringResource(R.string.backup_save), {
+                    try { save.launch("social-link-backup-$today.json") } catch (e: android.content.ActivityNotFoundException) { nav.say(noApp) }
+                }, Modifier.padding(top = 16.dp).fillMaxWidth())
+            }
         }
         item {
             val text = if (phone.lastSync == 0L) stringResource(R.string.backup_never) else {
                 val at = Instant.ofEpochMilli(phone.lastSync).atZone(ZoneId.systemDefault())
                 stringResource(R.string.backup_last_sync, shortDate(at.toLocalDate()) + ", " + clockTime(at.toLocalTime()))
             }
-            Text(text, Modifier.padding(top = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(text, Modifier.padding(start = 8.dp, top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -151,9 +159,10 @@ fun HelpScreen() {
                     Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { open = if (shown) open - i else open + i }.heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(q), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.width(12.dp))
-                        Icon(if (shown) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
+                        val turn by animateFloatAsState(if (shown) 180f else 0f, label = "arrow")
+                        Icon(Icons.Rounded.ExpandMore, null, Modifier.rotate(turn))
                     }
-                    if (shown) Text(stringResource(a), Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Reveal(shown) { Text(stringResource(a), Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
         }
@@ -166,11 +175,12 @@ fun AboutScreen() {
     val context = LocalContext.current
     val noApp = stringResource(R.string.no_app)
     ListScreen(stringResource(R.string.about_title), onBack = { nav.back() }) {
-        item { ItemRow(stringResource(R.string.app_name), detail = stringResource(R.string.about_version, BuildConfig.VERSION_NAME)) }
-        item { SectionTitle(stringResource(R.string.about_server)) }
-        item { Text(stringResource(R.string.about_server_text), style = MaterialTheme.typography.bodyLarge) }
+        item { Panel(Modifier.padding(bottom = CardGap), PaddingValues(vertical = 4.dp)) { ItemRow(stringResource(R.string.app_name), detail = stringResource(R.string.about_version, BuildConfig.VERSION_NAME)) } }
         item {
-            SoftButton(stringResource(R.string.about_source), { if (!openWeb(context, "https://github.com/Veda-rathna/social-link")) nav.say(noApp) }, Modifier.padding(top = 24.dp))
+            TitledPanel(stringResource(R.string.about_server)) {
+                Text(stringResource(R.string.about_server_text), CardPadding, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SoftButton(stringResource(R.string.about_source), { if (!openWeb(context, "https://github.com/Veda-rathna/social-link")) nav.say(noApp) }, CardPadding.padding(top = 16.dp, bottom = 8.dp).fillMaxWidth())
+            }
         }
     }
 }

@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.vedarathna.sociallink"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 7
+        versionName = "0.7.0"
         // The server the app talks to. Override with -PserverUrl=https://example.com
         val server = providers.gradleProperty("serverUrl").orElse("https://social-link-multi.vercel.app").get()
         buildConfigField("String", "SERVER_URL", "\"$server\"")

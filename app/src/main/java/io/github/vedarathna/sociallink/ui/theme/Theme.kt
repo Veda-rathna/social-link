@@ -1,14 +1,23 @@
 package io.github.vedarathna.sociallink.ui.theme
 
+import android.content.Context
+import android.os.Build
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
@@ -18,6 +27,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.vedarathna.sociallink.R
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
 
 /*
  * "Name bars": warm paper (or a green near-black), white cards and one deep green.
@@ -64,7 +77,69 @@ private val Type = Typography(
 
 private val Rounded = Shapes(extraSmall = RoundedCornerShape(12.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(22.dp), extraLarge = RoundedCornerShape(26.dp))
 
-/** [dark] follows the phone unless the person chose one under More. */
+/**
+ * The colours to choose from. Each one is the green look with its hue moved, so every pair of colours keeps the contrast it was checked for.
+ * Orange always means "time to call", so no look uses it.
+ */
+enum class Look(val key: String, val label: Int, private val hue: Float?, private val strength: Float = 1f) {
+    FOREST("forest", R.string.look_forest, null), LAGOON("lagoon", R.string.look_lagoon, 205f), OCEAN("ocean", R.string.look_ocean, 255f, 1.25f),
+    VIOLET("violet", R.string.look_violet, 300f, 1.25f), GRAPHITE("graphite", R.string.look_graphite, 260f, 0.12f), PHONE("phone", R.string.look_phone, null);
+
+    /** [context] is only needed for the phone's own colours. */
+    fun colors(dark: Boolean, context: Context): ColorScheme = when (this) {
+        FOREST -> if (dark) Dark else Light
+        PHONE -> if (!phoneHasColors) FOREST.colors(dark, context) else {
+            val (h, c) = hueOf((if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)).primary)
+            (if (dark) Dark else Light).turned(h, (c / hueOf(Light.primary).second).coerceIn(0.1f, 1.3f))
+        }
+        else -> (if (dark) darks else lights).getValue(this)
+    }
+
+    companion object {
+        /** Android 12 and later take colours from the wallpaper. */
+        val phoneHasColors get() = Build.VERSION.SDK_INT >= 31
+        fun of(key: String) = entries.find { it.key == key } ?: FOREST
+        private fun all(from: ColorScheme) = entries.filter { it.hue != null }.associateWith { from.turned(it.hue!!, it.strength) }
+        private val lights by lazy { all(Light) }
+        private val darks by lazy { all(Dark) }
+    }
+}
+
+/** Hue in degrees and strength of a colour, as the eye sees them. */
+private fun hueOf(c: Color): Pair<Float, Float> { val lab = c.convert(ColorSpaces.Oklab); return Math.toDegrees(atan2(lab.blue, lab.green).toDouble()).toFloat() to hypot(lab.green, lab.blue) }
+
+/** The same lightness in another hue. */
+private fun Color.turned(hue: Float, strength: Float): Color {
+    val lab = convert(ColorSpaces.Oklab)
+    val c = hypot(lab.green, lab.blue) * strength
+    val h = Math.toRadians(hue.toDouble())
+    return Color(lab.red, (c * cos(h)).toFloat(), (c * sin(h)).toFloat(), 1f, ColorSpaces.Oklab).convert(ColorSpaces.Srgb)
+}
+
+/** Every colour except orange (time to call) and red (mistakes, deleting). */
+private fun ColorScheme.turned(hue: Float, strength: Float): ColorScheme = change { it.turned(hue, strength) }
+
+private inline fun ColorScheme.change(f: (Color) -> Color) = copy(
+    primary = f(primary), onPrimary = f(onPrimary), primaryContainer = f(primaryContainer), onPrimaryContainer = f(onPrimaryContainer), inversePrimary = f(inversePrimary),
+    secondary = f(secondary), onSecondary = f(onSecondary), secondaryContainer = f(secondaryContainer), onSecondaryContainer = f(onSecondaryContainer),
+    background = f(background), onBackground = f(onBackground), surface = f(surface), onSurface = f(onSurface), surfaceVariant = f(surfaceVariant), onSurfaceVariant = f(onSurfaceVariant),
+    surfaceContainerLowest = f(surfaceContainerLowest), surfaceContainerLow = f(surfaceContainerLow), surfaceContainer = f(surfaceContainer), surfaceContainerHigh = f(surfaceContainerHigh), surfaceContainerHighest = f(surfaceContainerHighest),
+    outline = f(outline), outlineVariant = f(outlineVariant), inverseSurface = f(inverseSurface), inverseOnSurface = f(inverseOnSurface),
+)
+
+/** Fades to new colours when the look, or light and dark, is changed. */
 @Composable
-fun SocialLinkTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = if (dark) Dark else Light, typography = Type, shapes = Rounded, content = content)
+private fun ColorScheme.faded(): ColorScheme {
+    @Composable fun f(c: Color) = animateColorAsState(c, tween(350), label = "look").value
+    return change { f(it) }.copy(tertiary = f(tertiary), onTertiary = f(onTertiary), tertiaryContainer = f(tertiaryContainer), onTertiaryContainer = f(onTertiaryContainer),
+        error = f(error), onError = f(onError), errorContainer = f(errorContainer), onErrorContainer = f(onErrorContainer))
+}
+
+/** Whether [theme], one of "system", "light" and "dark", is dark now. */
+@Composable
+fun isDark(theme: String?): Boolean = when (theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
+
+/** [dark] follows the phone unless the person chose one in the settings. */
+@Composable
+fun SocialLinkTheme(dark: Boolean = isSystemInDarkTheme(), look: Look = Look.FOREST, content: @Composable () -> Unit) =
+    MaterialTheme(colorScheme = look.colors(dark, LocalContext.current).faded(), typography = Type, shapes = Rounded, content = content)

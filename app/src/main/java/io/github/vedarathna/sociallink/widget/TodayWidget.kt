@@ -2,6 +2,7 @@ package io.github.vedarathna.sociallink.widget
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,6 +41,7 @@ import io.github.vedarathna.sociallink.R
 import io.github.vedarathna.sociallink.data.PhoneSettings
 import io.github.vedarathna.sociallink.data.Snapshot
 import io.github.vedarathna.sociallink.rules.TodayItem
+import io.github.vedarathna.sociallink.ui.theme.Look
 import io.github.vedarathna.sociallink.ui.today.dayMonth
 import io.github.vedarathna.sociallink.ui.today.itemDetail
 import io.github.vedarathna.sociallink.ui.today.itemTitle
@@ -87,8 +89,10 @@ class TodayWidgetReceiver : GlanceAppWidgetReceiver() {
 
 @Composable
 private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings, today: LocalDate, @Suppress("UNUSED_PARAMETER") tick: Int) {
-    val text = ColorProvider(Color(0xFF1E2720), Color(0xFFECF0E9))
-    val soft = ColorProvider(Color(0xFF59655B), Color(0xFFAEB9AF))
+    val look = Look.of(phone.look)
+    fun color(pick: (ColorScheme) -> Color) = ColorProvider(pick(look.colors(false, context)), pick(look.colors(true, context)))
+    val text = color { it.onSurface }
+    val soft = color { it.onSurfaceVariant }
     val size = LocalSize.current
     // A row is about 52 dp; the header and the "more" line need about 64 dp.
     val rows = ((size.height.value - 64) / 52).toInt().coerceIn(1, 6)
@@ -96,7 +100,7 @@ private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings
     val open = actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.TARGET, "today").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
 
     Column(
-        GlanceModifier.fillMaxSize().appWidgetBackground().background(ColorProvider(Color.White, Color(0xFF1D241F))).cornerRadius(20.dp)
+        GlanceModifier.fillMaxSize().appWidgetBackground().background(color { it.surfaceContainerLow }).cornerRadius(20.dp)
             .padding(horizontal = 14.dp, vertical = 10.dp).clickable(open),
     ) {
         Row(GlanceModifier.fillMaxWidth()) {
@@ -123,10 +127,10 @@ private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings
                     // As in the app, someone to call is a full orange bar.
                     val late = row.item is TodayItem.CatchUp
                     Spacer(GlanceModifier.height(4.dp))
-                    Row((if (late) GlanceModifier.background(ColorProvider(Color(0xFFF7CDB9), Color(0xFF6E3820))).cornerRadius(14.dp).padding(start = 10.dp) else GlanceModifier).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row((if (late) GlanceModifier.background(color { it.tertiaryContainer }).cornerRadius(14.dp).padding(start = 10.dp) else GlanceModifier).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(GlanceModifier.defaultWeight()) {
                             Text(itemTitle(context, data, row.item), style = TextStyle(text, 14.sp, FontWeight.Medium), maxLines = 1)
-                            Text(itemDetail(context, today, row.item), style = TextStyle(if (late) ColorProvider(Color(0xFF8F330F), Color(0xFFFFCDB4)) else soft, 12.sp), maxLines = 1)
+                            Text(itemDetail(context, today, row.item), style = TextStyle(if (late) color { it.onTertiaryContainer } else soft, 12.sp), maxLines = 1)
                         }
                         val c = row.contact
                         if (c != null && (row.call || row.wish)) {
@@ -135,7 +139,7 @@ private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings
                                 context.getString(if (row.wish) R.string.widget_wish else R.string.call),
                                 actionStartActivity(if (row.wish) ContactActivity.wish(context, c.id, (row.item as TodayItem.Date).item.date.key) else ContactActivity.call(context, c.id)),
                                 GlanceModifier.height(48.dp),
-                                colors = ButtonDefaults.buttonColors(ColorProvider(Color(0xFF1F5A41), Color(0xFF93CFAC)), ColorProvider(Color.White, Color(0xFF0B2B1B))),
+                                colors = ButtonDefaults.buttonColors(color { it.primary }, color { it.onPrimary }),
                                 maxLines = 1,
                             )
                         }

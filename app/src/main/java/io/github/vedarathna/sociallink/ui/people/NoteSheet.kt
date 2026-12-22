@@ -30,7 +30,7 @@ fun NoteSheet(person: String, onClose: () -> Unit) {
         PeopleBox(listOf(who).filter { it.isNotEmpty() }, { who = it.firstOrNull() ?: "" }, stringResource(R.string.note_about), single = true)
         TextBox(text, { text = it }, stringResource(R.string.note_text), lines = 3, maxLength = 2000)
         SwitchRow(stringResource(R.string.note_remind), remind, { remind = it })
-        if (remind) {
+        Reveal(remind) {
             DayChoice(date) { date = it }
             TimeBox(time, { time = it }, stringResource(R.string.rem_time))
             if (time.isNotEmpty()) ExactTimeHint()

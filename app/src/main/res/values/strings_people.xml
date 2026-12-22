@@ -199,4 +199,42 @@
     <plurals name="person_since"><item quantity="one">%1$d day since you talked</item><item quantity="other">%1$d days since you talked</item></plurals>
     <string name="person_talked_today">You talked today</string>
     <plurals name="person_line"><item quantity="one">The line is your goal, every day</item><item quantity="other">The line is your goal, every %1$d days</item></plurals>
+
+    <!-- Dates -->
+    <string name="wheel_day">Day</string>
+    <string name="wheel_month">Month</string>
+    <string name="wheel_year">Year</string>
+    <string name="sheet_time">Time</string>
+    <string name="person_talked_today_at">You talked today at %1$s</string>
+    <string name="edit_one_category">Keep at least one category</string>
+    <plurals name="people_show_n"><item quantity="one">Show %1$d person</item><item quantity="other">Show %1$d people</item></plurals>
+
+    <!-- Photos -->
+    <string name="photo_gallery">Choose from the gallery</string>
+    <string name="photo_camera">Take a photo</string>
+    <string name="photo_contacts">Use the photo from contacts</string>
+    <string name="photo_preparing">Preparing the photo…</string>
+    <string name="photo_none_in_contact">That contact has no photo.</string>
+    <string name="photo_contacts_denied">Without access to contacts, their photos cannot be used.</string>
+    <string name="photo_no_room">There is no room for more photos. Remove some first.</string>
+
+    <!-- Import from contacts -->
+    <string name="import_title">Import from contacts</string>
+    <string name="import_detail">Several people at once, with photos</string>
+    <string name="import_ask">Choose from your contacts</string>
+    <string name="import_ask_text">Android will ask for access. Your contacts stay on this phone. Only the people you choose are added.</string>
+    <string name="import_refused">Access to contacts is off. Turn it on under Permissions in the app settings.</string>
+    <string name="import_allow">Allow contacts</string>
+    <string name="import_reading">Reading your contacts…</string>
+    <string name="import_working">Adding…</string>
+    <string name="import_add">Add %1$d</string>
+    <string name="import_as">Add them as</string>
+    <string name="import_all">Select all</string>
+    <string name="import_clear">Select none</string>
+    <string name="import_none">Everyone is here</string>
+    <string name="import_none_text">There is nobody new in this phone\'s contacts.</string>
+    <string name="import_photos_title">Photos for your people</string>
+    <plurals name="import_photos_text"><item quantity="one">%1$d person here has a photo in your contacts.</item><item quantity="other">%1$d people here have a photo in your contacts.</item></plurals>
+    <string name="import_photos_add">Add their photos</string>
+    <plurals name="import_photos_left"><item quantity="one">Added. There was no room for %1$d photo.</item><item quantity="other">Added. There was no room for %1$d photos.</item></plurals>
 </resources>

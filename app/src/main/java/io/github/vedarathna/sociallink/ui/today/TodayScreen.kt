@@ -57,7 +57,10 @@ fun TodayScreen() {
         }
         PullToRefreshBox(
             refreshing,
-            { refreshing = true; app.scope.launch { try { app.repo.syncNow() } finally { refreshing = false } } },
+            { refreshing = true; app.scope.launch {
+                try { app.repo.syncNow() } finally { refreshing = false }
+                nav.say(app.repo.sync.value.error?.let { context.getString(R.string.more_sync_error, it) } ?: context.getString(R.string.msg_up_to_date))
+            } },
             Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter,
         ) {
             LazyColumn(

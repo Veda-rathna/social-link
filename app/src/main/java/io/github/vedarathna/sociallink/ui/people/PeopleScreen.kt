@@ -1,6 +1,7 @@
 package io.github.vedarathna.sociallink.ui.people
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -110,11 +111,11 @@ fun PeopleScreen() {
         }
         if (count == 0) {
             Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-                EmptyState(Icons.Rounded.People, stringResource(R.string.people_empty_title), stringResource(R.string.people_empty_text), Modifier.widthIn(max = MaxContentWidth), stringResource(R.string.people_add)) { nav.open(Route.EditPerson()) }
+                EmptyState(Icons.Rounded.People, stringResource(R.string.people_empty_title), stringResource(R.string.people_empty_text), Modifier.widthIn(max = MaxContentWidth), stringResource(R.string.people_add), more = stringResource(R.string.import_title), onMore = { nav.open(Route.ImportContacts) }) { nav.open(Route.EditPerson()) }
             }
             return@Column
         }
-        if (searching) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        AnimatedVisibility(searching, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             val field = remember { FocusRequester() }
             LaunchedEffect(Unit) { if (query.isEmpty() && ready.isEmpty()) field.requestFocus() }
             TextField(
@@ -131,7 +132,7 @@ fun PeopleScreen() {
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                 ),
             )
-        }
+        } }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace)) {
                 if (suggesting) {
@@ -190,14 +191,14 @@ fun PeopleScreen() {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 used.forEach { c ->
                     val on = c.key in cats
-                    FilterChip(on, { cats = if (on) cats - c.key else cats + c.key }, { Text(c.label) }, Modifier.heightIn(min = 40.dp), leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null)
+                    PickChip(on, c.label) { cats = if (on) cats - c.key else cats + c.key }
                 }
             }
             SwitchRow(stringResource(R.string.people_late_only), lateOnly, { lateOnly = it })
             SectionTitle(stringResource(R.string.people_sort))
             Choices(Sort.entries, sort, { stringResource(it.label) }, { sort = it })
             Spacer(Modifier.height(16.dp))
-            MainButton(stringResource(R.string.people_show), { filterOpen = false }, Modifier.fillMaxWidth())
+            MainButton(pluralStringResource(R.plurals.people_show_n, results.size, results.size), { filterOpen = false }, Modifier.fillMaxWidth())
         }
     }
 

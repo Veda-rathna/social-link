@@ -2,6 +2,7 @@ package io.github.vedarathna.sociallink.ui.calendar
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -83,6 +84,7 @@ fun CalendarScreen() {
         if (YearMonth.from(LocalDate.parse(picked)) != m) picked = (if (m == base) today else m.atDay(1)).toString()
     }
 
+    val buzz = rememberBuzz()
     val header: @Composable () -> Unit = {
         MonthHeader(month, month != base,
             onToday = { picked = today.toString(); scope.launch { pager.animateScrollToPage(MIDDLE) } },
@@ -91,7 +93,7 @@ fun CalendarScreen() {
     val grid: @Composable () -> Unit = {
         Panel(Modifier.padding(bottom = CardGap), PaddingValues(vertical = 12.dp)) {
             HorizontalPager(pager, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp), pageSpacing = 16.dp, verticalAlignment = Alignment.Top) { page ->
-                MonthGrid(monthOf(page), selected) { picked = it.toString() }
+                MonthGrid(monthOf(page), selected) { buzz.tick(); picked = it.toString() }
             }
         }
     }
@@ -163,8 +165,8 @@ private fun DayCell(day: LocalDate, mark: Mark?, selected: Boolean, today: Boole
         if (count > 0) add(pluralStringResource(R.plurals.cal_day_items, count, count))
         if (mark != null && mark.open > 0) add(pluralStringResource(R.plurals.cal_day_open, mark.open, mark.open))
     }.joinToString(", ")
-    val fill = if (selected) colors.primary else if (today) colors.primaryContainer else Color.Transparent
-    val ink = if (selected) colors.onPrimary else if (today) colors.onPrimaryContainer else colors.onBackground
+    val fill by animateColorAsState(if (selected) colors.primary else if (today) colors.primaryContainer else colors.primaryContainer.copy(alpha = 0f), tween(180), label = "day")
+    val ink by animateColorAsState(if (selected) colors.onPrimary else if (today) colors.onPrimaryContainer else colors.onBackground, tween(180), label = "day text")
     Column(
         modifier.padding(2.dp).clip(MaterialTheme.shapes.medium).background(fill).selectable(selected, onClick = onClick).heightIn(min = 48.dp).padding(vertical = 4.dp).semantics { contentDescription = said },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -201,7 +203,7 @@ private fun LazyListScope.dayItems(day: LocalDate, dates: List<DateItem>, events
             years != null -> pluralStringResource(R.plurals.cal_years, years, d.date.label, years)
             else -> d.date.label
         }
-        ItemRow(d.contact.name, detail = detail, onClick = { nav.open(Route.Person(d.contact.id)) }, leading = photoOf(d.contact))
+        ItemRow(d.contact.name, detail = detail, onClick = { nav.open(Route.Person(d.contact.id)) }, trailing = photoOf(d.contact))
     }
 }
 

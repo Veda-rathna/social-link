@@ -48,7 +48,7 @@ class PeopleTest : ScreenTest() {
         open(Route.People)
         tapIcon("Filter and sort")
         shot("people_filter")
-        tap("College"); tap("Longest since you talked"); tap("Show people")
+        tap("College"); tap("Longest since you talked"); rule.onNode(hasText("Show ", substring = true) and hasClickAction()).performClick(); rule.waitForIdle()
         rule.onNodeWithText("Meena Lakshmi").assertDoesNotExist()
         shot("people_filtered")
     }
@@ -112,7 +112,7 @@ class PeopleTest : ScreenTest() {
         open(Route.People, Route.EditPerson())
         shot("person_new")
         tap("Save")
-        rule.onNodeWithText("Enter a name").assertExists()
+        rule.onAllNodesWithText("Enter a name").onFirst().assertExists()
         rule.onNode(hasSetTextAction() and hasText("Name")).performTextInput("Kavin")
         tap("Save")
         until { data.contacts.any { it.name == "Kavin" } }

@@ -45,6 +45,7 @@ fun EditEventScreen(route: Route.EditEvent) {
     var saving by remember { mutableStateOf(false) }
     val nav = LocalNav.current
     val app = LocalApp.current
+    val needed = stringResource(R.string.ev_title_needed)
     val needConnection = stringResource(R.string.ev_need_connection)
     val close = closeForm(values != start && !saving)
 
@@ -64,7 +65,7 @@ fun EditEventScreen(route: Route.EditEvent) {
         }
     }
     fun save() {
-        if (get("title").isBlank()) { tried = true; return }
+        if (get("title").isBlank()) { tried = true; nav.say(needed); return }
         if (circle != null) {
             var json = record(listOf("title", "date", "time", "place", "notes"))
             if (existing == null) json = json.edit("group" to circle.group.id)

@@ -84,7 +84,7 @@ fun CircleScreen(id: String) {
             end = if (members.isNotEmpty()) null else { { Text(stringResource(R.string.ci_no_members), CardPadding.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) } }) { c ->
             val last = data.lastTalked(c.id)
             ItemRow(c.name, detail = if (last == null) stringResource(R.string.ci_no_talk) else stringResource(R.string.ci_last_talk, relativeDay(last).lowercase()),
-                onClick = { nav.open(Route.Person(c.id)) }, leading = photoOf(c))
+                onClick = { nav.open(Route.Person(c.id)) }, trailing = photoOf(c))
         }
     }
     if (sharing) SharingSheet(g) { sharing = false }
@@ -144,6 +144,7 @@ fun SharedCircleScreen(ownerId: String, id: String) {
     val seeAll = stringResource(R.string.see_all)
     val offline = stringResource(R.string.ci_leave_offline)
     val leave = stringResource(R.string.ci_leave)
+    val left = stringResource(R.string.ci_left, s.group.name)
     ListScreen(s.group.name, subtitle = stringResource(R.string.ci_shared_by, s.ownerName), onBack = { nav.back() }, actions = { Overflow(leave to { leaving = true }) }) {
         item { MainButton(stringResource(R.string.cal_add_event), { nav.open(Route.EditEvent(ownerId = ownerId, circleId = id)) }, Modifier.fillMaxWidth().padding(bottom = CardGap)) }
         if (events.isNotEmpty()) {
@@ -151,14 +152,14 @@ fun SharedCircleScreen(ownerId: String, id: String) {
         }
         if (people.isNotEmpty()) {
             cardItems("people", if (allPeople) people else people.take(8), { it.id }, title = { CardTitle(stringResource(R.string.ci_members), action = if (people.size > 8 && !allPeople) seeAll else null, onAction = { allPeople = true }) }) { c ->
-                ItemRow(c.name, detail = c.birthday?.let { stringResource(R.string.cal_birthday) + ", " + longDate(it) }, leading = photoOf(c))
+                ItemRow(c.name, detail = c.birthday?.let { stringResource(R.string.cal_birthday) + ", " + longDate(it) }, trailing = photoOf(c))
             }
         }
     }
     if (leaving) ConfirmDialog(stringResource(R.string.ci_leave_title), stringResource(R.string.ci_leave_text, s.ownerName), stringResource(R.string.ci_leave_yes), {
         leaving = false
         app.scope.launch {
-            try { app.repo.api.leaveShared(ownerId, id); app.repo.syncNow(); if (nav.top == route) nav.back() }
+            try { app.repo.api.leaveShared(ownerId, id); app.repo.syncNow(); if (nav.top == route) nav.back(); nav.say(left) }
             catch (e: ApiError) { nav.say(if (e.status == 0) offline else e.message ?: offline) }
         }
     }, { leaving = false })
@@ -184,9 +185,10 @@ fun EditCircleScreen(id: String?) {
     var members by rememberSaveable { mutableStateOf(start[3]) }
     var more by rememberSaveable { mutableStateOf(start[1].isNotEmpty()) }
     var tried by rememberSaveable { mutableStateOf(false) }
+    val needed = stringResource(R.string.ci_name_needed)
     val close = closeForm(listOf(name, desc, color, members) != start)
     FormScreen(stringResource(if (id == null) R.string.ci_new else R.string.ci_edit), close, {
-        if (name.isBlank()) tried = true else {
+        if (name.isBlank()) { tried = true; nav.say(needed) } else {
             val list = members.split(',').filter { it.isNotEmpty() }
             val fields = arrayOf("name" to name.trim(), "desc" to desc.trim(), "color" to color, "members" to list)
             val json = g?.with(*fields) ?: newItem("group", "g", *fields)

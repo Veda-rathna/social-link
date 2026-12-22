@@ -3,6 +3,8 @@ package io.github.vedarathna.sociallink.ui.kit
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -18,16 +20,18 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -100,7 +104,7 @@ fun FormScreen(title: String, onClose: () -> Unit, onSave: () -> Unit, saveEnabl
 /** Small heading above a group of rows, with an optional action such as "See all". */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) =
-    Row(modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (action != null) TextButton(onAction, Modifier.heightIn(min = 48.dp)) { Text(action) }
     }
@@ -116,11 +120,13 @@ fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     PlainButton(text, onClick, modifier, icon, enabled, if (danger) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHighest, if (danger) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface)
 
 @Composable
-private fun PlainButton(text: String, onClick: () -> Unit, modifier: Modifier, icon: ImageVector?, enabled: Boolean, fill: Color, ink: Color) =
-    Button(onClick, modifier.heightIn(min = 48.dp), enabled, shape = MaterialTheme.shapes.small, colors = ButtonDefaults.buttonColors(fill, ink), elevation = null, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+private fun PlainButton(text: String, onClick: () -> Unit, modifier: Modifier, icon: ImageVector?, enabled: Boolean, fill: Color, ink: Color) {
+    val taps = remember { MutableInteractionSource() }
+    Button(onClick, modifier.pressed(taps).heightIn(min = 48.dp), enabled, interactionSource = taps, shape = MaterialTheme.shapes.small, colors = ButtonDefaults.buttonColors(fill, ink), elevation = null, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
         Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+}
 
 /** True inside a card, where rows keep to the card's own padding. */
 private val LocalInCard = compositionLocalOf { false }
@@ -171,11 +177,13 @@ private fun CardPart(first: Boolean, last: Boolean, modifier: Modifier, content:
 
 /** The last row of a card that leads to the rest: "14 more, all fine". */
 @Composable
-fun MoreRow(text: String, onClick: () -> Unit, open: Boolean = false, forward: Boolean = false) =
+fun MoreRow(text: String, onClick: () -> Unit, open: Boolean = false, forward: Boolean = false) {
+    val turn by animateFloatAsState(if (open) 180f else 0f, label = "arrow")
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Icon(if (forward) Icons.AutoMirrored.Rounded.KeyboardArrowRight else if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = MaterialTheme.colorScheme.primary)
+        Icon(if (forward) Icons.AutoMirrored.Rounded.KeyboardArrowRight else Icons.Rounded.ExpandMore, null, Modifier.graphicsLayer { rotationZ = turn }, tint = MaterialTheme.colorScheme.primary)
     }
+}
 
 /** The + at the top of a screen. On a tablet the same button is beside the tabs. */
 @Composable
@@ -210,19 +218,19 @@ fun ItemRow(
     }
 }
 
-/** The person's photo for the start of a row, or nothing when there is none. The app never needs one. */
+/** The person's photo for the end of a row, or nothing when there is none. At the end, names stay in line with and without photos. */
 @Composable
 fun photoOf(c: Contact): (@Composable () -> Unit)? = if (c.photo.isEmpty()) null else { { Photo(c) } }
 
 @Composable
-fun Photo(c: Contact, size: Dp = 44.dp) {
+fun Photo(c: Contact, size: Dp = 44.dp, modifier: Modifier = Modifier) {
     val photo = rememberPhoto(c.photo) ?: return
-    Image(photo, null, Modifier.size(size).clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
+    Image(photo, null, modifier.size(size).clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
 }
 
 /** Shown when a list has nothing in it: what belongs here and one way to start. */
 @Composable
-fun EmptyState(icon: ImageVector, title: String, text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) =
+fun EmptyState(icon: ImageVector, title: String, text: String, modifier: Modifier = Modifier, action: String? = null, more: String? = null, onMore: () -> Unit = {}, onAction: () -> Unit = {}) =
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(80.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) }
         Spacer(Modifier.height(20.dp))
@@ -230,6 +238,7 @@ fun EmptyState(icon: ImageVector, title: String, text: String, modifier: Modifie
         Spacer(Modifier.height(6.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         if (action != null) { Spacer(Modifier.height(20.dp)); MainButton(action, onAction) }
+        if (more != null) { Spacer(Modifier.height(8.dp)); SoftButton(more, onMore) }
     }
 
 /** Asks before something that cannot be undone. Everything else uses Undo instead. */

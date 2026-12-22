@@ -36,7 +36,7 @@ class Snapshot(
             "settings" -> if (j.str("id") == "settings") st = Settings(j)
         }
         contacts = c.sortedBy { it.name.lowercase() }
-        interactions = i.filter { it.date != null }.sortedByDescending { it.date }
+        interactions = i.filter { it.date != null }.sortedWith(compareByDescending<Interaction> { it.date }.thenByDescending { it.time })
         events = e.sortedWith(compareBy({ it.date ?: LocalDate.MAX }, { it.time }))
         circles = g.sortedBy { it.name.lowercase() }
         relations = r; gifts = gi; memories = m; settings = st; states = s
@@ -61,12 +61,16 @@ class Snapshot(
     }
     fun lastTalked(contactId: String): LocalDate? = lastTalk[contactId]
     private val interByPerson: Map<String, List<Interaction>> by lazy { interactions.flatMap { x -> x.people.map { it to x } }.groupBy({ it.first }, { it.second }) }
+    /** The latest talk that was not a missed call. */
+    fun lastTalk(contactId: String): Interaction? = interactionsWith(contactId).firstOrNull { !it.missed }
     fun interactionsWith(contactId: String): List<Interaction> = interByPerson[contactId].orEmpty()
     fun eventsWith(contactId: String): List<Event> = events.filter { contactId in it.people }
     fun circlesOf(contactId: String): List<Circle> = circles.filter { contactId in it.members }
     fun giftsFor(contactId: String): List<Gift> = gifts.filter { it.contact == contactId }.sortedWith(compareBy<Gift> { it.given.isNotEmpty() }.thenByDescending { it.created })
     fun memoriesOf(contactId: String): List<Memory> = memories.filter { it.contact == contactId && it.date != null }.sortedByDescending { it.date }
     fun relationsOf(contactId: String): List<Relation> = relations.filter { it.a == contactId || it.b == contactId }
+    /** How many characters all photos take. The server sends everything in one reply, which has a size limit. */
+    val photoSize: Int by lazy { contacts.sumOf { it.photo.length } + memories.sumOf { it.photo.length } }
     /** "Arun, Selvi" from a list of person ids. Unknown ids are skipped. */
     fun names(ids: List<String>): String = ids.mapNotNull { contact(it)?.name }.joinToString(", ")
 }
