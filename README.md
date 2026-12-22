@@ -1,90 +1,241 @@
-# Social Link for Android
+<div align="center">
 
-Social Link is a personal contact app. It helps you remember who to keep in touch with, get in touch, and write down what happened. This repository holds the native Android app. It is written in Kotlin with Jetpack Compose and Material 3, in English only.
+<img src="docs/screenshots/hero.webp" alt="Social Link on Android: the People, Today and person screens" width="100%">
+
+<h1>Social Link for Android</h1>
+
+**Remember who to call, get in touch, and keep what you talked about.**<br>
+A personal contact app, fully native, built with Kotlin and Jetpack Compose.
+
+[![Version](https://img.shields.io/badge/version-0.7.1-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link-android/releases/latest)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=12271d)](#requirements)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=12271d)](https://kotlinlang.org)
+[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=12271d)](https://developer.android.com/compose)
+[![Tests](https://img.shields.io/badge/tests-184-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
+
+[**Download**](#download) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Design](#design) &nbsp;·&nbsp; [Build](#build-from-source) &nbsp;·&nbsp; [Architecture](#architecture) &nbsp;·&nbsp; [Testing](#testing)
+
+</div>
+
+---
+
+## Overview
+
+Social Link opens on one question: who should I contact today? It shows whose birthday it is, who you have not talked to
+for a while, and what is coming up.
+
+- **Works offline.** Everything opens from the phone. Changes are sent when there is a connection.
+- **Same data everywhere.** It uses the same account as the Social Link website.
+- **Quick to use.** Call or message from the list. When you come back, the app asks if you talked and logs it.
+- **Private by design.** It never reads your call log, and names stay hidden on the lock screen unless you allow them.
+
+## Features
+
+### See who needs you today
+
+<img src="docs/screenshots/today.webp" alt="Today, the rest of Today, its filter menu and a reminder" width="100%">
+
+- **Today** has birthdays, events, reminders and missed calls, each with one button
+- **Time to call** lists people you have not talked to within the goal you set
+- **Reminders** have a day and an optional time, with their own notification
+- **Morning summary** is one notification a day, at the time you choose
+- **Home screen widget** shows today's list
+
+### Know your people
+
+<img src="docs/screenshots/people.webp" alt="People, a person's page, logging a talk and a ready-made search" width="100%">
+
+- **Name bars** fill as days pass since you last talked, so one look tells you who is next
+- **A page for each person** has what is coming up, gift ideas, notes, a timeline and memories
+- **Call logs** keep the day, the time and a note
+- **Import from contacts** brings in several people at once, with photos and birthdays
+- **Search** covers names, cities, work, tags, notes and more, with ready-made searches
+
+### Keep dates and history
+
+<img src="docs/screenshots/dates.webp" alt="Calendar, the birthday picker, History and Circles" width="100%">
+
+- **Calendar** shows birthdays, anniversaries and events by month
+- **Birthday picker** needs no keyboard and accepts an unknown year
+- **History** lists every call, meeting, message and event
+- **Circles** group people, and can be shared with someone else who uses Social Link
+
+### Make it yours
+
+<img src="docs/screenshots/themes.webp" alt="The Themes page, and the Ocean, Violet and dark Lagoon themes" width="100%">
+
+- **Six themes:** Forest, Lagoon, Ocean, Violet, Graphite and, on Android 12 or newer, Wallpaper
+- **Light and dark** for every theme, following the phone or your choice
+- **Categories** such as Family, Close and Office, in your order, each with its own goal
+
+### On a bigger screen
+
+<img src="docs/screenshots/tablet.webp" alt="People with a person's page beside it, and Today, on a tablet" width="100%">
+
+On tablets the tab bar becomes a side rail, and a person opens beside the list.
+
+> [!TIP]
+> Also built in: visiting card scan that is read on the phone, ready-to-edit birthday wishes for WhatsApp, backup, and Undo after most actions.
+
+## Design
+
+Everything sits on plain cards, and each person is a bar with their name on it.
+
+| The bar | What it means |
+| :-- | :-- |
+| Partly filled | Days are passing since you last talked |
+| Full, in the "time to call" colour | You have passed your goal, and a call button appears |
+
+Main buttons are at the bottom, where a thumb reaches. Photos are optional, and no page needs one. The rules behind it
+are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#look).
+
+## Download
+
+Get the latest signed build from the [**Releases**](https://github.com/Veda-rathna/social-link-android/releases/latest) page.
+
+| File | Use it to |
+| :-- | :-- |
+| `SocialLink-0.7.1.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
+
+Every version is signed with the same key, so a new one installs as an update and keeps your data.
+
+<details>
+<summary><b>What changed in each version</b></summary>
+<br>
+
+| Version | Highlights |
+| :-- | :-- |
+| [**0.7.1**](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.7.1) | Equal buttons on Today, theme colours everywhere, + and Save within thumb reach |
+| [0.7.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.7.0) | Import from contacts, photos, themes, call times and a new birthday picker |
+| [0.6.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.6.0) | Name bars, in light and dark |
+| [0.5.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.5.0) | A calm new look |
+| [0.4.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.4.0) | Smoother pages with room for long names |
+| [0.3.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.3.0) | Livelier design in the website's style |
+| [0.2.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.2.0) | Reminders, notes, visiting card scan and a filter on Today |
+| [0.1.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.1.0) | The first version |
+
+</details>
 
 ## Requirements
 
-- JDK 21
-- Android SDK 37.2 (compile SDK 37, minimum Android 8.0 / API 26)
+| | |
+| :-- | :-- |
+| Android | 8.0 (API 26) or newer, built for API 37 |
+| Screens | 320 dp phones to tablets, sideways phones, and large text (up to 200%) |
+| Account | A Social Link account, the same one as the website. You can create it in the app |
+| Internet | Needed to sign in; after that the app works offline |
 
-The Gradle wrapper (`./gradlew`) downloads the right Gradle version by itself.
+## Build from source
 
-## Build
+> [!IMPORTANT]
+> You need **JDK 21** and the **Android SDK** with platform 37.2.
 
-From the main folder:
+```bash
+git clone https://github.com/Veda-rathna/social-link-android.git
+cd social-link-android
+echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 
-```sh
-./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest :app:assembleDebug      # test, then build a debug APK
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The debug app is written to `app/build/outputs/apk/debug/`.
+| Command | Result |
+| :-- | :-- |
+| `./gradlew :app:assembleDebug` | Debug APK in `app/build/outputs/apk/debug/` |
+| `./gradlew :app:testDebugUnitTest` | All tests, and pictures of the screens in `app/build/shots/` |
+| `./gradlew :app:assembleRelease` | Release APK, signed when you pass a key |
 
-To point the app at another server, pass the address when you build:
+<details>
+<summary><b>Signing a release</b></summary>
+<br>
 
-```sh
-./gradlew :app:assembleDebug -PserverUrl=https://your-server.example
+Pass the key when you build. Its alias must be `sociallink`. Never commit the key or its password.
+
+```bash
+./gradlew :app:assembleRelease -PsmallFile -PkeyFile=/path/to/key.jks -PkeyPassword=...
 ```
 
-The default server is set in `app/build.gradle.kts`.
+Every update must be signed with the same key, so keep the key file and password safe.
 
-To build a signed app that people can install, keep the key outside this repository:
+</details>
 
-```sh
-./gradlew :app:assembleRelease -PkeyFile=/path/to/key.jks -PkeyPassword=...
+Full details are in [docs/BUILD.md](docs/BUILD.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    UI["ui/<br>Compose screens"] -->|"a change"| Repo["data/<br>one copy of the data"]
+    Repo -->|"Flow"| UI
+    UI --> Rules["rules/<br>who and what is due"]
+    Repo <-->|"saved first"| Db[("phone database")]
+    Repo <-->|"sent when online"| Server[("Social Link server<br>shared with the website")]
+    Rules --> Work["work/<br>notifications"]
+    Rules --> Widget["widget/<br>home screen"]
 ```
 
-Add `-PsmallFile` to leave out the parts that only emulators need.
+| Package | What lives there |
+| :-- | :-- |
+| `data/` | The records, the local database, server calls, saving and syncing |
+| `rules/` | Who and what is due: birthdays, goals, missed items. No Android code |
+| `ui/` | The screens, navigation, shared parts (`ui/kit`) and the theme |
+| `work/` | Background sync, the morning summary and reminder alarms |
+| `widget/` | The home screen widget |
 
-The key's alias must be `sociallink`. Phones only accept an update that is signed with the same key.
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how saving and syncing work, and the rules a change should follow.
 
-## Tests
+<details>
+<summary><b>Tech stack</b></summary>
+<br>
 
-```sh
+| Area | Library |
+| :-- | :-- |
+| Language | Kotlin 2.5.0, coroutines, kotlinx.serialization |
+| UI | Jetpack Compose (BOM 2026.12), Material 3, Navigation 3 |
+| Storage | Room 3, DataStore |
+| Networking | OkHttp 5 |
+| Background work | WorkManager, AlarmManager |
+| Widget | Glance 1.2 |
+| Card scan | ML Kit text recognition, on the phone |
+| Tests | JUnit 4, Robolectric 4.18, Roborazzi 1.82 |
+| Build | Android Gradle Plugin 9.5, Gradle 9.9 |
+
+</details>
+
+## Testing
+
+```bash
 ./gradlew :app:testDebugUnitTest
 ```
 
-Tests run on the JVM. Some of them also draw the real screens and save pictures to `app/build/shots/`. Open those pictures to check the layout. CI runs the same tests and uploads that folder as an artifact.
+The 184 tests cover the rules, saving and syncing, and the contrast of every theme.
 
-## Folder guide
+### Screenshots from the tests
 
-All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
+Many tests draw the real screens with [Roborazzi](https://github.com/takahirom/roborazzi), including long names, a
+narrow phone, large text, a sideways phone and a tablet. This catches cut-off text and broken layouts without an
+emulator.
 
-- `data/`: the records, the local database, saving and syncing with the server.
-- `rules/`: the decisions about who and what is due (birthdays, keep-in-touch goals, missed items). No Android code, so it is quick to test.
-- `ui/`: the screens, navigation, shared components (`ui/kit`) and the theme.
-- `work/`: background work.
-- `widget/`: the Home Screen widget.
+The pictures on this page come from the same tests, with sample data. [docs/BUILD.md](docs/BUILD.md#readme-pictures)
+shows how to draw them again.
 
-## Look
+## Status
 
-- "Name bars": every person is a bar with their name on it. The bar fills as days pass, and is full and orange when it is time to call. `PersonBar` and `GoalBar` are in `ui/kit/Bars.kt`, and the fill comes from `Rules.fill`.
-- Everything sits on cards (`Panel`, `TitledPanel`, and `cardItems` for long lists). Colours, type and shapes are in `ui/theme/Theme.kt`.
-- Light and dark versions follow the phone, or the choice under More. Both use the same roles, so a screen never names a colour itself.
-- No screen needs a photo of a person. One is shown only when it was added, always at the end of a row, so names stay in line.
-- Photos are kept small (a person's is at most 10,000 characters, see `ui/kit/Photos.kt`) because the server sends every record in one reply of at most 4.5 MB.
-- The colour themes are the green one with its hue moved (`Look` in `ui/theme/Theme.kt`). Each has its own colour for "time to call". A test checks the contrast of each.
-- The main button is at the bottom, where a thumb reaches: + in the tab bar, Save under a form (`BottomButton`). Spacing keeps to a 4 dp grid.
-- Dates near today use Android's calendar. Birthdays use wheels (`ui/kit/Dates.kt`). Neither opens the keyboard.
-- `READ_CONTACTS` is optional and only asked for when the user brings in people or photos from their contacts.
-- The font is Onest (SIL Open Font License, `licenses/Onest-OFL.txt`). Scripts it does not have, such as Tamil, use the phone's own font.
-- Names wrap or shrink instead of being cut off. `WorstCaseTest` draws the screens with long names, large text and a narrow phone.
-- Earlier looks: plain and calm in 0.5.0 (`02315b9`), livelier in 0.4.0 (`8fef429`).
+- [x] Today, People, Calendar, Circles and History
+- [x] Offline use and sync
+- [x] Reminders, morning summary and widget
+- [x] Import from contacts, photos and themes
+- [ ] Password reset by email (needs server work)
+- [ ] Deleting the account from the app (needs server work)
+- [ ] Google Play listing
 
-## Reminders, notes and visiting cards
+> [!NOTE]
+> The website shows your own reminders as events, because the server has no separate kind for them.
 
-- A reminder is saved as an `event` with `"reminder": true`, because the server has no kind of its own for it. The website shows it as an event.
-- A reminder with a time gets its own alarm (`work/ReminderAlarm.kt`). It is on time to the minute when the person allows exact alarms, and may be up to about ten minutes late otherwise, or later while the phone sleeps deeply.
-- A note is added to the person's `notes` field as a dated line.
-- A visiting card is read on the phone with Google ML Kit. `rules/VisitingCard.kt` sorts the text into fields. The part of ML Kit that reports usage statistics is removed in the manifest.
+The app uses the Onest font under the [SIL Open Font License](licenses/Onest-OFL.txt).
 
-## How saving and syncing work
+---
 
-Every change is saved on the phone first, then sent to the server when there is a connection. Screens read from the phone's copy and never wait for the network.
-
-When the server's records come in, fields changed on the phone that have not been sent yet are kept. Other fields take the server's value. If something was deleted on either side, the deletion stands. Changes the server refuses are kept on the phone, and the user can try them again or throw them away and take the server's version.
-
-## Not there yet
-
-- Password reset by email
-- Deleting the account from inside the app
-- A Google Play release
+<div align="center">
+<sub><b>Social Link</b> · native Android · Kotlin and Jetpack Compose</sub>
+</div>
