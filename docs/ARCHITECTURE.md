@@ -32,7 +32,13 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 - The tree is worked out from the `rel` records of type `parent` (`a` is the parent of `b`), `spouse` and `sibling`. Other types do not place anyone.
 - The person who uses the app has no contact record, so family links use the id `me` for them. Anything that shows links must handle that id.
 - `rules/FamilyTree.kt` works out what each person is to the user, and where each card goes. It has no Android code, and `FamilyTreeTest` draws hundreds of made-up families to check that cards never touch.
+- Portraits, branches and leaves are drawn in `ui/people/FamilyScreen.kt` with the colours of the theme.
 - Siblings share all parents any of them has, so a parent is added once.
+
+## Sample data
+
+- `data/SampleData.kt` holds the made-up people. Every id starts with `demo_`, which is how they are found and removed again. Add to it when a feature is added; `SampleDataTest` checks that it covers them.
+- Phone numbers come from the range kept for films, and the pictures in `assets/sample` were drawn for this app.
 
 ## Reminders, notes and visiting cards
 

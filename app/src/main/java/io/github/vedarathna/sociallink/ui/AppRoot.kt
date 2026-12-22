@@ -210,7 +210,7 @@ private fun TabBar(chosen: Tab, due: Int, onAdd: () -> Unit, onPick: (Tab) -> Un
 }
 
 /** What the phone answers with a short buzz. */
-private val finished = setOf(Message.MISSED_LOGGED, Message.IMPORTED, Message.PHOTO_SAVED, Message.PHOTOS_SAVED, Message.SAVED, Message.LOGGED, Message.DONE, Message.CONFIRMED, Message.NOTE_SAVED, Message.CLEARED)
+private val finished = setOf(Message.MISSED_LOGGED, Message.IMPORTED, Message.PHOTO_SAVED, Message.PHOTOS_SAVED, Message.SAVED, Message.SAMPLE_ADDED, Message.LOGGED, Message.DONE, Message.CONFIRMED, Message.NOTE_SAVED, Message.CLEARED)
 
 /** A message with a tick that pops in, so that a finished action is seen at a glance. */
 @Composable
@@ -242,6 +242,8 @@ private fun Messages(nav: Nav, snack: SnackbarHostState) {
         val text = when (m) {
             is Done -> when (m.message) {
                 Message.SAVED -> res.getString(R.string.msg_saved)
+                Message.SAMPLE_ADDED -> res.getString(R.string.msg_sample_added)
+                Message.SAMPLE_REMOVED -> res.getString(R.string.msg_sample_removed)
                 Message.LOGGED -> if (m.name.isEmpty()) res.getString(R.string.msg_logged) else res.getString(R.string.msg_logged_with, m.name)
                 Message.MISSED_LOGGED -> res.getString(R.string.msg_missed_logged)
                 Message.DONE -> res.getString(R.string.msg_done)

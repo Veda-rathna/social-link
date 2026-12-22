@@ -16,13 +16,13 @@ const icon = `<svg viewBox="18 18 72 72" fill="none" stroke-width="7" stroke-lin
 const phones = (...names) => `<main class="phones">${names.map(n => `<figure>${shot(n)}</figure>`).join('')}</main>`
 const tablets = (...names) => `<main class="tablets">${names.map(n => `<figure>${shot(n)}</figure>`).join('')}</main>`
 const pictures = {
-  hero: `<main class="hero"><div>${icon}<h1>Social Link</h1><p>Remember who to call,<br>and what you talked about.</p></div>${['light_people', 'today', 'dark_person'].map(n => `<figure>${shot(n)}</figure>`).join('')}</main>`,
-  today: phones('today', 'today_end', 'filter_menu', 'reminder_edit'),
-  people: phones('light_people', 'person_arun', 'log_time', 'people_ready'),
-  family: phones('family-tree', 'family-sheet', 'family-list', 'family-dark'),
-  dates: phones('cal_today', 'birthday', 'history', 'circles'),
+  hero: `<main class="hero"><div>${icon}<h1>Social Link</h1><p>Remember who to call,<br>and what you talked about.</p></div>${['show_people', 'show_today', 'show_person_dark'].map(n => `<figure>${shot(n)}</figure>`).join('')}</main>`,
+  today: phones('show_today', 'today_end', 'filter_menu', 'reminder_edit'),
+  people: phones('show_people', 'show_person', 'log_time', 'people_ready'),
+  family: phones('show_tree', 'show_tree_sheet', 'show_tree_list', 'show_tree_ocean'),
+  dates: phones('show_calendar', 'birthday', 'show_history', 'show_circles'),
   themes: phones('looks', 'ocean_today', 'violet_people', 'lagoon_person'),
-  tablet: tablets('person_tablet', 'today_tablet'),
+  tablet: tablets('show_tablet', 'show_tree_tablet'),
 }
 const style = `
 @font-face{font-family:Onest;src:url(${read('font/ttf', 'app/src/main/res/font/onest.ttf')});font-weight:100 900}

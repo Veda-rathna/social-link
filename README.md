@@ -7,11 +7,11 @@
 **Remember who to call, get in touch, and keep what you talked about.**<br>
 A personal contact app, fully native, built with Kotlin and Jetpack Compose.
 
-[![Version](https://img.shields.io/badge/version-0.8.0-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link-android/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.8.1-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link-android/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=12271d)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=12271d)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=12271d)](https://developer.android.com/compose)
-[![Tests](https://img.shields.io/badge/tests-206-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
+[![Tests](https://img.shields.io/badge/tests-226-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
 
 [**Download**](#download) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Design](#design) &nbsp;·&nbsp; [Build](#build-from-source) &nbsp;·&nbsp; [Architecture](#architecture) &nbsp;·&nbsp; [Testing](#testing)
 
@@ -57,7 +57,7 @@ for a while, and what is coming up.
 
 - **Add from the tree:** tap anyone to add their parent, partner, sibling or child
 - **The right word for everyone,** such as grandparent, cousin or aunt, worked out for you
-- **Cards fill like the name bars,** so you also see which relative to call
+- **The ring around a portrait** closes as days pass, so you also see which relative to call
 - **Move and zoom** with your fingers, or read the family as a list
 
 ### Keep dates and history
@@ -79,11 +79,13 @@ for a while, and what is coming up.
 
 ### On a bigger screen
 
-<img src="docs/screenshots/tablet.webp" alt="People with a person's page beside it, and Today, on a tablet" width="100%">
+<img src="docs/screenshots/tablet.webp" alt="People with a person's page beside it, and the family tree, on a tablet" width="100%">
 
 On tablets the tab bar becomes a side rail, and a person opens beside the list.
 
 > [!TIP]
+> New here? Open **More**, then **Sample data**, to try everything with made-up people. You can remove them again with one tap.
+>
 > Also built in: visiting card scan that is read on the phone, ready-to-edit birthday wishes for WhatsApp, backup, and Undo after most actions.
 
 ## Design
@@ -104,7 +106,7 @@ Get the latest signed build from the [**Releases**](https://github.com/Veda-rath
 
 | File | Use it to |
 | :-- | :-- |
-| `SocialLink-0.8.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
+| `SocialLink-0.8.1.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
 
 Every version is signed with the same key, so a new one installs as an update and keeps your data.
 
@@ -114,7 +116,8 @@ Every version is signed with the same key, so a new one installs as an update an
 
 | Version | Highlights |
 | :-- | :-- |
-| [**0.8.0**](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.8.0) | Family tree |
+| [**0.8.1**](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.8.1) | A family tree with branches and portraits, and sample data |
+| [0.8.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.8.0) | Family tree |
 | [0.7.1](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.7.1) | Equal buttons on Today, theme colours everywhere, + and Save within thumb reach |
 | [0.7.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.7.0) | Import from contacts, photos, themes, call times and a new birthday picker |
 | [0.6.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.6.0) | Name bars, in light and dark |
@@ -218,7 +221,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how saving and syncing wor
 ./gradlew :app:testDebugUnitTest
 ```
 
-The 206 tests cover the rules, saving and syncing, and the contrast of every theme.
+The 226 tests cover the rules, saving and syncing, and the contrast of every theme.
 
 ### Screenshots from the tests
 
@@ -226,7 +229,7 @@ Many tests draw the real screens with [Roborazzi](https://github.com/takahirom/r
 narrow phone, large text, a sideways phone and a tablet. This catches cut-off text and broken layouts without an
 emulator.
 
-The pictures on this page come from the same tests, with sample data. [docs/BUILD.md](docs/BUILD.md#readme-pictures)
+The pictures on this page come from the same tests, with the sample data of the app. [docs/BUILD.md](docs/BUILD.md#readme-pictures)
 shows how to draw them again.
 
 ## Status

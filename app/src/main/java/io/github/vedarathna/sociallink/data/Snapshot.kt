@@ -17,7 +17,7 @@ class Snapshot(
     val gifts: List<Gift>
     val memories: List<Memory>
     val settings: Settings
-    private val states: Map<String, ReminderState>
+    val states: Map<String, ReminderState>
     private val byId = HashMap<String, Item>()
 
     init {

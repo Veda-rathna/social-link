@@ -3,6 +3,7 @@ package io.github.vedarathna.sociallink.ui.more
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.util.Base64
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
@@ -13,11 +14,13 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.R
 import io.github.vedarathna.sociallink.data.SyncState
+import io.github.vedarathna.sociallink.data.hasSample
 import io.github.vedarathna.sociallink.rules.Family
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
@@ -36,6 +39,8 @@ fun MoreScreen() {
     val data = LocalData.current
     val phone = LocalPhone.current
     val sync by app.repo.sync.collectAsState()
+    var sample by rememberSaveable { mutableStateOf(false) }
+    if (sample) SampleDialog { sample = false }
     ListScreen(stringResource(R.string.more_title)) {
         item { Text(syncText(sync), Modifier.padding(start = 8.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (sync.refused > 0) item { Refused(sync.refused) }
@@ -62,11 +67,28 @@ fun MoreScreen() {
             TitledPanel(stringResource(R.string.more_account_help)) {
                 Entry(Icons.Rounded.Person, R.string.more_account, phone.email) { nav.open(Route.Account) }
                 Entry(Icons.Rounded.Save, R.string.more_backup, stringResource(R.string.more_backup_detail)) { nav.open(Route.Backup) }
+                val loaded = data.hasSample
+                Entry(Icons.Rounded.AutoAwesome, R.string.sample_title, stringResource(if (loaded) R.string.sample_on else R.string.sample_off)) { sample = true }
                 Entry(Icons.AutoMirrored.Rounded.HelpOutline, R.string.more_help, null) { nav.open(Route.Help) }
                 Entry(Icons.Rounded.Info, R.string.more_about, null) { nav.open(Route.About) }
             }
         }
     }
+}
+
+/** Asks before the sample people are added or taken out. */
+@Composable
+fun SampleDialog(onClose: () -> Unit) {
+    val app = LocalApp.current
+    val nav = LocalNav.current
+    val context = LocalContext.current.applicationContext
+    val loaded = LocalData.current.hasSample
+    ConfirmDialog(stringResource(if (loaded) R.string.sample_remove_title else R.string.sample_add_title), stringResource(if (loaded) R.string.sample_remove_text else R.string.sample_add_text), stringResource(if (loaded) R.string.sample_remove else R.string.sample_add), {
+        onClose()
+        app.run({ nav.say(it) }) {
+            if (loaded) removeSample() else addSample { name -> "data:image/webp;base64," + Base64.encodeToString(context.assets.open("sample/$name.webp").use { it.readBytes() }, Base64.NO_WRAP) }
+        }
+    }, onClose)
 }
 
 @Composable

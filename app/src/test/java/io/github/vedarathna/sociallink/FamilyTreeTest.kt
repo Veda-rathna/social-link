@@ -11,7 +11,7 @@ class FamilyTreeTest {
     private fun rel(a: String, b: String, type: String) = Relation(newItem("rel", "r", "a" to a, "b" to b, "type" to type))
     private fun parent(p: String, c: String) = rel(p, c, "parent")
     private fun family(vararg r: Relation) = Family(r.toList()) { it != "gone" }
-    private val sizes = TreeSizes(136f, 72f, 20f, 16f, 56f, 12f)
+    private val sizes = TreeSizes(136f, 72f, 20f, 16f, 56f, 12f, 32f)
 
     private val big = family(
         parent("dad", ME), parent("mum", ME), rel("dad", "mum", "spouse"), rel(ME, "sis", "sibling"), rel(ME, "wife", "spouse"), parent(ME, "son"), parent("wife", "son"),
@@ -60,6 +60,12 @@ class FamilyTreeTest {
             for (o in t.spots) if (o.id != s.id && o.y == s.y) assertTrue("${s.id} ${o.id}", abs(o.x - s.x) >= 136f + 10f)
         }
         for (l in t.lines) for ((x, y) in l.points) assertTrue(x >= 0 && x <= t.width && y >= -0.5f && y <= t.height)
+    }
+
+    @Test fun branchesOfTheSampleFamilyDoNotCross() {
+        val f = Family.of(Snapshot(sampleItems(TODAY))); val t = layoutFamily(f, sizes)
+        val ends = t.lines.filter { it.points.size > 2 }.map { Triple(it.points[4].second, it.points[0].first, it.points[4].first) }
+        for (a in ends) for (b in ends) if (a.first == b.first) assertTrue("$a $b", (a.second - b.second) * (a.third - b.third) >= -0.5f)
     }
 
     @Test fun anyFamilyCanBeDrawn() {

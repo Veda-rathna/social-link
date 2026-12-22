@@ -113,12 +113,15 @@ class Family(relations: List<Relation>, known: (String) -> Boolean) {
     }
 }
 
-/** Sizes for [layoutFamily], all in the same unit. */
-class TreeSizes(val width: Float, val height: Float, val partnerGap: Float, val gap: Float, val rowGap: Float, val lane: Float)
+/** Sizes for [layoutFamily], all in the same unit. [join] is how far below the top of a person the lines between partners are. */
+class TreeSizes(val width: Float, val height: Float, val partnerGap: Float, val gap: Float, val rowGap: Float, val lane: Float, val join: Float)
 
 /** Where a card goes: its middle [x] and its top [y]. */
 class TreeSpot(val id: String, val x: Float, val y: Float)
-/** Straight pieces of one connection. [people] are the ids it joins, so it can be marked. */
+/**
+ * One connection. [people] are the ids it joins, so it can be marked. Two points are a couple. More are a branch to one child:
+ * straight between the first two points, then a curve that the points between the second and the last pull towards them.
+ */
 class TreeLine(val people: Set<String>, val points: List<Pair<Float, Float>>)
 class TreeLayout(val spots: List<TreeSpot>, val lines: List<TreeLine>, val width: Float, val height: Float)
 
@@ -217,6 +220,24 @@ private fun layoutPart(f: Family, part: Set<String>, size: TreeSizes, age: (Stri
         if (t % 2 == 0) for (l in layers) { turn(l); val k = l.associateWith { wish(it, up = true, down = false) ?: it.x }; l.sortWith(compareBy<Side> { k.getValue(it) }.thenBy { u -> u.people.filter { f.parentsOf(it).isNotEmpty() }.minOfOrNull(age) ?: u.people.minOf(age) }); settle(l, l.map { k.getValue(it) }) }
         else for (l in layers.asReversed()) { val k = l.associateWith { wish(it, up = false, down = true) ?: it.x }; l.sortBy { k.getValue(it) }; settle(l, l.map { k.getValue(it) }) }
     }
+    // Last, two neighbours or two partners change places, with everyone below following, as long as that makes it better.
+    fun keep(p: Pair<List<List<Side>>, Set<Side>>) { p.first.forEachIndexed { i, l -> layers[i].clear(); layers[i] += l }; turned = HashSet(p.second) }
+    fun attempt(from: Int, change: () -> Unit): Boolean {
+        keep(best!!.second); change()
+        for (l in layers) settle(l, l.map { it.x })
+        for (r in from + 1..last) { val l = layers[r]; val k = l.associateWith { wish(it, up = true, down = false) ?: it.x }; l.sortBy { k.getValue(it) }; settle(l, l.map { k.getValue(it) }) }
+        relax(6)
+        val c = cost(); if (c >= best!!.first - 1f) return false
+        best = c to (layers.map { it.toList() } to turned.toSet()); return true
+    }
+    if (part.size <= 80) for (round in 0 until 4) {
+        var better = false
+        for (r in 0..last) {
+            for (i in 1 until layers[r].size) if (attempt(r) { val l = layers[r]; val u = l.removeAt(i); l.add(i - 1, u) }) better = true
+            for (u in layers[r].filter { it.people.size > 1 }) if (attempt(r) { if (!turned.remove(u)) turned += u }) better = true
+        }
+        if (!better) break
+    }
     best!!.second.let { (rowsNow, turns) -> layers.forEachIndexed { i, l -> l.clear(); l += rowsNow[i] }; turned = HashSet(turns) }
     relax(40)
 
@@ -237,16 +258,12 @@ private fun layoutPart(f: Family, part: Set<String>, size: TreeSizes, age: (Stri
     fun x(id: String) = xOf(id) - min
 
     val lines = ArrayList<TreeLine>()
-    for (id in part) for (p in pairs.getValue(id)) if (id < p && row[id] == row[p]) { val y = top[row.getValue(id)] + size.height / 2; lines += TreeLine(setOf(id, p), listOf(x(id) to y, x(p) to y)) }
+    for (id in part) for (p in pairs.getValue(id)) if (id < p && row[id] == row[p]) { val y = top[row.getValue(id)] + size.join; lines += TreeLine(setOf(id, p), listOf(x(id) to y, x(p) to y)) }
     for (b in bars) {
         val y = top[b.row] - size.rowGap / 2 - b.lane * size.lane
-        b.from?.let { from ->
-            val low = b.parents.maxOf { row.getValue(it) }
-            // Between two partners the line starts at the line that joins them.
-            val inGap = b.parents.none { abs(xOf(it) - from) < size.width / 2 }
-            lines += TreeLine(b.parents + b.kids, listOf(from - min to top[low] + if (inGap) size.height / 2 else size.height, from - min to y))
-        }
-        for (k in b.kids) lines += TreeLine(b.parents + k, listOf((b.from?.minus(min) ?: ((b.a + b.b) / 2 - min)) to y, x(k) to y, x(k) to top[b.row]))
+        val from = b.from?.minus(min)
+        for (k in b.kids) lines += if (from == null) { val mid = (b.a + b.b) / 2 - min; TreeLine(b.kids.toSet(), listOf(mid to y, mid to y, (mid + x(k)) / 2 to y, x(k) to y, x(k) to top[b.row])) }
+            else TreeLine(b.parents + k, listOf(from to top[b.parents.maxOf { row.getValue(it) }] + size.join, from to y - size.rowGap / 2, from to y, x(k) to y, x(k) to top[b.row]))
     }
     return TreeLayout(part.map { TreeSpot(it, x(it), top[row.getValue(it)]) }, lines, part.maxOf(::x) + size.width / 2, top[last] + size.height)
 }

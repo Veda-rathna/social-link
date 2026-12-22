@@ -1,6 +1,7 @@
 package io.github.vedarathna.sociallink.data
 
 import io.github.vedarathna.sociallink.rules.Family
+import io.github.vedarathna.sociallink.rules.ME
 import io.github.vedarathna.sociallink.rules.TodayItem
 import java.time.LocalDate
 import java.time.LocalTime
@@ -9,7 +10,7 @@ import java.util.Locale
 
 /** What an action did, for the message at the bottom of the screen. [name] is who it was about, or how many for CLEARED, IMPORTED and PHOTOS_SAVED. */
 class Done(val message: Message, val name: String = "", val undo: (suspend () -> Unit)? = null)
-enum class Message { SAVED, LOGGED, MISSED_LOGGED, DONE, SNOOZED_DAY, SNOOZED_WEEK, DELETED, CONFIRMED, DISMISSED, CALL_BACK_TOMORROW, NOTE_SAVED, CLEARED, IMPORTED, PHOTO_SAVED, PHOTOS_SAVED, PHOTO_REMOVED }
+enum class Message { SAVED, SAMPLE_ADDED, SAMPLE_REMOVED, LOGGED, MISSED_LOGGED, DONE, SNOOZED_DAY, SNOOZED_WEEK, DELETED, CONFIRMED, DISMISSED, CALL_BACK_TOMORROW, NOTE_SAVED, CLEARED, IMPORTED, PHOTO_SAVED, PHOTOS_SAVED, PHOTO_REMOVED }
 
 /** The things a person can do, written once for screens, notifications and the widget. */
 class Actions(private val repo: Repo, private val today: () -> LocalDate = LocalDate::now, private val now: () -> LocalTime = LocalTime::now) {
@@ -105,6 +106,23 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = Local
             else -> listOf(rel(of, who, link))
         }
         return saved(Message.SAVED, name, *(listOfNotNull(person) + links).toTypedArray())
+    }
+
+    /** Adds the sample people. When the person already has a family tree of their own, the sample family stands next to it. */
+    suspend fun addSample(photo: (String) -> String = { "" }): Done {
+        val own = s.relations.any { it.type in Family.PLACING && ME in listOf(it.a, it.b) && !it.id.startsWith(SAMPLE) }
+        return saved(Message.SAMPLE_ADDED, "", *sampleItems(today(), if (own) SAMPLE + "vikram" else ME, photo).toTypedArray())
+    }
+
+    /** Takes out every sample record, and whatever was added since that is only about sample people. */
+    suspend fun removeSample(): Done {
+        fun Item.sample() = SAMPLE in id
+        fun List<String>.only() = isNotEmpty() && all { it.startsWith(SAMPLE) }
+        val gone = s.contacts.filter { it.sample() } + s.circles.filter { it.sample() } + s.relations.filter { it.sample() || it.a.startsWith(SAMPLE) || it.b.startsWith(SAMPLE) } +
+            s.interactions.filter { it.sample() || it.people.only() } + s.events.filter { it.sample() || it.people.only() } + s.gifts.filter { it.sample() || it.contact.startsWith(SAMPLE) } +
+            s.memories.filter { it.sample() || it.contact.startsWith(SAMPLE) } + s.states.values.filter { it.sample() }
+        val kept = s.circles.filter { g -> !g.sample() && g.members.any { it.startsWith(SAMPLE) } }.map { g -> g.with("members" to g.members.filterNot { it.startsWith(SAMPLE) }) }
+        return Done(Message.SAMPLE_REMOVED, "", repo.change(kept, gone.map { it.id }.distinct()))
     }
 
     /** Deletes a person with their gifts, memories and links, and takes them out of circles. Calls and events stay in history. */

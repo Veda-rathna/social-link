@@ -7,8 +7,20 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -29,11 +41,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -44,7 +54,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -53,7 +62,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.R
 import io.github.vedarathna.sociallink.data.Cat
@@ -142,11 +150,14 @@ private fun Tree(family: Family, kin: Map<String, Kin?>, focus: String?, selecte
     val colors = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    // Cards grow with the text size of the phone.
+    // Name plates grow with the text size of the phone.
     val text = density.fontScale.coerceIn(1f, 2f)
-    val sizes = remember(density) { with(density) { TreeSizes((136 * (1 + (text - 1) * 0.7f)).dp.toPx(), (72 * text).dp.toPx(), 20.dp.toPx(), 16.dp.toPx(), 56.dp.toPx(), 12.dp.toPx()) } }
+    val sizes = remember(density) { with(density) { TreeSizes((104 * (1 + (text - 1) * 0.7f)).dp.toPx(), (PORTRAIT - 4 + 66 * text).dp.toPx(), 12.dp.toPx(), 8.dp.toPx(), 56.dp.toPx(), 12.dp.toPx(), (PORTRAIT / 2).dp.toPx()) } }
     val tree = remember(family, sizes) { layoutFamily(family, sizes, ageOrder(data)) }
     val spots = remember(tree) { tree.spots.associateBy { it.id } }
+    val branches = remember(tree, density) { tree.lines.mapIndexed { i, l -> Branch(l, i, density.density) } }
+    // A heart joins partners. Two parents who are not partners have only the branch between them.
+    val couples = remember(tree) { tree.lines.filter { l -> l.points.size == 2 && l.people.first().let { a -> l.people.any { it in family.partnersOf(a) } } } }
 
     var view by remember { mutableStateOf(IntSize.Zero) }
     val pad = with(density) { 16.dp.toPx() }
@@ -203,20 +214,23 @@ private fun Tree(family: Family, kin: Map<String, Kin?>, focus: String?, selecte
         if (cam != null) {
             val near = selected
             Layout(
-                { tree.spots.forEach { key(it.id) { MemberCard(it.id, kin[it.id], it.id == selected || (selected == null && it.id == focus)) { onTap(it.id) } } } },
+                {
+                    tree.spots.forEach { key(it.id) { MemberCard(it.id, kin[it.id], it.id == selected || (selected == null && it.id == focus)) { onTap(it.id) } } }
+                    couples.forEach { Icon(Icons.Rounded.Favorite, null, tint = colors.primary) }
+                },
                 Modifier.graphicsLayer { transformOrigin = TransformOrigin(0f, 0f); camera?.let { scaleX = it.scale; scaleY = it.scale; translationX = it.x; translationY = it.y } }
                     .drawBehind {
-                        val bend = PathEffect.cornerPathEffect(12.dp.toPx())
-                        fun draw(lines: List<TreeLine>, color: androidx.compose.ui.graphics.Color, width: Float) = lines.forEach { l ->
-                            val path = Path().apply { l.points.forEachIndexed { i, (x, y) -> if (i == 0) moveTo(x, y) else lineTo(x, y) } }
-                            drawPath(path, color, change.value, Stroke(width, cap = StrokeCap.Round, pathEffect = bend))
-                        }
-                        draw(tree.lines, colors.outline, 2.dp.toPx())
-                        if (near != null) draw(tree.lines.filter { near in it.people }, colors.primary, 3.dp.toPx())
+                        // Mixed with the background instead of see-through, so branches that share a trunk do not show where they overlap.
+                        val seen = change.value
+                        val bark = lerp(colors.background, colors.primary, 0.42f * seen); val leaf = lerp(colors.background, colors.primary, 0.68f * seen)
+                        fun draw(b: Branch, wood: Color, leaves: Color) { drawPath(b.wood, wood); drawPath(b.leaves, leaves) }
+                        branches.forEach { draw(it, bark, leaf) }
+                        if (near != null) branches.forEach { if (near in it.people) draw(it, colors.primary, colors.primary) }
                     },
             ) { cards, _ ->
-                val card = Constraints.fixed(sizes.width.roundToInt(), sizes.height.roundToInt())
-                val placed = cards.map { it.measure(card) }
+                val card = Constraints.fixed(sizes.width.roundToInt(), sizes.height.roundToInt()); val heart = 18.dp.roundToPx()
+                val placed = cards.take(tree.spots.size).map { it.measure(card) }
+                val hearts = cards.drop(tree.spots.size).map { it.measure(Constraints.fixed(heart, heart)) }
                 // The tree is often larger than the screen, so it takes no room itself.
                 layout(0, 0) {
                     placed.forEachIndexed { i, p ->
@@ -224,6 +238,7 @@ private fun Tree(family: Family, kin: Map<String, Kin?>, focus: String?, selecte
                         val x = (from?.x ?: to.x).let { it + (to.x - it) * t }; val y = (from?.y ?: to.y).let { it + (to.y - it) * t }
                         p.placeWithLayer((x - sizes.width / 2).roundToInt(), y.roundToInt()) { if (from == null) { alpha = t; scaleX = 0.8f + 0.2f * t; scaleY = scaleX } }
                     }
+                    hearts.forEachIndexed { i, p -> val (a, b) = couples[i].points; p.placeWithLayer(((a.first + b.first - heart) / 2).roundToInt(), (a.second - heart / 2f).roundToInt()) { alpha = change.value } }
                 }
             }
         }
@@ -236,33 +251,85 @@ private fun Tree(family: Family, kin: Map<String, Kin?>, focus: String?, selecte
 /** Below this size names in the tree are hard to read. */
 private const val READABLE = 0.6f
 
-/** A person in the tree. It fills as days pass, like the bars on the other screens. */
+/** How wide a portrait is, in dp. */
+private const val PORTRAIT = 64
+
+/** A connection as wood that gets thinner towards the child, with a few leaves. */
+private class Branch(line: TreeLine, number: Int, dp: Float) {
+    val people = line.people
+    val wood = Path()
+    val leaves = Path()
+
+    init {
+        val p = line.points.map { Offset(it.first, it.second) }
+        if (p.size == 2) { val half = 2.5f * dp; wood.addRect(Rect(minOf(p[0].x, p[1].x), p[0].y - half, maxOf(p[0].x, p[1].x), p[0].y + half)) }
+        else {
+            val start = p[1]; val a = p[2]; val b = p[3]; val end = p[4]
+            fun at(t: Float): Offset { val u = 1 - t; return start * (u * u * u) + a * (3 * u * u * t) + b * (3 * u * t * t) + end * (t * t * t) }
+            fun along(t: Float): Offset { val u = 1 - t; val d = (a - start) * (u * u) + (b - a) * (2 * u * t) + (end - b) * (t * t); return d.getDistance().let { if (it < 0.01f) Offset(0f, 1f) else d / it } }
+            val thick = 4f * dp; val thin = 1.75f * dp
+            val left = ArrayList<Offset>(); val right = ArrayList<Offset>()
+            fun side(o: Offset, d: Offset, half: Float) { val n = Offset(-d.y, d.x) * half; left += o + n; right += o - n }
+            if (p[0] != start) side(p[0], Offset(0f, 1f), thick)
+            for (i in 0..STEPS) { val t = i / STEPS.toFloat(); side(at(t), along(t), thick + (thin - thick) * t) }
+            (left + right.asReversed()).forEachIndexed { i, o -> if (i == 0) wood.moveTo(o.x, o.y) else wood.lineTo(o.x, o.y) }
+            wood.close()
+            // Leaves grow from both sides, leaning towards the child. Each branch has its own places, so a family does not look stamped.
+            val places = if ((end - start).getDistance() > 110 * dp) listOf(0.36f, 0.56f, 0.78f) else listOf(0.45f, 0.72f)
+            places.forEachIndexed { i, t0 ->
+                val t = t0 + (number % 3 - 1) * 0.04f; val d = along(t); val turn = if ((i + number) % 2 == 0) 1f else -1f
+                val n = Offset(-d.y, d.x) * turn; val long = (14f + (number + i) % 3 * 1.5f) * dp
+                val root = at(t) + n * (thick + (thin - thick) * t) * 0.6f; val way = (d * 0.65f + n * 0.76f); val tip = root + way * long; val wide = Offset(-way.y, way.x) * (long * 0.42f); val mid = root + way * (long * 0.45f)
+                leaves.moveTo(root.x, root.y); leaves.quadraticTo((mid + wide).x, (mid + wide).y, tip.x, tip.y); leaves.quadraticTo((mid - wide).x, (mid - wide).y, root.x, root.y); leaves.close()
+            }
+        }
+    }
+    private companion object { const val STEPS = 28 }
+}
+
+private fun initials(name: String): String = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.let { w -> (w.take(1) + if (w.size > 1) w.takeLast(1) else emptyList()) }.joinToString("") { it.substring(0, it.offsetByCodePoints(0, 1)).uppercase() }
+
+/** A person in the tree: a round portrait with a name plate. The ring around it closes as days pass, and is full when it is time to call. */
 @Composable
 private fun MemberCard(id: String, kin: Kin?, marked: Boolean, onTap: () -> Unit) {
     val c = LocalData.current.contact(id)
     val rules = LocalRules.current
     val colors = MaterialTheme.colorScheme
     val late = c != null && rules.isLate(c)
-    val full by animateFloatAsState(if (c == null || late) 1f else rules.fill(c), tween(450), label = "card")
-    val fill = if (c == null) colors.primary else if (late) colors.tertiaryContainer else colors.primaryContainer
-    val track = colors.surfaceContainerLow
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val full by animateFloatAsState(if (c == null) 0f else if (late) 1f else rules.fill(c), tween(450), label = "ring")
     val taps = remember { MutableInteractionSource() }
-    val ink = if (c == null) colors.onPrimary else if (late) colors.onTertiaryContainer else colors.onSurface
-    Row(
-        Modifier.pressed(taps).clip(MaterialTheme.shapes.medium).drawBehind {
-            drawRect(track)
-            val w = size.width * full
-            if (w > 0f) drawRoundRect(fill, Offset(if (rtl) size.width - w else 0f, 0f), Size(w, size.height), CornerRadius(16.dp.toPx()))
-        }.then(if (marked) Modifier.border(3.dp, colors.primary, MaterialTheme.shapes.medium) else Modifier)
-            .clickable(taps, ripple(), onClick = onTap).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val said = if (c == null) "" else stringResource(if (late) R.string.bar_time_to_call else R.string.bar_fine)
+    val face = if (c == null) colors.primary else if (late) colors.tertiaryContainer else colors.surfaceContainerLow
+    val ink = if (c == null) colors.onPrimary else if (late) colors.onTertiaryContainer else colors.primary
+    Column(
+        Modifier.pressed(taps).clickable(taps, null, onClick = onTap).semantics(mergeDescendants = true) { stateDescription = said },
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(nameOf(id), style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (c != null) Text(kinName(kin), style = MaterialTheme.typography.labelMedium, color = if (late) ink else colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(
+            Modifier.size(PORTRAIT.dp).drawBehind {
+                val line = 4.dp.toPx(); val at = Offset(line / 2, line / 2); val round = Size(size.width - line, size.height - line)
+                if (marked) drawCircle(colors.primaryContainer, size.width / 2 + 6.dp.toPx())
+                drawCircle(face)
+                drawCircle(if (c == null) colors.primary else colors.surfaceVariant, size.width / 2 - line / 2, style = Stroke(line))
+                if (full > 0f) drawArc(if (late) colors.tertiary else colors.primary, -90f, 360f * full, false, at, round, style = Stroke(line, cap = StrokeCap.Round))
+            }.clip(CircleShape).indication(taps, ripple()),
+            contentAlignment = Alignment.Center,
+        ) {
+            val photo = c?.photo?.takeIf { it.isNotEmpty() }?.let { rememberPhoto(it) }
+            if (photo != null) Image(photo, null, Modifier.size((PORTRAIT - 12).dp).clip(CircleShape), contentScale = ContentScale.Crop)
+            else if (c == null) Icon(Icons.Rounded.Person, null, Modifier.size(32.dp), tint = ink)
+            // The letters are a picture of the name, which is read out below, so they keep their size.
+            else Text(initials(c.name), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge.copy(fontSize = with(LocalDensity.current) { 20.dp.toSp() }), color = ink, maxLines = 1)
         }
-        if (c != null && c.photo.isNotEmpty() && LocalDensity.current.fontScale <= 1.3f) { Spacer(Modifier.width(8.dp)); Photo(c, 32.dp) }
+        Column(
+            Modifier.offset(y = (-4).dp).clip(MaterialTheme.shapes.small).background(if (c == null) colors.primary else if (late) colors.tertiaryContainer else colors.surfaceContainerLow).padding(horizontal = 8.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(nameOf(id), style = MaterialTheme.typography.titleSmall.copy(lineHeight = 1.2.em), color = if (c == null || late) ink else colors.onSurface, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Long words such as "great-grandparent" get a little smaller instead of being cut off.
+            val word = MaterialTheme.typography.labelMedium
+            if (c != null) BasicText(kinName(kin), style = word.copy(color = if (late) ink else colors.onSurfaceVariant, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(word.fontSize * 0.7f, word.fontSize, 0.5.sp))
+        }
     }
 }
 

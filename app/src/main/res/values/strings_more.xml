@@ -182,4 +182,17 @@
     <string name="look_graphite">Graphite</string>
     <string name="look_phone">Wallpaper</string>
     <string name="set_keep_one">Keep at least one day</string>
+
+    <!-- Sample data -->
+    <string name="sample_title">Sample data</string>
+    <string name="sample_off">Try every feature with made-up people</string>
+    <string name="sample_on">Added. Tap to remove it</string>
+    <string name="sample_add">Add sample data</string>
+    <string name="sample_add_title">Add sample data?</string>
+    <string name="sample_add_text">This adds made-up people next to your own, with a family tree, talks, reminders, events, gifts and memories. Their reminders and notifications will show too. You can remove all of it here later.</string>
+    <string name="sample_remove">Remove sample data</string>
+    <string name="sample_remove_title">Remove sample data?</string>
+    <string name="sample_remove_text">The made-up people and everything about them are deleted. Your own people stay.</string>
+    <string name="msg_sample_added">Sample data added</string>
+    <string name="msg_sample_removed">Sample data removed</string>
 </resources>

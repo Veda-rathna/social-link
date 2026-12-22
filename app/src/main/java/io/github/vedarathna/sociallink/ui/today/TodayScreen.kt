@@ -25,6 +25,7 @@ import io.github.vedarathna.sociallink.rules.Rules
 import io.github.vedarathna.sociallink.rules.TodayFilter
 import io.github.vedarathna.sociallink.rules.TodayItem
 import io.github.vedarathna.sociallink.ui.kit.*
+import io.github.vedarathna.sociallink.ui.more.SampleDialog
 import io.github.vedarathna.sociallink.ui.nav.*
 import kotlinx.coroutines.launch
 
@@ -49,6 +50,8 @@ fun TodayScreen() {
     var clearing by rememberSaveable { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
+    var sample by rememberSaveable { mutableStateOf(false) }
+    if (sample) SampleDialog { sample = false }
 
     Column(Modifier.fillMaxSize()) {
         ScreenBar(dayName(rules.today)) {
@@ -72,7 +75,7 @@ fun TodayScreen() {
                 }
                 if (list.isEmpty()) item(key = "empty") {
                     if (data.contacts.isEmpty()) EmptyState(Icons.Rounded.PersonAdd, stringResource(R.string.no_people_title), stringResource(R.string.no_people_text),
-                        action = stringResource(R.string.add_first_person), onAction = { nav.open(Route.EditPerson()) })
+                        action = stringResource(R.string.add_first_person), more = stringResource(R.string.sample_add), onMore = { sample = true }, onAction = { nav.open(Route.EditPerson()) })
                     else if (!everything) EmptyState(filter.icon, stringResource(R.string.filter_empty_title), stringResource(filter.emptyText), Modifier.animateItem())
                     else QuietDay(rules, Modifier.animateItem())
                 }
