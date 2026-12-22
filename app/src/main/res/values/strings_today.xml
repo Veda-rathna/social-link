@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Today and everything waiting -->
+    <string name="due_title">Everything waiting</string>
+    <string name="filter_all">All</string>
+    <string name="filter_dates">Dates</string>
+    <string name="filter_missed">Missed</string>
+    <string name="filter_call">To call</string>
+    <string name="filter_up">Coming up</string>
+    <plurals name="sum_birthdays"><item quantity="one">%1$d birthday</item><item quantity="other">%1$d birthdays</item></plurals>
+    <plurals name="sum_anniversaries"><item quantity="one">%1$d anniversary</item><item quantity="other">%1$d anniversaries</item></plurals>
+    <plurals name="sum_days"><item quantity="one">%1$d special day</item><item quantity="other">%1$d special days</item></plurals>
+    <plurals name="sum_events"><item quantity="one">%1$d event</item><item quantity="other">%1$d events</item></plurals>
+    <plurals name="sum_missed"><item quantity="one">%1$d to follow up</item><item quantity="other">%1$d to follow up</item></plurals>
+    <plurals name="sum_call"><item quantity="one">%1$d person to call</item><item quantity="other">%1$d people to call</item></plurals>
+    <string name="someone">Someone</string>
+    <string name="date_today">%1$s today</string>
+    <string name="date_later">%1$s %2$s, %3$s</string>
+    <plurals name="turns"><item quantity="one">turns %1$d</item><item quantity="other">turns %1$d</item></plurals>
+    <plurals name="years"><item quantity="one">%1$d year</item><item quantity="other">%1$d years</item></plurals>
+    <string name="gift_ideas">Gift ideas: %1$s</string>
+    <string name="did_it_happen">Did it happen? %1$s</string>
+    <string name="no_answer">No answer %1$s</string>
+    <string name="last_talked_today">Last talked today</string>
+    <plurals name="last_talked"><item quantity="one">Last talked %1$d day ago</item><item quantity="other">Last talked %1$d days ago</item></plurals>
+    <string name="no_talk">No talk logged yet</string>
+    <string name="send_wish">Send wish</string>
+    <string name="it_happened">It happened</string>
+    <string name="reschedule">Reschedule</string>
+    <string name="call_back">Call back</string>
+    <string name="we_talked">We talked</string>
+    <string name="remind_tomorrow">Remind me tomorrow</string>
+    <string name="dismiss">Dismiss</string>
+    <string name="log_a_talk">Log a talk</string>
+    <string name="open_profile">Open profile</string>
+    <string name="more_for">More options for %1$s</string>
+    <string name="wish_birthday">Happy birthday, %1$s</string>
+    <string name="wish_anniversary">Happy anniversary, %1$s</string>
+    <string name="wish_day">Thinking of you today, %1$s</string>
+    <plurals name="coming_up"><item quantity="one">Coming up: %1$d in the next 14 days</item><item quantity="other">Coming up: %1$d in the next 14 days</item></plurals>
+    <string name="show_coming_up">Show what is coming up</string>
+    <string name="hide_coming_up">Hide what is coming up</string>
+    <plurals name="see_all_waiting"><item quantity="one">See all %1$d waiting</item><item quantity="other">See all %1$d waiting</item></plurals>
+    <string name="nothing_title">Nothing to do today</string>
+    <string name="nothing_next">Next: %1$s, %2$s on %3$s.</string>
+    <string name="nothing_next_event">Next: %1$s on %2$s.</string>
+    <string name="nothing_ever">Nothing is coming up.</string>
+    <string name="no_people_title">Start with one person</string>
+    <string name="no_people_text">Add someone you want to stay in touch with.</string>
+    <string name="add_first_person">Add your first person</string>
+    <string name="due_empty_title">Nothing here</string>
+    <string name="due_empty_text">Nothing is waiting in this list.</string>
+    <!-- Notifications -->
+    <string name="channel_dates">Birthdays and special days</string>
+    <string name="channel_events">Events</string>
+    <string name="channel_catchup">People to call</string>
+    <plurals name="things_today"><item quantity="one">%1$d thing today</item><item quantity="other">%1$d things today</item></plurals>
+    <plurals name="private_count"><item quantity="one">%1$d reminder</item><item quantity="other">%1$d reminders</item></plurals>
+    <string name="notify_birthday">%1$s has a birthday today</string>
+    <string name="notify_catchup">Time to call %1$s</string>
+    <string name="test_title">Reminders are working</string>
+    <string name="test_text">Your morning summary will look like this.</string>
+    <!-- Widget -->
+    <string name="widget_name">Today</string>
+    <string name="widget_description">What is due today, with one tap to call or wish</string>
+    <string name="widget_sign_in">Sign in to see today</string>
+    <string name="widget_wish">Wish</string>
+    <plurals name="widget_more"><item quantity="one">%1$d more</item><item quantity="other">%1$d more</item></plurals>
+</resources>

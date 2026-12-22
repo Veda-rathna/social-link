@@ -1,0 +1,100 @@
+package io.github.vedarathna.sociallink.work
+
+import android.content.Context
+import android.util.Log
+import androidx.glance.appwidget.updateAll
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import io.github.vedarathna.sociallink.App
+import io.github.vedarathna.sociallink.AppContainer
+import io.github.vedarathna.sociallink.widget.TodayWidget
+import io.github.vedarathna.sociallink.widget.WidgetRefresh
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import java.util.concurrent.TimeUnit
+
+/** Null outside the real app, for example in tests. */
+internal fun containerOf(context: Context): AppContainer? = (context.applicationContext as? App)?.container
+
+/** Keeps sync, reminders and the widget up to date. */
+object Background {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var widgetJob: Job? = null
+    private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+    /** The app started: schedule the regular sync and the next morning summary. */
+    fun start(context: Context) {
+        val app = containerOf(context) ?: return
+        work(context) {
+            enqueueUniquePeriodicWork("sync", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<SyncWorker>(6, TimeUnit.HOURS).setConstraints(online).build())
+        }
+        Notifications.channels(context)
+        scope.launch { reschedule(context, app) }
+        updateWidget(context)
+    }
+
+    /** A record changed on the phone: send it when there is a connection, and refresh reminders and the widget. */
+    fun dataChanged(context: Context) {
+        val app = containerOf(context) ?: return
+        // A short wait, so that quick edits are sent together.
+        work(context) {
+            enqueueUniqueWork(
+                "send", ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(online).setInitialDelay(2, TimeUnit.SECONDS)
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS).build(),
+            )
+        }
+        // Signing out must not leave names behind.
+        scope.launch { if (!app.repo.phone.first().signedIn) Notifications.cancelAll(context) }
+        updateWidget(context)
+    }
+
+    /** New data came from the server: refresh reminders and the widget. */
+    fun synced(context: Context) {
+        val app = containerOf(context) ?: return
+        scope.launch { reschedule(context, app) }
+        updateWidget(context)
+    }
+
+    /** A reminder setting changed: move the morning summary. */
+    fun settingsChanged(context: Context) {
+        val app = containerOf(context) ?: return
+        scope.launch { reschedule(context, app) }
+        updateWidget(context)
+    }
+
+    /** Posts a test notification now. */
+    fun sendTest(context: Context) = Notifications.test(context)
+
+    internal suspend fun reschedule(context: Context, app: AppContainer) {
+        SummaryScheduler.schedule(context, app.repo.phone.first())
+        SummaryScheduler.scheduleMidnight(context)
+    }
+
+    internal suspend fun refreshWidget(context: Context) {
+        WidgetRefresh.now()
+        runCatching { TodayWidget().updateAll(context.applicationContext) }.onFailure { Log.w("SocialLink", "Widget not updated", it) }
+    }
+
+    /** Waits a moment, so that several changes in a row redraw the widget once. */
+    @Synchronized
+    private fun updateWidget(context: Context) {
+        widgetJob?.cancel()
+        widgetJob = scope.launch { delay(500); refreshWidget(context) }
+    }
+
+    private fun work(context: Context, block: WorkManager.() -> Unit) {
+        runCatching { WorkManager.getInstance(context.applicationContext).block() }.onFailure { Log.w("SocialLink", "Work not scheduled", it) }
+    }
+}

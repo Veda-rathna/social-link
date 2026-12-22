@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cal_previous">Previous month</string>
+    <string name="cal_next">Next month</string>
+    <string name="cal_day_today">Today</string>
+    <plurals name="cal_day_items"><item quantity="one">%1$d item</item><item quantity="other">%1$d items</item></plurals>
+    <plurals name="cal_day_open"><item quantity="one">%1$d to confirm</item><item quantity="other">%1$d to confirm</item></plurals>
+    <string name="cal_empty_day">Nothing on this day.</string>
+    <string name="cal_add_event">Add an event</string>
+    <string name="cal_birthday">Birthday</string>
+    <plurals name="cal_turns"><item quantity="one">Birthday, turns %1$d</item><item quantity="other">Birthday, turns %1$d</item></plurals>
+    <plurals name="cal_years"><item quantity="one">%1$s, %2$d year</item><item quantity="other">%1$s, %2$d years</item></plurals>
+    <string name="cal_shared_circle">Shared circle: %1$s</string>
+    <string name="cal_did_it_happen">Did it happen?</string>
+    <string name="cal_happened">It happened</string>
+    <string name="cal_dismiss">Dismiss</string>
+    <string name="cal_status_met">Happened</string>
+    <string name="cal_status_missed">Missed</string>
+    <string name="cal_status_skipped">Dismissed</string>
+    <string name="cal_status_open">Not confirmed</string>
+    <!-- Event form -->
+    <string name="ev_new">New event</string>
+    <string name="ev_edit">Edit event</string>
+    <string name="ev_title">Title</string>
+    <string name="ev_title_needed">Give the event a title.</string>
+    <string name="ev_date">Date</string>
+    <string name="ev_time">Time</string>
+    <string name="ev_people">Who is coming</string>
+    <string name="ev_place">Place</string>
+    <string name="ev_circle">Circle</string>
+    <string name="ev_none">None</string>
+    <string name="ev_remind">Remind me</string>
+    <string name="ev_remind_default">Default</string>
+    <string name="ev_remind_day">On the day</string>
+    <string name="ev_remind_week">1 week before</string>
+    <plurals name="ev_remind_days"><item quantity="one">%1$d day before</item><item quantity="other">%1$d days before</item></plurals>
+    <string name="ev_repeats">Repeats</string>
+    <string name="ev_repeat_none">No</string>
+    <string name="ev_repeat_weekly">Weekly</string>
+    <string name="ev_repeat_monthly">Monthly</string>
+    <string name="ev_repeat_yearly">Yearly</string>
+    <string name="ev_saves_12">Saves the next 12</string>
+    <string name="ev_saves_3">Saves the next 3 years</string>
+    <string name="ev_notes">Notes</string>
+    <string name="ev_delete">Delete event</string>
+    <string name="ev_in_shared">In %1$s, shared by %2$s</string>
+    <string name="ev_need_connection">Shared events need a connection</string>
+    <string name="ev_discard">Discard changes?</string>
+    <string name="ev_discard_text">What you typed will not be saved.</string>
+    <string name="ev_discard_yes">Discard</string>
+    <string name="ev_keep">Keep editing</string>
+    <!-- Circles -->
+    <string name="ci_title">Circles</string>
+    <string name="ci_new">New circle</string>
+    <string name="ci_edit">Edit circle</string>
+    <string name="ci_empty">No circles yet</string>
+    <string name="ci_empty_text">Group people you see together, such as family or a team.</string>
+    <plurals name="ci_people"><item quantity="one">%1$d person</item><item quantity="other">%1$d people</item></plurals>
+    <plurals name="ci_shared_with"><item quantity="one">shared with %1$d</item><item quantity="other">shared with %1$d</item></plurals>
+    <string name="ci_shared_with_you">Shared with you</string>
+    <string name="ci_shared_by">Shared by %1$s</string>
+    <string name="ci_members">Members</string>
+    <string name="ci_no_members">No members yet. Add them with Edit in the menu.</string>
+    <string name="ci_events">Coming events</string>
+    <string name="ci_all_events">Events</string>
+    <string name="ci_last_talk">Last talked: %1$s</string>
+    <string name="ci_no_talk">No talks logged</string>
+    <string name="ci_sharing">Sharing</string>
+    <string name="ci_share_title">Share this circle</string>
+    <string name="ci_share_explain">They see the circle name, its members\' names, photos and birthdays, and its events. They can add and edit events. They do not see phone numbers or notes.</string>
+    <string name="ci_stop">Stop sharing</string>
+    <string name="ci_their_email">Their email</string>
+    <string name="ci_share">Share</string>
+    <string name="ci_email_needed">Enter their email.</string>
+    <string name="ci_share_offline">You need a connection to change sharing.</string>
+    <string name="ci_leave">Leave circle</string>
+    <string name="ci_leave_title">Leave this circle?</string>
+    <string name="ci_leave_text">You will no longer see its people and events. %1$s can share it with you again.</string>
+    <string name="ci_leave_yes">Leave</string>
+    <string name="ci_leave_offline">You need a connection to leave a circle.</string>
+    <string name="ci_name">Name</string>
+    <string name="ci_name_needed">Give the circle a name.</string>
+    <string name="ci_colour">Colour</string>
+    <string name="ci_desc">Description</string>
+    <string name="ci_color_red">Red</string>
+    <string name="ci_color_orange">Orange</string>
+    <string name="ci_color_yellow">Yellow</string>
+    <string name="ci_color_green">Green</string>
+    <string name="ci_color_cyan">Cyan</string>
+    <string name="ci_color_blue">Blue</string>
+    <string name="ci_color_purple">Purple</string>
+    <string name="ci_color_pink">Pink</string>
+    <string name="ci_color_current">Current colour</string>
+    <!-- History -->
+    <string name="hi_title">History</string>
+    <string name="hi_all">All</string>
+    <string name="hi_calls">Calls</string>
+    <string name="hi_meetings">Meetings</string>
+    <string name="hi_events">Events</string>
+    <string name="hi_missed">Missed</string>
+    <string name="hi_event">Event</string>
+    <string name="hi_missed_kind">Missed %1$s</string>
+    <string name="hi_empty">Nothing here yet</string>
+    <string name="hi_empty_text">Calls, meetings and past events you record show up here.</string>
+    <string name="hi_unknown">Someone no longer in your people</string>
+</resources>

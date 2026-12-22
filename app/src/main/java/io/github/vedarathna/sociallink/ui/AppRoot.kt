@@ -1,0 +1,161 @@
+package io.github.vedarathna.sociallink.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import io.github.vedarathna.sociallink.AppContainer
+import io.github.vedarathna.sociallink.R
+import io.github.vedarathna.sociallink.data.Done
+import io.github.vedarathna.sociallink.data.Message
+import io.github.vedarathna.sociallink.data.PhoneSettings
+import io.github.vedarathna.sociallink.rules.Rules
+import io.github.vedarathna.sociallink.ui.auth.WelcomeFlow
+import io.github.vedarathna.sociallink.ui.calendar.*
+import io.github.vedarathna.sociallink.ui.more.*
+import io.github.vedarathna.sociallink.ui.nav.*
+import io.github.vedarathna.sociallink.ui.people.*
+import io.github.vedarathna.sociallink.ui.today.*
+
+private class Tab(val route: Route, val label: Int, val icon: ImageVector)
+private val tabs = listOf(
+    Tab(Route.Today, R.string.tab_today, Icons.Rounded.WbSunny), Tab(Route.People, R.string.tab_people, Icons.Rounded.People),
+    Tab(Route.Calendar, R.string.tab_calendar, Icons.Rounded.CalendarMonth), Tab(Route.More, R.string.tab_more, Icons.Rounded.Menu),
+)
+
+/** Chooses between the first-use steps and the app itself, and gives every screen the current data. */
+@Composable
+fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = {}, start: List<Route> = listOf(Route.Today)) {
+    val data = app.repo.snapshot.collectAsStateWithLifecycle().value
+    val phone = app.repo.phone.collectAsStateWithLifecycle(null).value
+    var today by remember { mutableStateOf(app.today()) }
+    LifecycleResumeEffect(Unit) { today = app.today(); onPauseOrDispose {} }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        if (data == null || phone == null) return@Surface
+        val rules = remember(data, today) { Rules(data, today) }
+        val stack = rememberNavBackStack(*start.toTypedArray())
+        val nav = remember(stack) { Nav(stack) }
+        CompositionLocalProvider(LocalApp provides app, LocalData provides data, LocalRules provides rules, LocalPhone provides phone, LocalNav provides nav) {
+            if (!phone.signedIn || !phone.hasSession || !phone.welcomeDone) WelcomeFlow(phone)
+            else {
+                LaunchedEffect(target) {
+                    when { target == null -> {}; target.startsWith("person/") -> { nav.tab(Route.People); nav.open(Route.Person(target.substringAfter('/'))) }
+                        target.startsWith("event/") -> { nav.tab(Route.Calendar); nav.open(Route.EditEvent(target.substringAfter('/'))) }; else -> nav.tab(Route.Today) }
+                    if (target != null) targetUsed()
+                }
+                Shell(nav, stack, phone)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
+    val snack = remember { SnackbarHostState() }
+    Messages(nav, snack)
+    val wide = LocalConfiguration.current.screenWidthDp >= 600
+    val top = stack.last()
+    val tab = tabs.lastOrNull { it.route in stack } ?: tabs[0]
+    val isTab = tabs.any { it.route == top }
+    val showFab = top == Route.Today || top == Route.People || top == Route.Calendar || top is Route.Person
+    val fab: @Composable () -> Unit = { FloatingActionButton({ nav.addMenuOpen = true }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Rounded.Add, stringResource(R.string.add)) } }
+    val listDetail = rememberListDetailSceneStrategy<NavKey>()
+    Row(Modifier.fillMaxSize()) {
+        if (wide) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, header = { Box(Modifier.padding(top = 12.dp)) { fab() } }) {
+            Spacer(Modifier.height(12.dp))
+            tabs.forEach { t -> NavigationRailItem(tab == t, { nav.tab(t.route) }, { Icon(t.icon, null) }, label = { Text(stringResource(t.label)) }) }
+        }
+        Scaffold(
+            Modifier.weight(1f), containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets(0),
+            snackbarHost = { SnackbarHost(snack) },
+            floatingActionButton = { if (!wide && showFab) Box(if (isTab) Modifier else Modifier.navigationBarsPadding()) { fab() } },
+            bottomBar = {
+                if (!wide && isTab) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    tabs.forEach { t -> NavigationBarItem(tab == t, { nav.tab(t.route) }, { Icon(t.icon, null) }, label = { Text(stringResource(t.label)) }) }
+                }
+            },
+        ) { pad ->
+            NavDisplay(
+                stack, Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()), onBack = { nav.back() }, sceneStrategies = listOf(listDetail),
+                entryProvider = entryProvider {
+                    entry<Route.Today> { TodayScreen() }
+                    entry<Route.People>(metadata = ListDetailSceneStrategy.listPane()) { PeopleScreen() }
+                    entry<Route.Calendar> { CalendarScreen() }
+                    entry<Route.More> { MoreScreen() }
+                    entry<Route.Due> { DueScreen(it.filter) }
+                    entry<Route.Person>(metadata = ListDetailSceneStrategy.detailPane()) { PersonScreen(it.id) }
+                    entry<Route.EditPerson> { EditPersonScreen(it.id) }
+                    entry<Route.EditMemory> { EditMemoryScreen(it.personId, it.id) }
+                    entry<Route.LinkPeople> { LinkPeopleScreen(it.personId) }
+                    entry<Route.EditEvent> { EditEventScreen(it) }
+                    entry<Route.Circles> { CirclesScreen() }
+                    entry<Route.CircleDetail> { CircleScreen(it.id) }
+                    entry<Route.SharedCircleDetail> { SharedCircleScreen(it.ownerId, it.id) }
+                    entry<Route.EditCircle> { EditCircleScreen(it.id) }
+                    entry<Route.History> { HistoryScreen() }
+                    entry<Route.ReminderSettings> { ReminderSettingsScreen() }
+                    entry<Route.CategorySettings> { CategorySettingsScreen() }
+                    entry<Route.Account> { AccountScreen() }
+                    entry<Route.Backup> { BackupScreen() }
+                    entry<Route.Help> { HelpScreen() }
+                    entry<Route.About> { AboutScreen() }
+                },
+            )
+        }
+    }
+    val person = (top as? Route.Person)?.id
+    if (nav.addMenuOpen) AddMenu(person) { nav.addMenuOpen = false }
+    nav.logRequest?.let { LogSheet(it) { nav.closeLog() } }
+    DidYouTalk(phone)
+}
+
+/** Shows what an action did, with Undo when it can be undone. */
+@Composable
+private fun Messages(nav: Nav, snack: SnackbarHostState) {
+    val app = LocalApp.current
+    val res = LocalContext.current.resources
+    val m = nav.message
+    LaunchedEffect(m) {
+        if (m == null) return@LaunchedEffect
+        val text = when (m) {
+            is Done -> when (m.message) {
+                Message.SAVED -> res.getString(R.string.msg_saved)
+                Message.LOGGED -> if (m.name.isEmpty()) res.getString(R.string.msg_logged) else res.getString(R.string.msg_logged_with, m.name)
+                Message.MISSED_LOGGED -> res.getString(R.string.msg_missed_logged)
+                Message.DONE -> res.getString(R.string.msg_done)
+                Message.SNOOZED_DAY -> res.getString(R.string.msg_tomorrow)
+                Message.SNOOZED_WEEK -> res.getString(R.string.msg_week, m.name)
+                Message.DELETED -> if (m.name.isEmpty()) res.getString(R.string.msg_deleted) else res.getString(R.string.msg_deleted_name, m.name)
+                Message.CONFIRMED -> res.getString(R.string.msg_confirmed)
+                Message.DISMISSED -> res.getString(R.string.msg_dismissed)
+                Message.CALL_BACK_TOMORROW -> res.getString(R.string.msg_call_back)
+            }
+            else -> m.toString()
+        }
+        val undo = (m as? Done)?.undo
+        val r = snack.showSnackbar(text, if (undo != null) res.getString(R.string.undo) else null, duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short)
+        if (r == SnackbarResult.ActionPerformed && undo != null) app.run { undo(); Done(Message.SAVED) }
+        nav.messageShown()
+    }
+}
