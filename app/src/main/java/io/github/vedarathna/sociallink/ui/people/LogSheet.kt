@@ -1,5 +1,9 @@
 package io.github.vedarathna.sociallink.ui.people
 
+import io.github.vedarathna.sociallink.ui.theme.Water
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -35,11 +39,11 @@ import java.time.ZoneOffset
 @Composable
 internal fun Sheet(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
     ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { Stage { content() } }
     }
 
 @Composable
-internal fun SheetTitle(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+internal fun SheetTitle(text: String) = Text(text, Modifier.entrance().semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
 
 /** Records a call, meeting or message. With one person given, saving takes one tap. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -68,7 +72,7 @@ fun LogSheet(request: LogRequest, onClose: () -> Unit) {
         val other = date != today && date != yesterday
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             @Composable fun chip(on: Boolean, text: String, pick: () -> Unit) =
-                FilterChip(on, pick, { Text(text) }, Modifier.heightIn(min = 40.dp), leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null)
+                FilterChip(on, pick, { Text(text) }, Modifier.heightIn(min = 40.dp), colors = chipColors(), leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null)
             chip(date == today, stringResource(R.string.today_word)) { date = today }
             chip(date == yesterday, stringResource(R.string.yesterday)) { date = yesterday }
             chip(other, if (other) shortDate(date) else stringResource(R.string.sheet_other_date)) { picking = true }
@@ -146,7 +150,7 @@ fun AddMenu(personId: String?, onClose: () -> Unit) {
     val person = personId?.let { LocalData.current.contact(it) }
     val people = listOfNotNull(person?.id)
     Sheet(onClose) {
-        Column {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AddRow(Icons.Rounded.Call, if (person == null) stringResource(R.string.add_log) else stringResource(R.string.add_log_with, person.first)) { onClose(); nav.log(LogRequest(people)) }
             AddRow(Icons.Rounded.EditNote, if (person == null) stringResource(R.string.add_note) else stringResource(R.string.add_note_with, person.first)) { onClose(); nav.note(person?.id) }
             AddRow(Icons.Rounded.Alarm, if (person == null) stringResource(R.string.add_reminder) else stringResource(R.string.add_reminder_with, person.first)) { onClose(); nav.open(Route.EditReminder(people)) }
@@ -158,9 +162,14 @@ fun AddMenu(personId: String?, onClose: () -> Unit) {
 }
 
 @Composable
-private fun AddRow(icon: ImageVector, text: String, onClick: () -> Unit) =
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 64.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun AddRow(icon: ImageVector, text: String, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Row(
+        Modifier.fillMaxWidth().entrance(60.dp).press(source, 0.96f).clip(Slant(16.dp)).background(Water.Ink).edge(MaterialTheme.colorScheme.primary, 16.dp).clickable(source, ripple(), role = Role.Button, onClick = onClick).heightIn(min = 58.dp).padding(start = 30.dp, end = 20.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.width(20.dp))
-        Text(text, style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.width(18.dp))
+        Text(text, style = MaterialTheme.typography.titleLarge)
     }
+}

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -101,11 +100,11 @@ fun PeopleScreen() {
                 placeholder = { Text(stringResource(R.string.people_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 trailingIcon = if (query.isEmpty()) null else { { IconButton({ query = "" }) { Icon(Icons.Rounded.Close, stringResource(R.string.people_search_clear)) } } },
-                singleLine = true, shape = CircleShape,
+                singleLine = true, shape = Slant(12.dp),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                 ),
             )
@@ -158,7 +157,7 @@ fun PeopleScreen() {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 used.forEach { c ->
                     val on = c.key in cats
-                    FilterChip(on, { cats = if (on) cats - c.key else cats + c.key }, { Text(c.label) }, Modifier.heightIn(min = 40.dp), leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null)
+                    FilterChip(on, { cats = if (on) cats - c.key else cats + c.key }, { Text(c.label) }, Modifier.heightIn(min = 40.dp), colors = chipColors(), leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null)
                 }
             }
             SwitchRow(stringResource(R.string.people_late_only), lateOnly, { lateOnly = it })
@@ -225,7 +224,7 @@ private fun PersonRow(c: Contact, onClick: () -> Unit) {
     var detail = stringResource(R.string.people_detail, rules.topCat(c).label, since)
     val late = rules.isLate(c)
     if (late) detail = stringResource(R.string.people_overdue, detail)
-    ItemRow(c.name, detail = detail, detailColor = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, onClick = onClick, leading = { Avatar(c) })
+    ItemRow(c.name, detail = detail, detailColor = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, onClick = onClick, edge = rules.topCat(c).color, leading = { Avatar(c) })
 }
 
 /** "Yesterday" to "yesterday", for use in the middle of a sentence. */

@@ -1,6 +1,6 @@
 package io.github.vedarathna.sociallink.ui.theme
 
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -17,40 +17,59 @@ import androidx.compose.ui.unit.sp
 import io.github.vedarathna.sociallink.R
 
 val Barlow = FontFamily(Font(R.font.barlow_regular), Font(R.font.barlow_medium, FontWeight.Medium), Font(R.font.barlow_semibold, FontWeight.SemiBold), Font(R.font.barlow_bold, FontWeight.Bold))
-val BarlowCondensed = FontFamily(Font(R.font.barlowcondensed_semibold, FontWeight.SemiBold), Font(R.font.barlowcondensed_bold, FontWeight.Bold), Font(R.font.barlowcondensed_bolditalic, FontWeight.Bold, FontStyle.Italic))
+val BarlowCondensed = FontFamily(
+    Font(R.font.barlowcondensed_semibold, FontWeight.SemiBold), Font(R.font.barlowcondensed_bold, FontWeight.Bold),
+    Font(R.font.barlowcondensed_bolditalic, FontWeight.Bold, FontStyle.Italic), Font(R.font.barlowcondensed_blackitalic, FontWeight.Black, FontStyle.Italic),
+)
 
-/** Calm "Deep Water": navy surfaces, one cyan accent. Red (colorScheme.error) is only for overdue items and deleting. */
+/** The "Deep Water" colours, shared with the website. Ink cards on night water, cyan to act, paper and red for what is chosen. */
+object Water {
+    val Abyss = Color(0xFF040A2C)
+    val Deep = Color(0xFF0B2A9E)
+    val Ocean = Color(0xFF1752E8)
+    val Cyan = Color(0xFF3FD8FF)
+    val Foam = Color(0xFFC9F4FF)
+    val Ink = Color(0xFF07070D)
+    val Paper = Color(0xFFF4F8FF)
+    val Red = Color(0xFFD3103A)
+    val Pink = Color(0xFFFF2E8A)
+}
+
 private val DeepWater = darkColorScheme(
-    primary = Color(0xFF5CDDFF), onPrimary = Color(0xFF00222E),
-    primaryContainer = Color(0xFF0E4A66), onPrimaryContainer = Color(0xFFC9F4FF),
+    primary = Color(0xFF5CDDFF), onPrimary = Water.Ink,
+    primaryContainer = Color(0xFF0E4A66), onPrimaryContainer = Water.Foam,
     secondary = Color(0xFFA9B8E8), onSecondary = Color(0xFF12204F),
-    secondaryContainer = Color(0xFF1B2D6B), onSecondaryContainer = Color(0xFFDCE4FF),
+    // Chosen chips and tabs: red on paper.
+    secondaryContainer = Water.Paper, onSecondaryContainer = Water.Red,
     tertiary = Color(0xFFF5C842), onTertiary = Color(0xFF3A2D00),
     tertiaryContainer = Color(0xFF574500), onTertiaryContainer = Color(0xFFFFE28A),
-    error = Color(0xFFFF8A9F), onError = Color(0xFF5C0015), errorContainer = Color(0xFF7A1029), onErrorContainer = Color(0xFFFFDADF),
-    background = Color(0xFF060C2A), onBackground = Color(0xFFF1F5FF),
-    surface = Color(0xFF060C2A), onSurface = Color(0xFFF1F5FF),
-    surfaceVariant = Color(0xFF1A2657), onSurfaceVariant = Color(0xFFB4C0E8),
-    surfaceContainerLowest = Color(0xFF040820), surfaceContainerLow = Color(0xFF0A1238), surfaceContainer = Color(0xFF0E1846),
-    surfaceContainerHigh = Color(0xFF142055), surfaceContainerHighest = Color(0xFF1B2963),
-    outline = Color(0xFF7584BC), outlineVariant = Color(0xFF26346F),
-    inverseSurface = Color(0xFFE3E9FF), inverseOnSurface = Color(0xFF111B45), inversePrimary = Color(0xFF00677F),
+    error = Color(0xFFFF7A93), onError = Color(0xFF5C0015), errorContainer = Water.Red, onErrorContainer = Color.White,
+    background = Water.Abyss, onBackground = Water.Paper,
+    surface = Water.Abyss, onSurface = Water.Paper,
+    surfaceVariant = Color(0xFF1A2657), onSurfaceVariant = Color(0xFFBECAF0),
+    surfaceContainerLowest = Water.Ink, surfaceContainerLow = Color(0xFF081040), surfaceContainer = Color(0xFF0B1550),
+    surfaceContainerHigh = Color(0xFF0E1A5E), surfaceContainerHighest = Color(0xFF17277A),
+    outline = Color(0xFF7F92D6), outlineVariant = Color(0xFF2B3D8C),
+    inverseSurface = Water.Paper, inverseOnSurface = Water.Ink, inversePrimary = Water.Red,
 )
 
 private fun body(size: Int, line: Int, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = Barlow, fontWeight = w, fontSize = size.sp, lineHeight = line.sp)
-private fun title(size: Int, line: Int) = TextStyle(fontFamily = BarlowCondensed, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = size.sp, lineHeight = line.sp)
+private fun title(size: Int, line: Int, w: FontWeight = FontWeight.Black) = TextStyle(fontFamily = BarlowCondensed, fontWeight = w, fontStyle = FontStyle.Italic, fontSize = size.sp, lineHeight = line.sp)
 
 private val Type = Typography(
-    displayLarge = title(72, 72), displayMedium = title(52, 54), displaySmall = title(40, 44),
-    headlineLarge = title(34, 38), headlineMedium = title(30, 34), headlineSmall = title(26, 30),
-    titleLarge = title(24, 28), titleMedium = body(17, 24, FontWeight.SemiBold), titleSmall = body(15, 20, FontWeight.SemiBold),
+    displayLarge = title(84, 80), displayMedium = title(60, 58), displaySmall = title(46, 46),
+    headlineLarge = title(42, 42), headlineMedium = title(34, 36), headlineSmall = title(28, 30),
+    titleLarge = title(26, 28), titleMedium = title(21, 25, FontWeight.Bold), titleSmall = title(18, 22, FontWeight.Bold),
     bodyLarge = body(17, 24), bodyMedium = body(15, 21), bodySmall = body(13, 18),
-    labelLarge = body(15, 20, FontWeight.SemiBold), labelMedium = body(13, 16, FontWeight.Medium), labelSmall = body(12, 16, FontWeight.Medium),
+    labelLarge = title(18, 22, FontWeight.Bold), labelMedium = body(13, 16, FontWeight.Medium), labelSmall = body(12, 16, FontWeight.Medium),
 )
+
+/** Two opposite corners cut off, so menus, dialogs, boxes and chips share the slanted look. */
+private fun cut(dp: Int) = CutCornerShape(topStart = 0.dp, topEnd = dp.dp, bottomEnd = 0.dp, bottomStart = dp.dp)
 
 @Composable
 fun SocialLinkTheme(content: @Composable () -> Unit) = MaterialTheme(
     colorScheme = DeepWater, typography = Type,
-    shapes = Shapes(small = RoundedCornerShape(8.dp), medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(20.dp), extraLarge = RoundedCornerShape(28.dp)),
+    shapes = Shapes(extraSmall = cut(8), small = cut(8), medium = cut(12), large = cut(18), extraLarge = cut(28)),
     content = content,
 )

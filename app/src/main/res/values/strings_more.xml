@@ -171,4 +171,6 @@
     <string name="about_fonts">Fonts</string>
     <string name="about_fonts_text">Barlow and Barlow Condensed, used under the SIL Open Font License.</string>
     <string name="about_source">View the source code</string>
+    <string name="more_lively">Moving background</string>
+    <string name="more_lively_detail">Turn off to save battery</string>
 </resources>

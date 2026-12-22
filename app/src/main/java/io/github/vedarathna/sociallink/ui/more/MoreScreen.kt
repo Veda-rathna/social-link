@@ -53,6 +53,8 @@ fun MoreScreen() {
         }
         item { Entry(Icons.Rounded.Label, R.string.more_categories, stringResource(R.string.more_categories_detail)) { nav.open(Route.CategorySettings) } }
 
+        item { Panel(Modifier.padding(vertical = 4.dp), padding = PaddingValues(start = 28.dp, end = 26.dp)) { SwitchRow(stringResource(R.string.more_lively), phone.livelyBackground, { on -> app.scope.launch { app.repo.prefs.update { it.copy(livelyBackground = on) } } }, stringResource(R.string.more_lively_detail)) } }
+
         item { SectionTitle(stringResource(R.string.more_account_help)) }
         item { Entry(Icons.Rounded.Person, R.string.more_account, phone.email) { nav.open(Route.Account) } }
         item { Entry(Icons.Rounded.Save, R.string.more_backup, stringResource(R.string.more_backup_detail)) { nav.open(Route.Backup) } }

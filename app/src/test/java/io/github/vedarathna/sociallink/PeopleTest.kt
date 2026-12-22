@@ -71,6 +71,8 @@ class PeopleTest : ScreenTest() {
         open(Route.People, Route.Person("arun"))
         rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasSetTextAction())
         rule.onNode(hasSetTextAction()).performTextInput("Tent")
+        // Without a real keyboard the + button stays on the screen, so the field is moved up from under it.
+        rule.onAllNodes(hasScrollToNodeAction()).onLast().performTouchInput { swipeUp(startY = centerY, endY = centerY - 500f) }; settle()
         tapIcon("Add this gift idea")
         until { data.giftsFor("arun").any { it.text == "Tent" } }
         rule.onNodeWithContentDescription("Given: Kindle").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)

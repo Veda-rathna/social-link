@@ -1,5 +1,15 @@
 package io.github.vedarathna.sociallink.ui.people
 
+import io.github.vedarathna.sociallink.ui.theme.Water
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.*
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -117,12 +127,13 @@ private fun Header(c: Contact) {
     val scope = rememberCoroutineScope()
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Avatar(c, 96.dp)
-        Spacer(Modifier.height(12.dp))
+        RingedAvatar(c)
+        Spacer(Modifier.height(14.dp))
         // Focusable so that opening the tablet's second pane never lands on the gift field and opens the keyboard.
-        Text(c.name, Modifier.focusable().semantics { heading() }, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(c.name, Modifier.focusable().entrance((-120).dp).slab(Water.Pink, 18.dp, 6.dp, 6.dp).clip(Slant(18.dp)).background(Water.Paper).padding(horizontal = 30.dp, vertical = 6.dp).semantics { heading() }, color = Water.Ink, style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(10.dp))
         if (c.nick.isNotBlank()) Text(c.nick, style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Center)
-        Text(rules.ranked(c).joinToString(", ") { it.label }, style = MaterialTheme.typography.bodyMedium, color = rules.topCat(c).color, textAlign = TextAlign.Center)
+        Text(rules.ranked(c).joinToString(", ") { it.label }, Modifier.entrance().clip(Slant(8.dp)).background(Water.Ink).padding(horizontal = 18.dp, vertical = 3.dp), style = MaterialTheme.typography.titleSmall, color = rules.topCat(c).color, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         val last = data.lastTalked(c.id)
         val goal = rules.keepDays(c)
@@ -147,10 +158,23 @@ private fun Header(c: Contact) {
     }
 }
 
+/** The photo inside two broken rings that turn slowly in the colour of the person's category. */
+@Composable
+private fun RingedAvatar(c: Contact) {
+    val color = LocalRules.current.topCat(c).color
+    val turn = if (LocalMotion.current) rememberInfiniteTransition(label = "ring").animateFloat(0f, 360f, infiniteRepeatable(tween(24_000, easing = LinearEasing)), label = "ring") else remember { mutableFloatStateOf(20f) }
+    Box(Modifier.popIn().size(136.dp).drawBehind {
+        val line = Stroke(4.dp.toPx())
+        rotate(turn.value) { listOf(0f to 100f, 130f to 60f, 220f to 90f).forEach { (from, sweep) -> drawArc(color, from, sweep, false, style = line) } }
+        val gap = 9.dp.toPx()
+        rotate(-turn.value * 2) { listOf(20f to 40f, 160f to 110f).forEach { (from, sweep) -> drawArc(Water.Paper, from, sweep, false, Offset(gap, gap), Size(size.width - gap * 2, size.height - gap * 2), 0.6f, Stroke(1.5.dp.toPx())) } }
+    }, contentAlignment = Alignment.Center) { Avatar(c, 104.dp) }
+}
+
 @Composable
 private fun Section(title: String, action: String? = null, onAction: () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) = Column {
     SectionTitle(title, action = action, onAction = onAction)
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) { Column(Modifier.padding(vertical = 4.dp), content = content) }
+    Panel(padding = PaddingValues(start = 12.dp, end = 10.dp, top = 6.dp, bottom = 6.dp), content = content)
 }
 
 private val RowPadding = Modifier.padding(horizontal = 16.dp)
@@ -207,7 +231,7 @@ private fun Gifts(c: Contact, gifts: List<Gift>, focusField: Boolean) {
                         Icon(Icons.Rounded.Delete, stringResource(R.string.delete), tint = MaterialTheme.colorScheme.onErrorContainer)
                     }
                 }) {
-                    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).heightIn(min = 56.dp).padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().background(if (swipe.dismissDirection == SwipeToDismissBoxValue.Settled) Color.Transparent else Water.Ink).heightIn(min = 56.dp).padding(start = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         val given = g.given.isNotEmpty()
                         val mark = stringResource(R.string.person_gift_mark, g.text)
                         Checkbox(given, { on -> app.run({ nav.say(it) }) { save(g.with("given" to if (on) today.toString() else "")) } }, Modifier.semantics { contentDescription = mark })
@@ -228,7 +252,7 @@ private fun Gifts(c: Contact, gifts: List<Gift>, focusField: Boolean) {
         }
         OutlinedTextField(
             text, { text = it.take(200) }, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).focusRequester(focus),
-            placeholder = { Text(stringResource(R.string.person_gift_hint)) }, singleLine = true, shape = MaterialTheme.shapes.medium,
+            placeholder = { Text(stringResource(R.string.person_gift_hint)) }, singleLine = true, colors = boxColors(), shape = MaterialTheme.shapes.medium,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { add() }),
             trailingIcon = { IconButton({ add() }, enabled = text.isNotBlank()) { Icon(Icons.Rounded.Add, stringResource(R.string.person_gift_add)) } },
@@ -354,13 +378,13 @@ private fun Closed(c: Contact) {
 private fun Expandable(personId: String, title: String, content: @Composable ColumnScope.() -> Unit) {
     var open by rememberSaveable(personId, title) { mutableStateOf(false) }
     val state = stringResource(if (open) R.string.person_hide else R.string.person_show)
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(onClickLabel = state) { open = !open }.semantics { stateDescription = state }.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+    Panel(Modifier.padding(vertical = 4.dp), padding = PaddingValues(start = 28.dp, end = 26.dp)) {
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel = state) { open = !open }.semantics { stateDescription = state }.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
+            val turn by animateFloatAsState(if (open) 180f else 0f, spring(Spring.DampingRatioMediumBouncy), label = "arrow")
+            Icon(Icons.Rounded.ExpandMore, null, Modifier.rotate(turn))
         }
-        if (open) Column(Modifier.padding(bottom = 8.dp), content = content)
-        rowDivider()
+        AnimatedVisibility(open) { Column(Modifier.padding(bottom = 8.dp), content = content) }
     }
 }
 

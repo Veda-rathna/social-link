@@ -55,6 +55,12 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 - `work/`: background work.
 - `widget/`: the Home Screen widget.
 
+## Look and movement
+
+- The style matches the website: night water, leaning ink cards, red on paper for what is chosen. All shapes are drawn in code (`ui/kit/Sea.kt`, `ui/kit/Style.kt`, `ui/theme/Theme.kt`); there is no artwork from any game.
+- Rows arrive one after another inside a `Stage`. Changing tabs sweeps bands across the screen (`Wipe`), and finishing something sprays shards (`Splash`).
+- The background stands still when Android's animations are off, when the battery saver is on, or when "Moving background" is turned off under More.
+
 ## Reminders, notes and visiting cards
 
 - A reminder is saved as an `event` with `"reminder": true`, because the server has no kind of its own for it. The website shows it as an event.

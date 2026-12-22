@@ -1,5 +1,14 @@
 package io.github.vedarathna.sociallink.ui.kit
 
+import io.github.vedarathna.sociallink.ui.theme.Water
+import io.github.vedarathna.sociallink.ui.theme.BarlowCondensed
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.border
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -61,10 +70,10 @@ fun ListScreen(
 /** The bar at the top of a screen. Handles the status bar. */
 @Composable
 fun ScreenBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) =
-    Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = if (onBack == null) 16.dp else 4.dp, end = 4.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).ghost(title.uppercase(), MaterialTheme.colorScheme.secondary.copy(alpha = 0.17f), if (onBack == null) 118.dp else 84.dp, alignEnd = false, up = 22.dp).padding(start = if (onBack == null) 20.dp else 4.dp, end = 4.dp).heightIn(min = if (onBack == null) 80.dp else 64.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
-        Column(Modifier.weight(1f).padding(vertical = 8.dp, horizontal = if (onBack == null) 0.dp else 4.dp)) {
-            Text(title, Modifier.semantics { heading() }, style = if (onBack == null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(Modifier.weight(1f).entrance((-70).dp).padding(vertical = 8.dp, horizontal = if (onBack == null) 0.dp else 4.dp)) {
+            Text(title, Modifier.semantics { heading() }, style = if (onBack == null) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         actions()
@@ -75,8 +84,8 @@ fun ScreenBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = n
 fun FormScreen(title: String, onClose: () -> Unit, onSave: () -> Unit, saveEnabled: Boolean = true, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxSize().imePadding()) {
     Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = 4.dp, end = 12.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClose) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) }
-        Text(title, Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Button(onSave, Modifier.heightIn(min = 48.dp), enabled = saveEnabled) { Text(stringResource(R.string.save)) }
+        Text(title, Modifier.weight(1f).entrance().padding(horizontal = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        MainButton(stringResource(R.string.save), onSave, enabled = saveEnabled)
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = MaxContentWidth).fillMaxSize().verticalScrollForm().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 32.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
@@ -86,48 +95,70 @@ fun FormScreen(title: String, onClose: () -> Unit, onSave: () -> Unit, saveEnabl
 /** Small heading above a group of rows, with an optional action such as "See all". */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) =
-    Row(modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary)
+    Row(modifier.fillMaxWidth().entrance().padding(top = 16.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.padding(start = 2.dp, end = 10.dp).size(16.dp, 18.dp).clip(Slant(7.dp)).background(MaterialTheme.colorScheme.primary))
+        Text(text, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = Water.Foam)
         if (action != null) TextButton(onAction, Modifier.heightIn(min = 48.dp)) { Text(action) }
     }
 
 /** The one main action on a screen or card. */
 @Composable
 fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) =
-    Button(onClick, modifier.heightIn(min = 48.dp), enabled, contentPadding = PaddingValues(horizontal = 18.dp)) { ButtonContent(text, icon) }
+    LeaningButton(text, onClick, modifier, icon, enabled, MaterialTheme.colorScheme.primary, Water.Ink, null)
 
 /** Any other action. */
 @Composable
 fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, danger: Boolean = false, enabled: Boolean = true) =
-    FilledTonalButton(onClick, modifier.heightIn(min = 48.dp), enabled, contentPadding = PaddingValues(horizontal = 16.dp),
-        colors = if (danger) ButtonDefaults.filledTonalButtonColors(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer) else ButtonDefaults.filledTonalButtonColors()) { ButtonContent(text, icon) }
+    if (danger) LeaningButton(text, onClick, modifier, icon, enabled, MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer, null)
+    else LeaningButton(text, onClick, modifier, icon, enabled, MaterialTheme.colorScheme.surfaceContainerHigh, Water.Foam, BorderStroke(1.dp, Water.Foam.copy(alpha = 0.35f)))
 
 @Composable
-private fun ButtonContent(text: String, icon: ImageVector?) {
-    if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
-    Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun LeaningButton(text: String, onClick: () -> Unit, modifier: Modifier, icon: ImageVector?, enabled: Boolean, fill: Color, ink: Color, border: BorderStroke?) {
+    val source = remember { MutableInteractionSource() }
+    Button(onClick, modifier.heightIn(min = 48.dp).press(source), enabled, Slant(), ButtonDefaults.buttonColors(fill, ink, MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)),
+        elevation = null, border = border, contentPadding = PaddingValues(horizontal = 24.dp), interactionSource = source) {
+        if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
+        Text(text, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
-/** A group of related content on a slightly lighter surface. */
+/** True inside a card, where rows are plain. Outside one each row is its own leaning strip. */
+private val LocalInCard = compositionLocalOf { false }
+
+/** A leaning ink card with a coloured edge. [ghost] is a large faint number or word drawn behind the content. */
 @Composable
-fun Panel(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)
-    if (onClick == null) Card(modifier.fillMaxWidth(), colors = colors) { Column(Modifier.padding(16.dp), content = content) }
-    else Card(onClick, modifier.fillMaxWidth(), colors = colors) { Column(Modifier.padding(16.dp), content = content) }
+fun Panel(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, edge: Color = MaterialTheme.colorScheme.primary, ghost: String = "", padding: PaddingValues = PaddingValues(start = 30.dp, end = 22.dp, top = 14.dp, bottom = 14.dp), content: @Composable ColumnScope.() -> Unit) {
+    val lean = 18.dp
+    val source = remember { MutableInteractionSource() }
+    Column(
+        modifier.fillMaxWidth().entrance().press(source, 0.975f).clip(Slant(lean)).background(Brush.horizontalGradient(listOf(Water.Ink, CardEnd))).edge(edge, lean)
+            .then(if (ghost.isEmpty()) Modifier else Modifier.ghost(ghost, edge.copy(alpha = 0.2f)))
+            .then(if (onClick == null) Modifier else Modifier.clickable(source, ripple(), onClick = onClick))
+            .padding(padding),
+    ) { CompositionLocalProvider(LocalInCard provides true) { content() } }
 }
 
-/** A plain row: optional leading item, title, one line of detail, optional trailing item. At least 56 dp tall. */
+private val CardEnd = Color(0xF2101A4E)
+
+/** A row: optional leading item, title, one line of detail, optional trailing item. At least 56 dp tall. */
 @Composable
 fun ItemRow(
     title: String, modifier: Modifier = Modifier, detail: String? = null, detailColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    onClick: (() -> Unit)? = null, leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null,
-) = Row(modifier.fillMaxWidth().then(if (onClick != null) Modifier.clip(MaterialTheme.shapes.medium).clickable(onClick = onClick) else Modifier).heightIn(min = 56.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-    if (leading != null) { leading(); Spacer(Modifier.width(14.dp)) }
-    Column(Modifier.weight(1f)) {
-        Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (!detail.isNullOrEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = detailColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    onClick: (() -> Unit)? = null, edge: Color = MaterialTheme.colorScheme.primary, leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null, more: String = "",
+) {
+    val source = remember { MutableInteractionSource() }
+    val tap = if (onClick == null) Modifier else Modifier.clickable(source, ripple(), onClick = onClick)
+    val look = if (LocalInCard.current) Modifier.then(tap).heightIn(min = 56.dp).padding(vertical = 8.dp)
+    else Modifier.padding(vertical = 4.dp).entrance().press(source, 0.97f).clip(Slant(12.dp)).background(Brush.horizontalGradient(listOf(Water.Ink, CardEnd))).edge(edge, 12.dp).then(tap).heightIn(min = 60.dp).padding(start = 24.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
+    Row(modifier.fillMaxWidth().then(look), verticalAlignment = Alignment.CenterVertically) {
+        if (leading != null) { leading(); Spacer(Modifier.width(14.dp)) }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!detail.isNullOrEmpty()) Text(detail, style = MaterialTheme.typography.bodyMedium, color = detailColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (more.isNotEmpty()) Text(more, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (trailing != null) { Spacer(Modifier.width(8.dp)); trailing() }
     }
-    if (trailing != null) { Spacer(Modifier.width(8.dp)); trailing() }
 }
 
 /** A person's photo, or their initials in their top category's colour. */
@@ -135,9 +166,9 @@ fun ItemRow(
 fun Avatar(c: Contact, size: Dp = 44.dp) {
     val color = LocalRules.current.topCat(c).color
     val photo = rememberPhoto(c.photo)
-    Box(Modifier.size(size).clip(CircleShape).background(color.copy(alpha = 0.18f)).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size).clip(CircleShape).background(Brush.linearGradient(listOf(color.copy(alpha = 0.42f), color.copy(alpha = 0.1f)))).border(size / 22, color, CircleShape).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
         if (photo != null) androidx.compose.foundation.Image(photo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Text(remember(c.name) { initials(c.name) }, color = color, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.36f).sp, maxLines = 1)
+        else Text(remember(c.name) { initials(c.name) }, color = Water.Paper, fontFamily = BarlowCondensed, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, fontSize = (size.value * 0.44f).sp, maxLines = 1)
     }
 }
 
@@ -147,9 +178,9 @@ fun initials(name: String): String = name.split(' ').filter { it.isNotBlank() }.
 @Composable
 fun EmptyState(icon: ImageVector, title: String, text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) =
     Column(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, null, Modifier.size(44.dp), tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(16.dp))
-        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Box(Modifier.popIn().bob().slab(Water.Pink, 20.dp, 7.dp, 7.dp).clip(Slant(20.dp)).background(Water.Paper).size(112.dp, 84.dp), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(46.dp), tint = Water.Red) }
+        Spacer(Modifier.height(24.dp))
+        Text(title, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(6.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         if (action != null) { Spacer(Modifier.height(20.dp)); MainButton(action, onAction) }

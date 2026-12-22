@@ -1,5 +1,8 @@
 package io.github.vedarathna.sociallink.ui.today
 
+import java.time.LocalDate
+import io.github.vedarathna.sociallink.rules.daysBetween
+import io.github.vedarathna.sociallink.ui.theme.Water
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -43,6 +46,14 @@ fun itemIcon(item: TodayItem): ImageVector = when (item) {
     is TodayItem.MissedCall -> Icons.AutoMirrored.Rounded.PhoneMissed
     is TodayItem.Reminder -> Icons.Rounded.Alarm
     else -> Icons.Rounded.Event
+}
+
+/** The big faint number on a card: the age reached, or how many days it has been. */
+@Composable
+private fun ghostOf(item: TodayItem, today: LocalDate): String = when (item) {
+    is TodayItem.Date -> item.item.years?.toString() ?: ""
+    is TodayItem.CatchUp -> LocalData.current.lastTalked(item.contact.id)?.let { daysBetween(it, today).toString() } ?: "?"
+    else -> ""
 }
 
 /** The round picture at the start of a card: the person, or an icon for an event. */
@@ -128,12 +139,17 @@ fun TodayCard(item: TodayItem, modifier: Modifier = Modifier, buttons: Boolean =
         }
     }
 
-    Panel(modifier, onClick = openRoute(item, person)?.let { r -> { nav.open(r) } }) {
+    val edge = when (item) {
+        is TodayItem.MissedCall, is TodayItem.MissedEvent -> Water.Pink
+        is TodayItem.Reminder -> MaterialTheme.colorScheme.tertiary
+        else -> person?.let { LocalRules.current.topCat(it).color } ?: MaterialTheme.colorScheme.primary
+    }
+    Panel(modifier, onClick = openRoute(item, person)?.let { r -> { nav.open(r) } }, edge = edge, ghost = ghostOf(item, today)) {
         Row(verticalAlignment = Alignment.Top) {
             Leading(person, itemIcon(item))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = if (item is TodayItem.Reminder) 3 else 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = MaterialTheme.typography.titleLarge, maxLines = if (item is TodayItem.Reminder) 3 else 1, overflow = TextOverflow.Ellipsis)
                 Text(detail, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis,
                     color = if (item is TodayItem.CatchUp) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 if (extra.isNotEmpty()) Text(extra, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)

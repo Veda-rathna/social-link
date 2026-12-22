@@ -176,7 +176,7 @@ fun EditPersonScreen(id: String?, scan: Boolean = false) {
                     val on = cat.key in f.cats
                     FilterChip(on, {
                         if (!on) f = f.copy(cats = ArrayList(f.cats + cat.key)) else if (f.cats.size > 1) f = f.copy(cats = ArrayList(f.cats - cat.key))
-                    }, { Text(cat.label) }, Modifier.heightIn(min = 40.dp), leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null)
+                    }, { Text(cat.label) }, Modifier.heightIn(min = 40.dp), colors = chipColors(), leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null)
                 }
             }
         }

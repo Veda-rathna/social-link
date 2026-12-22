@@ -1,5 +1,12 @@
 package io.github.vedarathna.sociallink.ui.calendar
 
+import io.github.vedarathna.sociallink.ui.theme.Water
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -117,7 +124,10 @@ private fun MonthHeader(month: YearMonth, away: Boolean, onToday: () -> Unit, on
     FlowRow(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
         val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault())
         Row(Modifier.semantics(mergeDescendants = true) { heading(); contentDescription = name + " " + month.year }, verticalAlignment = Alignment.CenterVertically) {
-            Text(month.monthValue.toString(), Modifier.clearAndSetSemantics {}.padding(end = 4.dp), style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary)
+            AnimatedContent(month, Modifier.clearAndSetSemantics {}.padding(end = 4.dp), label = "month", transitionSpec = {
+                val up = if (targetState > initialState) 1 else -1
+                (slideInVertically(spring(Spring.DampingRatioMediumBouncy)) { it * up } + fadeIn()) togetherWith (slideOutVertically { -it * up } + fadeOut())
+            }) { Text(it.monthValue.toString(), style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary) }
             Column(Modifier.padding(start = 8.dp).clearAndSetSemantics {}) {
                 Text(name, style = MaterialTheme.typography.headlineSmall)
                 Text(month.year.toString(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -163,20 +173,21 @@ private fun DayCell(day: LocalDate, mark: Mark?, selected: Boolean, today: Boole
         if (count > 0) add(pluralStringResource(R.plurals.cal_day_items, count, count))
         if (mark != null && mark.open > 0) add(pluralStringResource(R.plurals.cal_day_open, mark.open, mark.open))
     }.joinToString(", ")
-    val shape = MaterialTheme.shapes.medium
+    val shape = Slant(9.dp)
+    val chosen by animateFloatAsState(if (selected) 1f else 0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), label = "day")
+    val fill = if (selected) Water.Paper else if (today) Water.Red else Color.Transparent
     Column(
-        modifier.padding(2.dp).clip(shape).background(if (selected) colors.primary else colors.background)
-            .then(if (today) Modifier.border(2.dp, colors.primary, shape) else Modifier)
+        modifier.padding(2.dp).graphicsLayer { scaleX = 1 + chosen * .08f; scaleY = scaleX }.then(if (selected) Modifier.slab(Water.Pink, 9.dp, 3.dp, 3.dp) else Modifier).clip(shape).background(fill)
             .selectable(selected, onClick = onClick).heightIn(min = 48.dp).padding(vertical = 4.dp)
             .semantics { contentDescription = said },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Text(day.dayOfMonth.toString(), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium, color = if (selected) colors.onPrimary else colors.onBackground, maxLines = 1, softWrap = false)
+        Text(day.dayOfMonth.toString(), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium, color = if (selected) Water.Red else colors.onBackground, maxLines = 1, softWrap = false)
         Row(Modifier.height(6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             if (mark != null) {
-                if (mark.dates > 0) Dot(if (selected) colors.onPrimary else colors.tertiary)
-                if (mark.events > 0) Dot(if (selected) colors.onPrimary else colors.primary)
-                if (mark.open > 0) Dot(if (selected) colors.onPrimary else colors.error)
+                if (mark.dates > 0) Dot(if (selected) Water.Ink else if (today) Water.Paper else colors.tertiary)
+                if (mark.events > 0) Dot(if (selected) Water.Ink else if (today) Water.Paper else colors.primary)
+                if (mark.open > 0) Dot(if (selected) Water.Ink else if (today) Water.Paper else colors.error)
             }
         }
     }
@@ -224,10 +235,9 @@ internal fun EventRow(e: io.github.vedarathna.sociallink.data.Event, showDate: B
     val who = e.share?.let { if (inShared) "" else stringResource(R.string.cal_shared_circle, it.group.name) } ?: data.names(e.people)
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         ItemRow(
-            e.title, detail = line.ifEmpty { who }, onClick = { nav.open(Route.EditEvent(e.id, ownerId = e.share?.ownerId, circleId = e.share?.group?.id)) },
+            e.title, detail = line.ifEmpty { who }, more = if (line.isEmpty()) "" else who, onClick = { nav.open(Route.EditEvent(e.id, ownerId = e.share?.ownerId, circleId = e.share?.group?.id)) },
             leading = { Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { Icon(eventIcon(e), null, tint = MaterialTheme.colorScheme.primary) } },
         )
-        if (line.isNotEmpty() && who.isNotEmpty()) Text(who, Modifier.padding(start = 58.dp).offset(y = (-6).dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         if (unanswered) FlowRow(Modifier.fillMaxWidth().padding(start = 58.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.cal_did_it_happen), Modifier.fillMaxWidth().padding(bottom = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
             SoftButton(stringResource(R.string.cal_happened), { app.run({ nav.say(it) }) { eventHappened(e) } })

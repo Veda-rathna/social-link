@@ -1,7 +1,34 @@
 package io.github.vedarathna.sociallink.ui
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.*
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import io.github.vedarathna.sociallink.rules.TodayFilter
+import io.github.vedarathna.sociallink.ui.kit.*
+import io.github.vedarathna.sociallink.ui.theme.Water
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -50,8 +77,11 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
     val phone = app.repo.phone.collectAsStateWithLifecycle(null).value
     var today by remember { mutableStateOf(app.today()) }
     LifecycleResumeEffect(Unit) { today = app.today(); onPauseOrDispose {} }
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        if (data == null || phone == null) return@Surface
+    val motion = rememberMotion()
+    val splash = remember { Splash() }
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground, LocalMotion provides motion, LocalSplash provides splash) { SplashLayer(splash, motion) {
+        Sea(motion && phone?.livelyBackground != false)
+        if (data == null || phone == null) return@SplashLayer
         val rules = remember(data, today) { Rules(data, today) }
         val stack = rememberNavBackStack(*start.toTypedArray())
         val nav = remember(stack) { Nav(stack) }
@@ -66,10 +96,10 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
                 Shell(nav, stack, phone)
             }
         }
-    }
+    } }
 }
 
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@OptIn(ExperimentalMaterial3AdaptiveApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     val snack = remember { SnackbarHostState() }
@@ -78,53 +108,63 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     val top = stack.last()
     val tab = tabs.lastOrNull { it.route in stack } ?: tabs[0]
     val isTab = tabs.any { it.route == top }
-    val showFab = top == Route.Today || top == Route.People || top == Route.Calendar || top is Route.Person
-    val fab: @Composable () -> Unit = { FloatingActionButton({ nav.addMenuOpen = true }, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Icon(Icons.Rounded.Add, stringResource(R.string.add)) } }
+    // Out of the way while typing, so it never covers the button inside a text box.
+    val showFab = !WindowInsets.isImeVisible && (top == Route.Today || top == Route.People || top == Route.Calendar || top is Route.Person)
+    val motion = LocalMotion.current
+    val order = tabs.indexOf(tab)
+    // Set while drawing, so the change that starts a transition still sees the tab that is being left.
+    val before = remember { intArrayOf(order, order) }
+    if (before[1] != order) { before[0] = before[1]; before[1] = order }
+    val backwards = before[1] < before[0]
+    val due = LocalRules.current.let { remember(it) { it.dueNow(TodayFilter.ALL).size } }
+    val fab: @Composable () -> Unit = { AddButton(nav.addMenuOpen) { nav.addMenuOpen = true } }
     val listDetail = rememberListDetailSceneStrategy<NavKey>()
     Row(Modifier.fillMaxSize()) {
-        if (wide) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, header = { Box(Modifier.padding(top = 12.dp)) { fab() } }) {
+        if (wide) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f), header = { Box(Modifier.padding(top = 12.dp)) { fab() } }) {
             Spacer(Modifier.height(12.dp))
             tabs.forEach { t -> NavigationRailItem(tab == t, { nav.tab(t.route) }, { Icon(t.icon, null) }, label = { Text(stringResource(t.label)) }) }
         }
         Scaffold(
-            Modifier.weight(1f), containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets(0),
+            Modifier.weight(1f), containerColor = Color.Transparent, contentWindowInsets = WindowInsets(0),
             snackbarHost = { SnackbarHost(snack) },
             floatingActionButton = { if (!wide && showFab) Box(if (isTab) Modifier else Modifier.navigationBarsPadding()) { fab() } },
             bottomBar = {
-                if (!wide && isTab) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    tabs.forEach { t -> NavigationBarItem(tab == t, { nav.tab(t.route) }, { Icon(t.icon, null) }, label = { Text(stringResource(t.label)) }) }
-                }
+                if (!wide) AnimatedVisibility(isTab, enter = slideInVertically(tween(300, easing = SwiftOut)) { it } + expandVertically(tween(1)), exit = slideOutVertically(tween(180)) { it } + shrinkVertically(tween(1, 180))) { TabBar(tab, due) { nav.tab(it.route) } }
             },
         ) { pad ->
             NavDisplay(
                 stack, Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()), onBack = { nav.back() }, sceneStrategies = listOf(listDetail),
+                transitionSpec = { slide(if (isTab) !backwards else true, isTab) },
+                popTransitionSpec = { slide(if (isTab && before[0] != before[1]) !backwards else false, isTab) },
+                predictivePopTransitionSpec = { slide(false, false) },
                 entryProvider = entryProvider {
-                    entry<Route.Today> { TodayScreen() }
-                    entry<Route.People>(metadata = ListDetailSceneStrategy.listPane()) { PeopleScreen() }
-                    entry<Route.Calendar> { CalendarScreen() }
-                    entry<Route.More> { MoreScreen() }
-                    entry<Route.Due> { DueScreen(it.filter) }
-                    entry<Route.Person>(metadata = ListDetailSceneStrategy.detailPane()) { PersonScreen(it.id) }
-                    entry<Route.EditPerson> { EditPersonScreen(it.id, it.scan) }
-                    entry<Route.EditMemory> { EditMemoryScreen(it.personId, it.id) }
-                    entry<Route.LinkPeople> { LinkPeopleScreen(it.personId) }
-                    entry<Route.EditEvent> { EditEventScreen(it) }
-                    entry<Route.EditReminder> { EditReminderScreen(null, it.people) }
-                    entry<Route.Circles> { CirclesScreen() }
-                    entry<Route.CircleDetail> { CircleScreen(it.id) }
-                    entry<Route.SharedCircleDetail> { SharedCircleScreen(it.ownerId, it.id) }
-                    entry<Route.EditCircle> { EditCircleScreen(it.id) }
-                    entry<Route.History> { HistoryScreen() }
-                    entry<Route.ReminderSettings> { ReminderSettingsScreen() }
-                    entry<Route.CategorySettings> { CategorySettingsScreen() }
-                    entry<Route.Account> { AccountScreen() }
-                    entry<Route.Backup> { BackupScreen() }
-                    entry<Route.Help> { HelpScreen() }
-                    entry<Route.About> { AboutScreen() }
+                    entry<Route.Today> { Stage { TodayScreen() } }
+                    entry<Route.People>(metadata = ListDetailSceneStrategy.listPane()) { Stage { PeopleScreen() } }
+                    entry<Route.Calendar> { Stage { CalendarScreen() } }
+                    entry<Route.More> { Stage { MoreScreen() } }
+                    entry<Route.Due> { Stage { DueScreen(it.filter) } }
+                    entry<Route.Person>(metadata = ListDetailSceneStrategy.detailPane()) { Stage { PersonScreen(it.id) } }
+                    entry<Route.EditPerson> { Stage { EditPersonScreen(it.id, it.scan) } }
+                    entry<Route.EditMemory> { Stage { EditMemoryScreen(it.personId, it.id) } }
+                    entry<Route.LinkPeople> { Stage { LinkPeopleScreen(it.personId) } }
+                    entry<Route.EditEvent> { Stage { EditEventScreen(it) } }
+                    entry<Route.EditReminder> { Stage { EditReminderScreen(null, it.people) } }
+                    entry<Route.Circles> { Stage { CirclesScreen() } }
+                    entry<Route.CircleDetail> { Stage { CircleScreen(it.id) } }
+                    entry<Route.SharedCircleDetail> { Stage { SharedCircleScreen(it.ownerId, it.id) } }
+                    entry<Route.EditCircle> { Stage { EditCircleScreen(it.id) } }
+                    entry<Route.History> { Stage { HistoryScreen() } }
+                    entry<Route.ReminderSettings> { Stage { ReminderSettingsScreen() } }
+                    entry<Route.CategorySettings> { Stage { CategorySettingsScreen() } }
+                    entry<Route.Account> { Stage { AccountScreen() } }
+                    entry<Route.Backup> { Stage { BackupScreen() } }
+                    entry<Route.Help> { Stage { HelpScreen() } }
+                    entry<Route.About> { Stage { AboutScreen() } }
                 },
             )
         }
     }
+    Wipe(tab, motion, backwards)
     val person = (top as? Route.Person)?.id
     if (nav.addMenuOpen) AddMenu(person) { nav.addMenuOpen = false }
     nav.logRequest?.let { LogSheet(it) { nav.closeLog() } }
@@ -132,14 +172,70 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     DidYouTalk(phone)
 }
 
+/** The next screen slides in over the water while the old one leaves quickly, so the two are never read on top of each other. */
+private fun slide(forward: Boolean, tab: Boolean): ContentTransform {
+    val side = if (forward) 1 else -1
+    val part = if (tab) 5 else 2
+    return (slideInHorizontally(tween(380, easing = SwiftOut)) { it / part * side } + fadeIn(tween(240, 70)) + scaleIn(tween(380, easing = SwiftOut), 0.96f)) togetherWith
+        (slideOutHorizontally(tween(200)) { -it / 5 * side } + fadeOut(tween(110)))
+}
+
+/** The red + button. It lands with a bounce and turns while its menu is open. */
+@Composable
+private fun AddButton(open: Boolean, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val turn by animateFloatAsState(if (open) 135f else 0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), label = "add")
+    Box(
+        Modifier.popIn(180).press(source, 0.88f).slab(Water.Paper, 14.dp, 5.dp, 5.dp).clip(Slant(14.dp)).background(Water.Red).clickable(source, ripple(), role = Role.Button, onClick = onClick).size(68.dp, 56.dp),
+        contentAlignment = Alignment.Center,
+    ) { Icon(Icons.Rounded.Add, stringResource(R.string.add), Modifier.size(34.dp).rotate(turn), tint = Color.White) }
+}
+
+/** The four tabs. A paper marker slides to the chosen one, which turns red. */
+@Composable
+private fun TabBar(chosen: Tab, due: Int, onPick: (Tab) -> Unit) {
+    val haptic = LocalHapticFeedback.current
+    val at by animateFloatAsState(tabs.indexOf(chosen).toFloat(), spring(0.62f, Spring.StiffnessMediumLow), label = "tab")
+    Row(
+        Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Water.Ink.copy(alpha = 0.8f), Water.Ink))).drawBehind {
+            drawLine(Water.Cyan, Offset.Zero, Offset(size.width, 0f), 2.dp.toPx())
+        }.navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp).drawBehind {
+            val w = size.width / tabs.size; val lean = 14.dp.toPx(); val gap = 3.dp.toPx(); val slip = 5.dp.toPx()
+            val marker = slant(Size(w - gap * 2, size.height), lean)
+            translate(at * w + gap + slip, slip) { drawPath(marker, Water.Pink) }
+            translate(at * w + gap, 0f) { drawPath(marker, Water.Paper) }
+        }.selectableGroup(),
+    ) {
+        tabs.forEach { t ->
+            val on = t == chosen
+            val color by animateColorAsState(if (on) Water.Red else Water.Foam, tween(160), label = "tabColor")
+            val lift by animateFloatAsState(if (on) 1.14f else 1f, spring(Spring.DampingRatioHighBouncy, Spring.StiffnessMediumLow), label = "tabIcon")
+            Column(
+                Modifier.weight(1f).clip(Slant(14.dp)).selectable(on, role = Role.Tab) { if (!on) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); onPick(t) }.heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+            ) {
+                Box {
+                    Icon(t.icon, null, Modifier.size(24.dp).scale(lift), tint = color)
+                    if (t.route == Route.Today && due > 0) Text(if (due > 99) "99+" else due.toString(), Modifier.align(Alignment.TopEnd).offset(16.dp, (-3).dp).popIn(300).clip(Slant(4.dp)).background(Water.Red).padding(horizontal = 6.dp).clearAndSetSemantics {}, color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                }
+                BasicText(stringResource(t.label), style = MaterialTheme.typography.titleSmall.copy(color = color), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(10.sp, MaterialTheme.typography.titleSmall.fontSize))
+            }
+        }
+    }
+}
+
+private val celebrated = setOf(Message.SAVED, Message.LOGGED, Message.DONE, Message.CONFIRMED, Message.NOTE_SAVED, Message.CLEARED)
+
 /** Shows what an action did, with Undo when it can be undone. */
 @Composable
 private fun Messages(nav: Nav, snack: SnackbarHostState) {
     val app = LocalApp.current
     val res = LocalContext.current.resources
     val m = nav.message
+    val splash = LocalSplash.current
     LaunchedEffect(m) {
         if (m == null) return@LaunchedEffect
+        if (m is Done && m.message in celebrated) splash.burst()
         val text = when (m) {
             is Done -> when (m.message) {
                 Message.SAVED -> res.getString(R.string.msg_saved)
