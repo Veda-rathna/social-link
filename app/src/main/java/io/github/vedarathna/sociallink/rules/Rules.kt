@@ -34,11 +34,16 @@ sealed interface TodayItem {
     val key: String
     class Date(val item: DateItem, val gifts: List<String>) : TodayItem { override val key = item.key }
     class Upcoming(val event: Event, val daysLeft: Int) : TodayItem { override val key = "ev|" + event.id }
+    /** [daysLeft] is negative when the reminder is overdue. */
+    class Reminder(val event: Event, val daysLeft: Int) : TodayItem { override val key = "re|" + event.id }
     class MissedEvent(val event: Event) : TodayItem { override val key = "me|" + event.id }
     class MissedCall(val interaction: Interaction) : TodayItem { override val key = "mi|" + interaction.id }
     /** [daysSince] is null when no talk was ever logged. */
     class CatchUp(val contact: Contact, val daysSince: Int?, val goal: Int) : TodayItem { override val key = "kt|" + contact.id }
 }
+
+/** What the Today screen can be limited to. */
+enum class TodayFilter { ALL, BIRTHDAYS, EVENTS, RECONNECT, REMINDERS }
 
 /** All decisions about who and what is due. No Android code, so it can be tested quickly. The same rules run on the website. */
 class Rules(val s: Snapshot, val today: LocalDate) {
@@ -81,15 +86,19 @@ class Rules(val s: Snapshot, val today: LocalDate) {
         }.map { d -> TodayItem.Date(d, s.giftsFor(d.contact.id).filter { it.given.isEmpty() }.take(3).map { it.text }) }
     }
 
-    fun dueEvents(): List<TodayItem.Upcoming> = s.allEvents.mapNotNull { e ->
+    fun dueEvents(): List<TodayItem.Upcoming> = s.allEvents.filter { !it.reminder }.mapNotNull { e ->
         val left = e.date?.let { daysBetween(today, it) } ?: return@mapNotNull null
         val far = e.remind ?: (settings.eventOffsets.maxOrNull() ?: 0)
         if (left < 0 || e.status.isNotEmpty() || left > far || hidden("ev|" + e.id)) null else TodayItem.Upcoming(e, left)
     }.sortedBy { it.daysLeft }
 
+    /** Reminders for today and overdue ones, oldest first. They stay until they are marked as done. */
+    fun dueReminders(): List<TodayItem.Reminder> = s.events.filter { it.reminder && it.status.isEmpty() && it.date != null && it.date <= today && !hidden("ev|" + it.id) }
+        .map { TodayItem.Reminder(it, daysBetween(today, it.date!!)) }
+
     /** Past events nobody confirmed (last 120 days) and missed calls not followed up, newest first. */
     fun missed(): List<TodayItem> {
-        val ev = s.events.filter { e -> e.date != null && e.date < today && daysBetween(e.date, today) <= 120 && e.status != "met" && e.status != "skipped" }.map { it.date!! to TodayItem.MissedEvent(it) }
+        val ev = s.events.filter { e -> !e.reminder && e.date != null && e.date < today && daysBetween(e.date, today) <= 120 && e.status != "met" && e.status != "skipped" }.map { it.date!! to TodayItem.MissedEvent(it) }
         val calls = s.interactions.filter { it.missed && !it.resolved }.map { it.date!! to TodayItem.MissedCall(it) }
         return (ev + calls).sortedByDescending { it.first }.map { it.second }
     }
@@ -104,7 +113,30 @@ class Rules(val s: Snapshot, val today: LocalDate) {
     fun todayList(people: Int = 3): List<TodayItem> {
         val dates = dueDates().filter { it.item.daysLeft == 0 }
         val missed = missed().take(3)
-        return dates + dueEvents().filter { it.daysLeft == 0 } + missed + catchUpBesides(dates + missed).take(people)
+        return dates + dueReminders() + dueEvents().filter { it.daysLeft == 0 } + missed + catchUpBesides(dates + missed).take(people)
+    }
+
+    /** Everything of one kind that needs an answer now. ALL has every person to call, not only the first few. */
+    fun dueNow(filter: TodayFilter): List<TodayItem> {
+        val dates = dueDates().filter { it.item.daysLeft == 0 }
+        val events = dueEvents().filter { it.daysLeft == 0 }
+        val (calls, open) = missed().partition { it is TodayItem.MissedCall }
+        return when (filter) {
+            TodayFilter.ALL -> dates + dueReminders() + events + calls + open + toCatchUp()
+            TodayFilter.BIRTHDAYS -> dates
+            TodayFilter.EVENTS -> events + open
+            TodayFilter.RECONNECT -> calls + catchUpBesides(calls)
+            TodayFilter.REMINDERS -> dueReminders()
+        }
+    }
+
+    /** What is ahead for one kind. A filter looks further than the short list under ALL. */
+    fun ahead(filter: TodayFilter): List<TodayItem> = when (filter) {
+        TodayFilter.ALL -> comingUp()
+        TodayFilter.BIRTHDAYS -> comingUp(60).filterIsInstance<TodayItem.Date>()
+        TodayFilter.EVENTS -> comingUp(60).filterIsInstance<TodayItem.Upcoming>()
+        TodayFilter.RECONNECT -> emptyList()
+        TodayFilter.REMINDERS -> comingUp(366).filterIsInstance<TodayItem.Reminder>()
     }
 
     /** People to name in the morning notification: not those whose birthday today it already mentions. */
@@ -112,7 +144,7 @@ class Rules(val s: Snapshot, val today: LocalDate) {
 
     /** How many things are waiting in total, more than [todayList] shows. */
     fun waiting(): Int {
-        val others = dueDates() + dueEvents() + missed()
+        val others = dueDates() + dueReminders() + dueEvents() + missed()
         return others.size + catchUpBesides(others).size
     }
 
@@ -131,7 +163,7 @@ class Rules(val s: Snapshot, val today: LocalDate) {
     /** Everything in the next [days] days after today: dates and events, soonest first. */
     fun comingUp(days: Int = 14): List<TodayItem> {
         val d = upcomingDates(days).filter { it.daysLeft > 0 }.map { it.daysLeft to TodayItem.Date(it, s.giftsFor(it.contact.id).filter { g -> g.given.isEmpty() }.take(3).map { g -> g.text }) }
-        val e = s.allEvents.filter { it.date != null && it.status.isEmpty() }.mapNotNull { ev -> daysBetween(today, ev.date!!).takeIf { it in 1..days }?.let { it to TodayItem.Upcoming(ev, it) } }
+        val e = s.allEvents.filter { it.date != null && it.status.isEmpty() }.mapNotNull { ev -> daysBetween(today, ev.date!!).takeIf { it in 1..days }?.let { it to if (ev.reminder) TodayItem.Reminder(ev, it) else TodayItem.Upcoming(ev, it) } }
         return (d + e).sortedBy { it.first }.map { it.second }
     }
 
@@ -147,12 +179,13 @@ class Rules(val s: Snapshot, val today: LocalDate) {
             if (d.item.daysLeft in offs) add(if (d.item.daysLeft == 0) "Today is ${d.item.contact.name}'s $what" else "${d.item.contact.name}'s $what is in ${d.item.daysLeft} " + if (d.item.daysLeft == 1) "day" else "days")
             if (d.item.daysLeft in listOf(7, 2) && d.gifts.isNotEmpty()) add("Gift idea for ${d.item.contact.first}: ${d.gifts.take(2).joinToString(", ")}")
         }
+        for (x in dueReminders()) add("Reminder: " + x.event.title + if (x.event.time.isEmpty() || x.daysLeft < 0) "" else " at " + x.event.time)
         for (e in dueEvents()) {
             val at = if (e.event.time.isEmpty()) "" else " at " + e.event.time
             val offs = e.event.remind?.let { listOf(it, 0) } ?: settings.eventOffsets
             if (e.daysLeft in offs) add(when (e.daysLeft) { 0 -> "Today: "; 1 -> "Tomorrow: "; else -> "In ${e.daysLeft} days: " } + e.event.title + at)
         }
-        s.events.filter { it.date == today.minusDays(1) && it.status.isEmpty() }.forEach { add("Did \"${it.title}\" happen yesterday?") }
+        s.events.filter { !it.reminder && it.date == today.minusDays(1) && it.status.isEmpty() }.forEach { add("Did \"${it.title}\" happen yesterday?") }
         val calls = toCall().take(3)
         if (calls.isNotEmpty() && settings.digest) add("Good to call: " + calls.joinToString(", ") { it.contact.first })
     }

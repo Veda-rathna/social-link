@@ -20,8 +20,10 @@ coroutines = "1.11.0"
 robolectric = "4.18.1"
 roborazzi = "1.82.0"
 junit = "4.13.2"
+mlkitText = "16.0.1"
 
 [libraries]
+mlkit-text = { module = "com.google.mlkit:text-recognition", version.ref = "mlkitText" }
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 compose-tooling = { module = "androidx.compose.ui:ui-tooling" }

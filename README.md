@@ -33,6 +33,8 @@ To build a signed app that people can install, keep the key outside this reposit
 ./gradlew :app:assembleRelease -PkeyFile=/path/to/key.jks -PkeyPassword=...
 ```
 
+Add `-PsmallFile` to leave out the parts that only emulators need.
+
 The key's alias must be `sociallink`. Phones only accept an update that is signed with the same key.
 
 ## Tests
@@ -52,6 +54,13 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 - `ui/`: the screens, navigation, shared components (`ui/kit`) and the theme.
 - `work/`: background work.
 - `widget/`: the Home Screen widget.
+
+## Reminders, notes and visiting cards
+
+- A reminder is saved as an `event` with `"reminder": true`, because the server has no kind of its own for it. The website shows it as an event.
+- A reminder with a time gets its own alarm (`work/ReminderAlarm.kt`). It is on time to the minute when the person allows exact alarms, and may be up to about ten minutes late otherwise, or later while the phone sleeps deeply.
+- A note is added to the person's `notes` field as a dated line.
+- A visiting card is read on the phone with Google ML Kit. `rules/VisitingCard.kt` sorts the text into fields. The part of ML Kit that reports usage statistics is removed in the manifest.
 
 ## How saving and syncing work
 

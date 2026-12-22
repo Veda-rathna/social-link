@@ -93,7 +93,7 @@ private fun PersonForm.toRecord(c: Contact?): JsonObject {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun EditPersonScreen(id: String?) {
+fun EditPersonScreen(id: String?, scan: Boolean = false) {
     val data = LocalData.current
     val rules = LocalRules.current
     val nav = LocalNav.current
@@ -109,6 +109,7 @@ fun EditPersonScreen(id: String?) {
     var tried by rememberSaveable { mutableStateOf(false) }
     var discard by rememberSaveable { mutableStateOf(false) }
     var duplicate by rememberSaveable { mutableStateOf<String?>(null) }
+    var scanning by rememberSaveable { mutableStateOf(scan) }
     var saving by remember { mutableStateOf(false) }
     val dirty = f != start
 
@@ -157,10 +158,13 @@ fun EditPersonScreen(id: String?) {
             }
             if (f.photo.isNotEmpty()) TextButton({ f = f.copy(photo = "") }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.edit_remove_photo)) }
         }
-        if (id == null) SoftButton(stringResource(R.string.edit_from_contacts), {
-            try { contactPicker.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) }
-            catch (e: ActivityNotFoundException) { nav.say(context.getString(R.string.no_app)) }
-        }, Modifier.align(Alignment.CenterHorizontally), icon = Icons.Rounded.Contacts)
+        if (id == null) FlowRow(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SoftButton(stringResource(R.string.edit_from_contacts), {
+                try { contactPicker.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) }
+                catch (e: ActivityNotFoundException) { nav.say(context.getString(R.string.no_app)) }
+            }, icon = Icons.Rounded.Contacts)
+            SoftButton(stringResource(R.string.scan_button), { scanning = true }, icon = Icons.Rounded.DocumentScanner)
+        }
 
         TextBox(f.name, { f = f.copy(name = it) }, stringResource(R.string.field_name), error = if (tried && f.name.isBlank()) stringResource(R.string.field_name_error) else null, capitalize = KeyboardCapitalization.Words)
         TextBox(f.phone, { f = f.copy(phone = it) }, stringResource(R.string.field_phone), keyboard = KeyboardType.Phone, maxLength = 40)
@@ -212,10 +216,18 @@ fun EditPersonScreen(id: String?) {
             TextBox(f.likes, { f = f.copy(likes = it) }, stringResource(R.string.field_likes), lines = 2, maxLength = 1000)
             TextBox(f.dislikes, { f = f.copy(dislikes = it) }, stringResource(R.string.field_dislikes), lines = 2, maxLength = 1000)
             TextBox(f.tags, { f = f.copy(tags = it) }, stringResource(R.string.field_tags), helper = stringResource(R.string.field_tags_help), capitalize = KeyboardCapitalization.None)
-            TextBox(f.notes, { f = f.copy(notes = it) }, stringResource(R.string.field_notes), lines = 3, maxLength = 4000)
+            TextBox(f.notes, { f = f.copy(notes = it) }, stringResource(R.string.field_notes), lines = 3, maxLength = 20_000)
         }
     }
 
+    if (scanning) ScanSheet({ scanning = false }) { card ->
+        scanning = false; more = true
+        f = f.copy(
+            name = card.name.ifEmpty { f.name }, phone = card.phone.ifEmpty { f.phone }, email = card.email.ifEmpty { f.email }, work = card.work.ifEmpty { f.work },
+            notes = (listOf(f.notes) + if (card.rest.isEmpty()) emptyList() else listOf(context.getString(R.string.scan_from_card, card.rest.joinToString(", ")))).filter { it.isNotBlank() }.joinToString("\n"),
+        )
+        nav.say(context.getString(R.string.scan_done))
+    }
     if (discard) DiscardDialog({ discard = false; nav.back() }) { discard = false }
     duplicate?.let { data.contact(it) }?.let { other ->
         AlertDialog(

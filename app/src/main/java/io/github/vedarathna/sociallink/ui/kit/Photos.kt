@@ -37,16 +37,24 @@ suspend fun personPhoto(context: Context, uri: Uri): String? = shrink(context, u
 /** At most 1280 px on the long side for a memory. */
 suspend fun memoryPhoto(context: Context, uri: Uri): String? = shrink(context, uri, 1280, square = false, maxChars = 220_000)
 
+/** A picked or taken picture, turned the right way up and less than twice [size] px on the long side. */
+suspend fun loadPicture(context: Context, uri: Uri, size: Int): Bitmap? = withContext(Dispatchers.IO) { runCatching { decodeUpright(context, uri, size, square = false) }.getOrNull() }
+
+/** Reads the picture at reduced size to save memory. With [square] the short side stays at least [size]. */
+private fun decodeUpright(context: Context, uri: Uri, size: Int, square: Boolean): Bitmap {
+    val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+    val small = minOf(o.outWidth, o.outHeight); val large = maxOf(o.outWidth, o.outHeight)
+    o.inJustDecodeBounds = false; o.inSampleSize = Integer.highestOneBit(maxOf(1, (if (square) small else large) / size))
+    val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)!!
+    val turn = when (android.media.ExifInterface(bytes.inputStream()).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) { 6 -> 90f; 3 -> 180f; 8 -> 270f; else -> 0f }
+    return if (turn == 0f) bmp else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(turn) }, true)
+}
+
 private suspend fun shrink(context: Context, uri: Uri, size: Int, square: Boolean, maxChars: Int): String? = withContext(Dispatchers.IO) {
     runCatching {
-        val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
-        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
-        val small = minOf(o.outWidth, o.outHeight); val large = maxOf(o.outWidth, o.outHeight)
-        o.inJustDecodeBounds = false; o.inSampleSize = Integer.highestOneBit(maxOf(1, (if (square) small else large) / size))
-        var bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)!!
-        val turn = when (android.media.ExifInterface(bytes.inputStream()).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) { 6 -> 90f; 3 -> 180f; 8 -> 270f; else -> 0f }
-        if (turn != 0f) bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(turn) }, true)
+        var bmp = decodeUpright(context, uri, size, square)
         if (square) { val s = minOf(bmp.width, bmp.height); bmp = Bitmap.createBitmap(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s) }
         val k = size.toFloat() / maxOf(bmp.width, bmp.height)
         if (k < 1) bmp = Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt().coerceAtLeast(1), (bmp.height * k).toInt().coerceAtLeast(1), true)

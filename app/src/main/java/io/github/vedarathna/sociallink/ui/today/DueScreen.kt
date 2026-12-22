@@ -23,7 +23,7 @@ fun DueScreen(filter: String) {
     val nav = LocalNav.current
     var chosen by rememberSaveable { mutableStateOf(filter) }
     val groups: List<Pair<Int, List<TodayItem>>> = remember(rules, chosen) {
-        val dates = R.string.filter_dates to { rules.dueDates() + rules.dueEvents() }
+        val dates = R.string.filter_dates to { rules.dueDates() + rules.dueReminders() + rules.dueEvents() }
         val missed = R.string.filter_missed to { rules.missed() }
         val call = R.string.filter_call to { rules.toCatchUp() }
         when (chosen) {

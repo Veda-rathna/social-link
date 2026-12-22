@@ -11,6 +11,7 @@
     <plurals name="sum_anniversaries"><item quantity="one">%1$d anniversary</item><item quantity="other">%1$d anniversaries</item></plurals>
     <plurals name="sum_days"><item quantity="one">%1$d special day</item><item quantity="other">%1$d special days</item></plurals>
     <plurals name="sum_events"><item quantity="one">%1$d event</item><item quantity="other">%1$d events</item></plurals>
+    <plurals name="sum_reminders"><item quantity="one">%1$d reminder</item><item quantity="other">%1$d reminders</item></plurals>
     <plurals name="sum_missed"><item quantity="one">%1$d to follow up</item><item quantity="other">%1$d to follow up</item></plurals>
     <plurals name="sum_call"><item quantity="one">%1$d person to call</item><item quantity="other">%1$d people to call</item></plurals>
     <string name="someone">Someone</string>
@@ -19,6 +20,9 @@
     <plurals name="turns"><item quantity="one">turns %1$d</item><item quantity="other">turns %1$d</item></plurals>
     <plurals name="years"><item quantity="one">%1$d year</item><item quantity="other">%1$d years</item></plurals>
     <string name="gift_ideas">Gift ideas: %1$s</string>
+    <string name="reminder_when">Reminder %1$s</string>
+    <string name="change_reminder">Change reminder</string>
+    <string name="call_name">Call %1$s</string>
     <string name="did_it_happen">Did it happen? %1$s</string>
     <string name="no_answer">No answer %1$s</string>
     <string name="last_talked_today">Last talked today</string>
@@ -50,9 +54,29 @@
     <string name="add_first_person">Add your first person</string>
     <string name="due_empty_title">Nothing here</string>
     <string name="due_empty_text">Nothing is waiting in this list.</string>
+    <!-- Filter on Today -->
+    <string name="show_only">Choose what to show</string>
+    <string name="only_birthdays">Birthdays and dates</string>
+    <string name="only_events">Events</string>
+    <string name="only_reconnect">Reconnect</string>
+    <string name="only_reminders">Reminders</string>
+    <string name="show_everything">Show everything</string>
+    <string name="next_up">Next</string>
+    <string name="filter_empty_title">Nothing due</string>
+    <string name="filter_empty_birthdays">No birthday or special day is today.</string>
+    <string name="filter_empty_events">No event is today, and none is waiting for an answer.</string>
+    <string name="filter_empty_reconnect">You are in touch with everyone on time.</string>
+    <string name="filter_empty_reminders">You have no reminder for today.</string>
+    <string name="clear_all">Clear all</string>
+    <plurals name="clear_title"><item quantity="one">Clear %1$d item?</item><item quantity="other">Clear %1$d items?</item></plurals>
+    <string name="clear_dates">Birthdays, events and reminders due today are marked as done.</string>
+    <string name="clear_missed">Missed calls and unanswered events are dismissed.</string>
+    <string name="clear_calls">People to call come back in a week.</string>
+    <string name="clear_later">Anything on a later day stays.</string>
     <!-- Notifications -->
     <string name="channel_dates">Birthdays and special days</string>
     <string name="channel_events">Events</string>
+    <string name="channel_reminders">Your own reminders</string>
     <string name="channel_catchup">People to call</string>
     <plurals name="things_today"><item quantity="one">%1$d thing today</item><item quantity="other">%1$d things today</item></plurals>
     <plurals name="private_count"><item quantity="one">%1$d reminder</item><item quantity="other">%1$d reminders</item></plurals>

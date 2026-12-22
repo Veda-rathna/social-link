@@ -113,6 +113,7 @@ private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings
                 context.getString(R.string.nothing_title),
                 when (val n = model.next) {
                     is TodayItem.Date -> context.getString(R.string.nothing_next, n.item.contact.name, n.item.date.label.lowercase(), dayMonth(n.item.on))
+                    is TodayItem.Reminder -> context.getString(R.string.nothing_next_event, n.event.title, dayMonth(n.event.date!!))
                     is TodayItem.Upcoming -> context.getString(R.string.nothing_next_event, n.event.title, dayMonth(n.event.date!!))
                     else -> context.getString(R.string.nothing_ever)
                 },

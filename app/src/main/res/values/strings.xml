@@ -54,5 +54,7 @@
     <string name="msg_deleted_name">%1$s deleted</string>
     <string name="msg_confirmed">Marked as done and logged</string>
     <string name="msg_dismissed">Removed from the list</string>
+    <string name="msg_note">Note about %1$s saved</string>
+    <plurals name="msg_cleared"><item quantity="one">%1$d item cleared</item><item quantity="other">%1$d items cleared</item></plurals>
     <string name="msg_call_back">Reminder set for tomorrow</string>
 </resources>

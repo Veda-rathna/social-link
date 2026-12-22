@@ -153,7 +153,42 @@
     <!-- Add menu -->
     <string name="add_log">Log a call or meeting</string>
     <string name="add_log_with">Log a talk with %1$s</string>
+    <string name="add_note">Add a note</string>
+    <string name="add_note_with">Add a note about %1$s</string>
+    <string name="add_reminder">Set a reminder</string>
+    <string name="add_reminder_with">Set a reminder about %1$s</string>
     <string name="add_person">Add a person</string>
+    <string name="add_scan">Scan a visiting card</string>
     <string name="add_event">Add an event</string>
     <string name="add_event_with">Add an event with %1$s</string>
+    <!-- Note -->
+    <string name="note_title">New note</string>
+    <string name="note_about">About</string>
+    <string name="note_text">Note</string>
+    <string name="note_remind">Remind me about this</string>
+    <!-- Reminder -->
+    <string name="rem_new">New reminder</string>
+    <string name="rem_edit">Edit reminder</string>
+    <string name="rem_text">Remind me to</string>
+    <string name="rem_text_needed">Write what to remember</string>
+    <string name="rem_date">Day</string>
+    <string name="rem_next_week">Next week</string>
+    <string name="rem_time">Time (optional)</string>
+    <string name="rem_no_time">Without a time, it comes with the morning summary.</string>
+    <string name="rem_about">About (optional)</string>
+    <string name="rem_off">Reminders are off on this phone, so this one will only show on Today.</string>
+    <string name="rem_inexact">Android may deliver this some minutes late.</string>
+    <string name="rem_exact">Allow exact times</string>
+    <string name="rem_done">Mark as done</string>
+    <string name="rem_delete">Delete reminder</string>
+    <!-- Visiting card -->
+    <string name="scan_button">Scan a card</string>
+    <string name="scan_title">Scan a visiting card</string>
+    <string name="scan_text">The card is read on this phone. The picture is not saved or sent anywhere. Check the details before you save.</string>
+    <string name="scan_camera">Take a photo</string>
+    <string name="scan_picture">Choose a picture</string>
+    <string name="scan_reading">Reading the card…</string>
+    <string name="scan_nothing">No name, number or email was found. Try again in good light, with the card filling the picture.</string>
+    <string name="scan_done">Check the details, then save</string>
+    <string name="scan_from_card">From the card: %1$s</string>
 </resources>

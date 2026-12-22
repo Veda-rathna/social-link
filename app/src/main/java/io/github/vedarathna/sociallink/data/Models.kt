@@ -129,6 +129,8 @@ class Event(json: JsonObject, val share: SharedCircle? = null) : Item(json) {
     val remind: Int? = json.str("remind").toDoubleOrNull()?.toInt()
     val repeat = json.str("repeat").ifEmpty { "none" }
     val addedBy = json.str("by")
+    /** A reminder is saved as an event with this mark, so the website can show it too. */
+    val reminder = json.bool("reminder")
 }
 
 class Circle(json: JsonObject) : Item(json) {

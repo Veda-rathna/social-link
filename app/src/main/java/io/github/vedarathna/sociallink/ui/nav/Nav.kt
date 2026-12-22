@@ -22,12 +22,14 @@ import io.github.vedarathna.sociallink.rules.Rules
 
     @Serializable data class Due(val filter: String = "all") : Route
     @Serializable data class Person(val id: String) : Route
-    /** [id] null = a new person. */
-    @Serializable data class EditPerson(val id: String? = null) : Route
+    /** [id] null = a new person. [scan] starts with reading a visiting card. */
+    @Serializable data class EditPerson(val id: String? = null, val scan: Boolean = false) : Route
     @Serializable data class EditMemory(val personId: String, val id: String? = null) : Route
     @Serializable data class LinkPeople(val personId: String) : Route
     /** [id] null = a new event. [ownerId] and [circleId] are set for an event in a circle shared with this account. */
     @Serializable data class EditEvent(val id: String? = null, val date: String? = null, val people: List<String> = emptyList(), val ownerId: String? = null, val circleId: String? = null) : Route
+    /** A new reminder. An existing one is opened with [EditEvent]. */
+    @Serializable data class EditReminder(val people: List<String> = emptyList()) : Route
     @Serializable data object Circles : Route
     @Serializable data class CircleDetail(val id: String) : Route
     @Serializable data class SharedCircleDetail(val ownerId: String, val id: String) : Route
@@ -48,6 +50,9 @@ data class LogRequest(val people: List<String> = emptyList(), val type: String =
 class Nav(private val stack: MutableList<NavKey>) {
     var logRequest by mutableStateOf<LogRequest?>(null)
         private set
+    /** The person a new note is about. "" = not chosen yet, null = the note sheet is closed. */
+    var notePerson by mutableStateOf<String?>(null)
+        private set
     var addMenuOpen by mutableStateOf(false)
     /** The latest thing to announce in the snackbar, with Undo when the action can be undone. */
     var message by mutableStateOf<Any?>(null)
@@ -63,6 +68,8 @@ class Nav(private val stack: MutableList<NavKey>) {
     fun tab(r: Route) { stack.removeAll { it != Route.Today }; if (stack.isEmpty()) stack.add(Route.Today); if (r != Route.Today) stack.add(r) }
     fun log(r: LogRequest) { logRequest = r }
     fun closeLog() { logRequest = null }
+    fun note(personId: String? = null) { notePerson = personId ?: "" }
+    fun closeNote() { notePerson = null }
     fun say(d: Done) { message = d }
     fun say(text: String) { message = text }
     fun messageShown() { message = null }

@@ -105,10 +105,11 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
                     entry<Route.More> { MoreScreen() }
                     entry<Route.Due> { DueScreen(it.filter) }
                     entry<Route.Person>(metadata = ListDetailSceneStrategy.detailPane()) { PersonScreen(it.id) }
-                    entry<Route.EditPerson> { EditPersonScreen(it.id) }
+                    entry<Route.EditPerson> { EditPersonScreen(it.id, it.scan) }
                     entry<Route.EditMemory> { EditMemoryScreen(it.personId, it.id) }
                     entry<Route.LinkPeople> { LinkPeopleScreen(it.personId) }
                     entry<Route.EditEvent> { EditEventScreen(it) }
+                    entry<Route.EditReminder> { EditReminderScreen(null, it.people) }
                     entry<Route.Circles> { CirclesScreen() }
                     entry<Route.CircleDetail> { CircleScreen(it.id) }
                     entry<Route.SharedCircleDetail> { SharedCircleScreen(it.ownerId, it.id) }
@@ -127,6 +128,7 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     val person = (top as? Route.Person)?.id
     if (nav.addMenuOpen) AddMenu(person) { nav.addMenuOpen = false }
     nav.logRequest?.let { LogSheet(it) { nav.closeLog() } }
+    nav.notePerson?.let { NoteSheet(it) { nav.closeNote() } }
     DidYouTalk(phone)
 }
 
@@ -149,6 +151,8 @@ private fun Messages(nav: Nav, snack: SnackbarHostState) {
                 Message.DELETED -> if (m.name.isEmpty()) res.getString(R.string.msg_deleted) else res.getString(R.string.msg_deleted_name, m.name)
                 Message.CONFIRMED -> res.getString(R.string.msg_confirmed)
                 Message.DISMISSED -> res.getString(R.string.msg_dismissed)
+                Message.NOTE_SAVED -> res.getString(R.string.msg_note, m.name)
+                Message.CLEARED -> m.name.toInt().let { res.getQuantityString(R.plurals.msg_cleared, it, it) }
                 Message.CALL_BACK_TOMORROW -> res.getString(R.string.msg_call_back)
             }
             else -> m.toString()

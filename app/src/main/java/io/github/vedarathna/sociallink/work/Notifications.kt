@@ -16,23 +16,26 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.vedarathna.sociallink.MainActivity
 import io.github.vedarathna.sociallink.R
+import io.github.vedarathna.sociallink.data.Event
 import io.github.vedarathna.sociallink.data.PhoneSettings
 
 internal object Notifications {
     const val DATES = "dates"
     const val EVENTS = "events"
     const val CATCH_UP = "catchup"
+    const val REMINDERS = "reminders"
     private const val GROUP = "today"
     private const val GROUP_ID = 1
     private const val SUMMARY_ID = 2
     private const val TEST_ID = 3
     private const val PERSON_ID = 4
     private const val BIRTHDAY_ID = 100
+    private const val REMINDER_ID = 1000
 
     fun channels(context: Context) {
         val m = context.getSystemService(NotificationManager::class.java) ?: return
-        m.createNotificationChannels(listOf(DATES to R.string.channel_dates, EVENTS to R.string.channel_events, CATCH_UP to R.string.channel_catchup)
-            .map { NotificationChannel(it.first, context.getString(it.second), NotificationManager.IMPORTANCE_DEFAULT) })
+        m.createNotificationChannels(listOf(DATES to R.string.channel_dates, EVENTS to R.string.channel_events, REMINDERS to R.string.channel_reminders, CATCH_UP to R.string.channel_catchup)
+            .map { NotificationChannel(it.first, context.getString(it.second), if (it.first == REMINDERS) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT) })
     }
 
     fun allowed(context: Context): Boolean =
@@ -106,6 +109,18 @@ internal object Notifications {
             b.addAction(receiverAction(context, R.string.later, ActionReceiver.later(context, c.id, PERSON_ID)))
             send(PERSON_ID, b)
         }
+    }
+
+    /** One reminder whose time has come. */
+    @SuppressLint("MissingPermission")
+    fun remind(context: Context, e: Event, who: String, phone: PhoneSettings) {
+        if (!allowed(context)) return
+        channels(context)
+        val id = REMINDER_ID + (e.id.hashCode() and 0xFFFFF)
+        val b = builder(context, phone, REMINDERS, 1, e.title, who.ifEmpty { null }).setContentIntent(openApp(context, "event/" + e.id)).setPriority(NotificationCompat.PRIORITY_HIGH)
+            .addAction(receiverAction(context, R.string.done, ActionReceiver.remindDone(context, e.id, id)))
+            .addAction(receiverAction(context, R.string.tomorrow, ActionReceiver.remindTomorrow(context, e.id, id)))
+        NotificationManagerCompat.from(context).notify(id, b.build())
     }
 
     @SuppressLint("MissingPermission")

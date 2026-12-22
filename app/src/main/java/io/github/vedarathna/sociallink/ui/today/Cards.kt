@@ -34,8 +34,15 @@ fun eventRoute(e: Event) = Route.EditEvent(e.id, ownerId = e.share?.ownerId, cir
 /** Where tapping a card goes. */
 fun openRoute(item: TodayItem, person: Contact?): Route? = when (item) {
     is TodayItem.Upcoming -> eventRoute(item.event)
+    is TodayItem.Reminder -> eventRoute(item.event)
     is TodayItem.MissedEvent -> eventRoute(item.event)
     else -> person?.let { Route.Person(it.id) }
+}
+
+fun itemIcon(item: TodayItem): ImageVector = when (item) {
+    is TodayItem.MissedCall -> Icons.AutoMirrored.Rounded.PhoneMissed
+    is TodayItem.Reminder -> Icons.Rounded.Alarm
+    else -> Icons.Rounded.Event
 }
 
 /** The round picture at the start of a card: the person, or an icon for an event. */
@@ -71,7 +78,7 @@ fun TodayCard(item: TodayItem, modifier: Modifier = Modifier, buttons: Boolean =
     val person = personOf(data, item)
     val title = itemTitle(context, data, item)
     val detail = itemDetail(context, today, item)
-    val extra = itemExtra(context, item)
+    val extra = itemExtra(context, data, item)
 
     fun act(block: suspend Actions.() -> Done) = app.run({ nav.say(it) }, block)
     fun call(c: Contact) = show(callPerson(context, app, c), context, nav)
@@ -87,6 +94,14 @@ fun TodayCard(item: TodayItem, modifier: Modifier = Modifier, buttons: Boolean =
             other = Choice(stringResource(R.string.done)) { act { reminderDone(item.key) } }
         }
         is TodayItem.Upcoming -> other = Choice(stringResource(R.string.done)) { act { reminderDone(item.key) } }
+        is TodayItem.Reminder -> {
+            main = Choice(stringResource(R.string.done)) { act { remindDone(item.event) } }
+            other = Choice(stringResource(R.string.tomorrow)) { act { remindTomorrow(item.event) } }
+            menu = listOfNotNull(
+                phone?.let { Choice(stringResource(R.string.call_name, it.first)) { call(it) } },
+                Choice(stringResource(R.string.change_reminder)) { nav.open(eventRoute(item.event)) },
+            )
+        }
         is TodayItem.MissedEvent -> {
             main = Choice(stringResource(R.string.it_happened)) { act { eventHappened(item.event) } }
             other = Choice(stringResource(R.string.reschedule)) { nav.open(eventRoute(item.event)) }
@@ -115,10 +130,10 @@ fun TodayCard(item: TodayItem, modifier: Modifier = Modifier, buttons: Boolean =
 
     Panel(modifier, onClick = openRoute(item, person)?.let { r -> { nav.open(r) } }) {
         Row(verticalAlignment = Alignment.Top) {
-            Leading(person, if (item is TodayItem.MissedCall) Icons.AutoMirrored.Rounded.PhoneMissed else Icons.Rounded.Event)
+            Leading(person, itemIcon(item))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = if (item is TodayItem.Reminder) 3 else 1, overflow = TextOverflow.Ellipsis)
                 Text(detail, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis,
                     color = if (item is TodayItem.CatchUp) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                 if (extra.isNotEmpty()) Text(extra, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)

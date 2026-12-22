@@ -22,7 +22,8 @@ private fun BroadcastReceiver.background(context: Context, block: suspend (AppCo
 
 class SummaryReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = background(context) { app ->
-        if (intent.action == SummaryScheduler.MIDNIGHT) {
+        if (intent.action == ReminderAlarm.ACTION) ReminderAlarm.update(context, app)
+        else if (intent.action == SummaryScheduler.MIDNIGHT) {
             SummaryScheduler.scheduleMidnight(context)
             Background.refreshWidget(context)
         } else SummaryScheduler.fire(context, app)
@@ -38,20 +39,22 @@ class RescheduleReceiver : BroadcastReceiver() {
     }
 }
 
-/** "Done" and "Later" on a notification. */
+/** "Done", "Later" and "Tomorrow" on a notification. */
 class ActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         NotificationManagerCompat.from(context).cancel(intent.getIntExtra(NOTIFICATION, 0))
         background(context) { app ->
-            app.repo.ready()
             val id = intent.getStringExtra(ID) ?: return@background
-            when (intent.action) { DONE -> app.actions.reminderDone(id); LATER -> app.actions.catchUpLater(id) }
+            val reminder = app.repo.ready().event(id)
+            when (intent.action) { REMIND_DONE -> reminder?.let { app.actions.remindDone(it) }; REMIND_TOMORROW -> reminder?.let { app.actions.remindTomorrow(it) }; DONE -> app.actions.reminderDone(id); LATER -> app.actions.catchUpLater(id) }
         }
     }
 
     companion object {
         const val DONE = "done"
         const val LATER = "later"
+        const val REMIND_DONE = "remindDone"
+        const val REMIND_TOMORROW = "remindTomorrow"
         private const val ID = "id"
         private const val NOTIFICATION = "notification"
 
@@ -60,6 +63,8 @@ class ActionReceiver : BroadcastReceiver() {
                 .putExtra(ID, id).putExtra(NOTIFICATION, notification)
 
         fun done(context: Context, key: String, notification: Int) = intent(context, DONE, key, notification)
+        fun remindDone(context: Context, eventId: String, notification: Int) = intent(context, REMIND_DONE, eventId, notification)
+        fun remindTomorrow(context: Context, eventId: String, notification: Int) = intent(context, REMIND_TOMORROW, eventId, notification)
         fun later(context: Context, contactId: String, notification: Int) = intent(context, LATER, contactId, notification)
     }
 }

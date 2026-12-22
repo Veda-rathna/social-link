@@ -215,9 +215,9 @@ internal fun EventRow(e: io.github.vedarathna.sociallink.data.Event, showDate: B
     val app = LocalApp.current
     val data = LocalData.current
     val today = LocalRules.current.today
-    val unanswered = e.share == null && e.status.isEmpty() && e.date != null && e.date < today
+    val unanswered = !e.reminder && e.share == null && e.status.isEmpty() && e.date != null && e.date < today
     val status = when (e.status) {
-        "met" -> stringResource(R.string.cal_status_met); "missed" -> stringResource(R.string.cal_status_missed)
+        "met" -> stringResource(if (e.reminder) R.string.done else R.string.cal_status_met); "missed" -> stringResource(R.string.cal_status_missed)
         "skipped" -> stringResource(R.string.cal_status_skipped); else -> null
     }
     val line = listOfNotNull(if (showDate) e.date?.let { shortDate(it) } else null, e.time.takeIf { it.isNotEmpty() }?.let { clockTime(it) }, e.place.ifEmpty { null }, status).joinToString(" · ")
@@ -225,7 +225,7 @@ internal fun EventRow(e: io.github.vedarathna.sociallink.data.Event, showDate: B
     Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         ItemRow(
             e.title, detail = line.ifEmpty { who }, onClick = { nav.open(Route.EditEvent(e.id, ownerId = e.share?.ownerId, circleId = e.share?.group?.id)) },
-            leading = { Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Event, null, tint = MaterialTheme.colorScheme.primary) } },
+            leading = { Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { Icon(eventIcon(e), null, tint = MaterialTheme.colorScheme.primary) } },
         )
         if (line.isNotEmpty() && who.isNotEmpty()) Text(who, Modifier.padding(start = 58.dp).offset(y = (-6).dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         if (unanswered) FlowRow(Modifier.fillMaxWidth().padding(start = 58.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {

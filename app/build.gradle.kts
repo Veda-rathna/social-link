@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.vedarathna.sociallink"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         // The server the app talks to. Override with -PserverUrl=https://example.com
         val server = providers.gradleProperty("serverUrl").orElse("https://social-link-multi.vercel.app").get()
         buildConfigField("String", "SERVER_URL", "\"$server\"")
@@ -30,6 +30,12 @@ android {
             keyAlias = "sociallink"
             keyPassword = storePassword
         }
+    }
+
+    // -PsmallFile makes a smaller file to install by hand: real phones only, no emulators. Google Play does this by itself.
+    if (providers.gradleProperty("smallFile").isPresent) {
+        defaultConfig.ndk.abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        packaging.jniLibs.useLegacyPackaging = true
     }
 
     buildTypes {
@@ -76,6 +82,7 @@ dependencies {
     implementation(libs.glance)
     implementation(libs.glance.material3)
     implementation(libs.okhttp)
+    implementation(libs.mlkit.text)
     implementation(libs.serialization)
     implementation(libs.coroutines)
 

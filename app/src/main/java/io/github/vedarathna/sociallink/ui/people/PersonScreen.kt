@@ -68,6 +68,8 @@ fun PersonScreen(id: String) {
                     if (c.email.isNotBlank()) option(R.string.email, Icons.Rounded.Email) {
                         if (emailPerson(context, c) == ContactResult.NO_APP) nav.say(context.getString(R.string.no_app))
                     }
+                    option(R.string.add_note, Icons.Rounded.EditNote) { nav.note(id) }
+                    option(R.string.add_reminder, Icons.Rounded.Alarm) { nav.open(Route.EditReminder(people = listOf(id))) }
                     option(R.string.person_add_event, Icons.Rounded.Event) { nav.open(Route.EditEvent(people = listOf(id))) }
                     option(R.string.person_add_memory, Icons.Rounded.PhotoCamera) { nav.open(Route.EditMemory(id)) }
                     if (gifts.isEmpty()) option(R.string.person_add_gift_menu, Icons.Rounded.CardGiftcard) { addingGift = true }
@@ -84,6 +86,7 @@ fun PersonScreen(id: String) {
                 item("header") { Header(c) }
                 item("coming") { ComingUp(c) }
                 if (gifts.isNotEmpty() || addingGift) item("gifts") { Gifts(c, gifts, focusField = addingGift && gifts.isEmpty()) }
+                if (c.notes.isNotBlank()) item("notes") { Notes(c) }
                 item("timeline") { Timeline(c) }
                 item("memories") { Memories(c) }
                 item("more") { Closed(c) }
@@ -171,7 +174,7 @@ private fun ComingUp(c: Contact) {
                     leading = { Icon(if (x.isBirthday) Icons.Rounded.Cake else Icons.Rounded.Favorite, null, tint = MaterialTheme.colorScheme.secondary) })
             } else if (x is Event) {
                 ItemRow(x.title, detail = if (x.time.isEmpty()) whenText else whenText + " · " + clockTime(x.time), onClick = { nav.open(Route.EditEvent(x.id)) }, modifier = RowPadding,
-                    leading = { Icon(Icons.Rounded.Event, null, tint = MaterialTheme.colorScheme.secondary) })
+                    leading = { Icon(if (x.reminder) Icons.Rounded.Alarm else Icons.Rounded.Event, null, tint = MaterialTheme.colorScheme.secondary) })
             }
         }
     }
@@ -233,6 +236,14 @@ private fun Gifts(c: Contact, gifts: List<Gift>, focusField: Boolean) {
     }
 }
 
+@Composable
+private fun Notes(c: Contact) {
+    val nav = LocalNav.current
+    Section(stringResource(R.string.field_notes), stringResource(R.string.add), { nav.note(c.id) }) {
+        Text(c.notes, Modifier.fillMaxWidth().padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
 private class Past(val date: LocalDate, val talk: Interaction?, val event: Event?)
 
 @Composable
@@ -243,7 +254,7 @@ private fun Timeline(c: Contact) {
     var all by rememberSaveable(c.id) { mutableStateOf(false) }
     val talks = data.interactionsWith(c.id)
     // A confirmed event was also logged as a meeting with the same title, so it is listed once.
-    val events = data.eventsWith(c.id).filter { e -> e.date != null && e.date < today && !(e.status == "met" && talks.any { it.date == e.date && it.note == e.title }) }
+    val events = data.eventsWith(c.id).filter { e -> !e.reminder && e.date != null && e.date < today && !(e.status == "met" && talks.any { it.date == e.date && it.note == e.title }) }
     val list = (talks.map { Past(it.date!!, it, null) } + events.map { Past(it.date!!, null, it) }).sortedByDescending { it.date }
     if (list.isEmpty()) return
     Section(stringResource(R.string.person_timeline), if (list.size > 5 && !all) stringResource(R.string.see_all) else null, { all = true }) {
@@ -302,7 +313,7 @@ private fun Closed(c: Contact) {
     val details = listOf(
         R.string.field_phone to c.phone, R.string.field_email to c.email, R.string.field_city to c.city, R.string.field_home to c.home,
         R.string.field_work to c.work, R.string.field_edu to c.edu, R.string.field_met to met, R.string.field_likes to c.likes,
-        R.string.field_dislikes to c.dislikes, R.string.field_tags to c.tags, R.string.field_notes to c.notes,
+        R.string.field_dislikes to c.dislikes, R.string.field_tags to c.tags,
     ).filter { it.second.isNotBlank() }
     val links = data.relationsOf(c.id).mapNotNull { r -> data.contact(if (r.a == c.id) r.b else r.a)?.let { r to it } }
     val circles = data.circlesOf(c.id)

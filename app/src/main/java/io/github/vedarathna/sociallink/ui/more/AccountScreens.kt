@@ -139,7 +139,7 @@ fun HelpScreen() {
     val nav = LocalNav.current
     var open by rememberSaveable { mutableStateOf(listOf<Int>()) }
     val questions = listOf(
-        R.string.help_q_call to R.string.help_a_call, R.string.help_q_remind to R.string.help_a_remind, R.string.help_q_offline to R.string.help_a_offline,
+        R.string.help_q_call to R.string.help_a_call, R.string.help_q_remind to R.string.help_a_remind, R.string.help_q_reminder to R.string.help_a_reminder, R.string.help_q_offline to R.string.help_a_offline,
         R.string.help_q_whatsapp to R.string.help_a_whatsapp, R.string.help_q_web to R.string.help_a_web, R.string.help_q_widget to R.string.help_a_widget,
         R.string.help_q_private to R.string.help_a_private,
     )

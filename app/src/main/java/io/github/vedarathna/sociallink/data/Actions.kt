@@ -2,10 +2,12 @@ package io.github.vedarathna.sociallink.data
 
 import io.github.vedarathna.sociallink.rules.TodayItem
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-/** What an action did, for the message at the bottom of the screen. */
+/** What an action did, for the message at the bottom of the screen. [name] is who it was about, or how many for CLEARED. */
 class Done(val message: Message, val name: String = "", val undo: (suspend () -> Unit)? = null)
-enum class Message { SAVED, LOGGED, MISSED_LOGGED, DONE, SNOOZED_DAY, SNOOZED_WEEK, DELETED, CONFIRMED, DISMISSED, CALL_BACK_TOMORROW }
+enum class Message { SAVED, LOGGED, MISSED_LOGGED, DONE, SNOOZED_DAY, SNOOZED_WEEK, DELETED, CONFIRMED, DISMISSED, CALL_BACK_TOMORROW, NOTE_SAVED, CLEARED }
 
 /** The things a person can do, written once for screens, notifications and the widget. */
 class Actions(private val repo: Repo, private val today: () -> LocalDate = LocalDate::now) {
@@ -23,7 +25,8 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = Local
 
     /** "Later" on a person to call: back in a week. */
     suspend fun catchUpLater(contactId: String): Done =
-        saved(Message.SNOOZED_WEEK, first(listOf(contactId)), kotlinx.serialization.json.JsonObject(emptyMap()).edit("id" to "kt_$contactId", "kind" to "kt", "snooze" to today().plusDays(7)))
+        saved(Message.SNOOZED_WEEK, first(listOf(contactId)), later(contactId))
+    private fun later(contactId: String) = kotlinx.serialization.json.JsonObject(emptyMap()).edit("id" to "kt_$contactId", "kind" to "kt", "snooze" to today().plusDays(7))
 
     /** "It happened": confirms the event and logs a meeting with everyone who was there. */
     suspend fun eventHappened(e: Event): Done {
@@ -35,8 +38,42 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = Local
     suspend fun calledBack(x: Interaction): Done =
         saved(Message.LOGGED, first(x.people), x.with("resolved" to System.currentTimeMillis()), newItem("inter", "i", "type" to x.type, "date" to today(), "people" to x.people, "note" to ""))
     suspend fun callBackTomorrow(x: Interaction): Done =
-        saved(Message.CALL_BACK_TOMORROW, first(x.people), x.with("resolved" to System.currentTimeMillis()), newItem("event", "e", "title" to "Call back " + first(x.people), "date" to today().plusDays(1), "people" to x.people, "remind" to "0"))
+        saved(Message.CALL_BACK_TOMORROW, first(x.people), x.with("resolved" to System.currentTimeMillis()), newItem("event", "e", "title" to "Call back " + first(x.people), "date" to today().plusDays(1), "people" to x.people, "remind" to "0", "reminder" to true))
     suspend fun missedDismiss(x: Interaction): Done = saved(Message.DISMISSED, first(x.people), x.with("resolved" to System.currentTimeMillis()))
+
+    /** Sets or changes a reminder. [old] null = a new one. Changing the day makes a finished reminder open again. */
+    suspend fun remind(text: String, date: LocalDate, time: String = "", people: List<String> = emptyList(), old: Event? = null): Done {
+        val fields = arrayOf<Pair<String, Any?>>("title" to text, "date" to date, "time" to time, "people" to people)
+        return saved(Message.SAVED, text, if (old == null) reminder(*fields) else old.with(*fields, "status" to if (old.date == date) old.status.ifEmpty { null } else null))
+    }
+    private fun reminder(vararg fields: Pair<String, Any?>) = newItem("event", "e", *fields, "remind" to "0", "reminder" to true)
+    suspend fun remindDone(e: Event): Done = saved(Message.DONE, e.title, e.with("status" to "met"))
+    suspend fun remindTomorrow(e: Event): Done = saved(Message.SNOOZED_DAY, e.title, e.with("date" to today().plusDays(1)))
+
+    /** Adds a dated line to a person's notes, and with [remindOn] a reminder with the same text. */
+    suspend fun addNote(c: Contact, text: String, remindOn: LocalDate? = null, time: String = ""): Done {
+        val line = today().format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)) + ": " + text
+        val items = listOfNotNull(
+            c.with("notes" to listOf(c.notes.trim(), line).filter { it.isNotEmpty() }.joinToString("\n")),
+            remindOn?.let { reminder("title" to text.lineSequence().first().take(120), "date" to it, "time" to time, "people" to listOf(c.id)) },
+        )
+        return saved(Message.NOTE_SAVED, c.first, *items.toTypedArray())
+    }
+
+    /** Clears several Today items at once, with one undo for all of them. Late people come back in a week. */
+    suspend fun clearAll(items: List<TodayItem>): Done {
+        val now = System.currentTimeMillis()
+        val changed = items.map {
+            when (it) {
+                is TodayItem.Date, is TodayItem.Upcoming -> state(it.key).edit("done" to now)
+                is TodayItem.Reminder -> it.event.with("status" to "met")
+                is TodayItem.MissedEvent -> it.event.with("status" to "skipped")
+                is TodayItem.MissedCall -> it.interaction.with("resolved" to now)
+                is TodayItem.CatchUp -> later(it.contact.id)
+            }
+        }
+        return saved(Message.CLEARED, items.size.toString(), *changed.toTypedArray())
+    }
 
     suspend fun save(vararg items: kotlinx.serialization.json.JsonObject, name: String = ""): Done = saved(Message.SAVED, name, *items)
     suspend fun delete(item: Item, name: String = ""): Done = Done(Message.DELETED, name, repo.change(delete = listOf(item.id)))
@@ -68,6 +105,7 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = Local
     suspend fun finish(item: TodayItem): Done = when (item) {
         is TodayItem.Date -> reminderDone(item.key)
         is TodayItem.Upcoming -> reminderDone(item.key)
+        is TodayItem.Reminder -> remindDone(item.event)
         is TodayItem.MissedEvent -> eventHappened(item.event)
         is TodayItem.MissedCall -> calledBack(item.interaction)
         is TodayItem.CatchUp -> log(listOf(item.contact.id))

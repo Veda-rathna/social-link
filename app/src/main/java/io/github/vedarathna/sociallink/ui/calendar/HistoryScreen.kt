@@ -31,7 +31,7 @@ private fun history(data: Snapshot, filter: Filter, today: LocalDate): List<Pair
         when (filter) { Filter.ALL -> true; Filter.CALLS -> it.type == "call" || it.type == "video call"; Filter.MEETINGS -> it.type == "meeting" || it.type == "visit"; Filter.EVENTS -> false; Filter.MISSED -> it.missed }
     }
     val events = if (filter == Filter.CALLS || filter == Filter.MEETINGS) emptyList() else data.allEvents.filter {
-        val d = it.date ?: return@filter false
+        val d = it.date?.takeUnless { _ -> it.reminder } ?: return@filter false
         d <= today && (filter != Filter.MISSED || it.status == "missed" || (it.status.isEmpty() && it.share == null && d < today))
     }
     fun date(x: Item) = if (x is Interaction) x.date!! else (x as Event).date!!

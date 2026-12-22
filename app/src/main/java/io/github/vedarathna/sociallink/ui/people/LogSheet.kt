@@ -33,13 +33,13 @@ import java.time.ZoneOffset
 /** A sheet that opens fully and scrolls when the text is large. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Sheet(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+internal fun Sheet(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
     ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 
 @Composable
-private fun SheetTitle(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+internal fun SheetTitle(text: String) = Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
 
 /** Records a call, meeting or message. With one person given, saving takes one tap. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -148,8 +148,11 @@ fun AddMenu(personId: String?, onClose: () -> Unit) {
     Sheet(onClose) {
         Column {
             AddRow(Icons.Rounded.Call, if (person == null) stringResource(R.string.add_log) else stringResource(R.string.add_log_with, person.first)) { onClose(); nav.log(LogRequest(people)) }
-            AddRow(Icons.Rounded.PersonAdd, stringResource(R.string.add_person)) { onClose(); nav.open(Route.EditPerson()) }
+            AddRow(Icons.Rounded.EditNote, if (person == null) stringResource(R.string.add_note) else stringResource(R.string.add_note_with, person.first)) { onClose(); nav.note(person?.id) }
+            AddRow(Icons.Rounded.Alarm, if (person == null) stringResource(R.string.add_reminder) else stringResource(R.string.add_reminder_with, person.first)) { onClose(); nav.open(Route.EditReminder(people)) }
             AddRow(Icons.Rounded.Event, if (person == null) stringResource(R.string.add_event) else stringResource(R.string.add_event_with, person.first)) { onClose(); nav.open(Route.EditEvent(people = people)) }
+            AddRow(Icons.Rounded.PersonAdd, stringResource(R.string.add_person)) { onClose(); nav.open(Route.EditPerson()) }
+            AddRow(Icons.Rounded.DocumentScanner, stringResource(R.string.add_scan)) { onClose(); nav.open(Route.EditPerson(scan = true)) }
         }
     }
 }

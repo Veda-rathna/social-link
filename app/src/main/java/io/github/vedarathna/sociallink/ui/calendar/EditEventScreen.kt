@@ -28,6 +28,7 @@ fun EditEventScreen(route: Route.EditEvent) {
         else if (route.id != null && own == null) data.sharedIn.find { s -> s.events.any { it.id == route.id } } else null
     val existing: Event? = own ?: circle?.events?.find { it.id == route.id }
     if ((route.id != null && existing == null) || (route.ownerId != null && circle == null)) { LeaveScreen(route); return }
+    if (existing != null && existing.reminder) return EditReminderScreen(existing)
     val today = LocalRules.current.today
     val start = rememberSaveable {
         ArrayList(if (existing != null) listOf(existing.title, existing.date?.toString() ?: today.toString(), existing.time, existing.people.joinToString(","), existing.place, existing.group,

@@ -16,25 +16,26 @@ import java.util.Locale
 // The words for a Today item. Plain functions, so the screens and the widget say the same thing.
 
 /** How many of each kind are in a list, for "1 birthday, 3 people to call". */
-data class Counts(val birthdays: Int, val anniversaries: Int, val days: Int, val events: Int, val missed: Int, val toCall: Int)
+data class Counts(val birthdays: Int, val anniversaries: Int, val days: Int, val events: Int, val missed: Int, val toCall: Int, val reminders: Int = 0)
 
 fun counts(list: List<TodayItem>): Counts {
     val dates = list.filterIsInstance<TodayItem.Date>().map { it.item.date.key }
     return Counts(
         dates.count { it == "bday" }, dates.count { it == "anniv" }, dates.count { it != "bday" && it != "anniv" },
-        list.count { it is TodayItem.Upcoming }, list.count { it is TodayItem.MissedEvent || it is TodayItem.MissedCall }, list.count { it is TodayItem.CatchUp },
+        list.count { it is TodayItem.Upcoming }, list.count { it is TodayItem.MissedEvent || it is TodayItem.MissedCall }, list.count { it is TodayItem.CatchUp }, list.count { it is TodayItem.Reminder },
     )
 }
 
 fun summaryText(context: Context, c: Counts): String = listOf(
     R.plurals.sum_birthdays to c.birthdays, R.plurals.sum_anniversaries to c.anniversaries, R.plurals.sum_days to c.days,
-    R.plurals.sum_events to c.events, R.plurals.sum_missed to c.missed, R.plurals.sum_call to c.toCall,
+    R.plurals.sum_reminders to c.reminders, R.plurals.sum_events to c.events, R.plurals.sum_missed to c.missed, R.plurals.sum_call to c.toCall,
 ).filter { it.second > 0 }.joinToString(", ") { context.resources.getQuantityString(it.first, it.second, it.second) }
 
 /** The person a card is about, when it is about one. */
 fun personOf(data: Snapshot, item: TodayItem): Contact? = when (item) {
     is TodayItem.Date -> item.item.contact
     is TodayItem.CatchUp -> item.contact
+    is TodayItem.Reminder -> item.event.people.singleOrNull()?.let { data.contact(it) }
     is TodayItem.MissedCall -> item.interaction.people.firstNotNullOfOrNull { data.contact(it) }
     else -> null
 }
@@ -42,6 +43,7 @@ fun personOf(data: Snapshot, item: TodayItem): Contact? = when (item) {
 fun itemTitle(context: Context, data: Snapshot, item: TodayItem): String = when (item) {
     is TodayItem.Date -> item.item.contact.name
     is TodayItem.Upcoming -> item.event.title
+    is TodayItem.Reminder -> item.event.title
     is TodayItem.MissedEvent -> item.event.title
     is TodayItem.MissedCall -> data.names(item.interaction.people).ifEmpty { context.getString(R.string.someone) }
     is TodayItem.CatchUp -> item.contact.name
@@ -80,6 +82,8 @@ fun itemDetail(context: Context, today: LocalDate, item: TodayItem): String = wh
         dayWords(context, today, item.event.date!!).replaceFirstChar { it.uppercase() },
         if (item.event.time.isEmpty()) "" else timeText(context, item.event.time), item.event.place,
     ).filter { it.isNotEmpty() }.joinToString(", ")
+    is TodayItem.Reminder -> listOf(context.getString(R.string.reminder_when, dayWords(context, today, item.event.date!!)), if (item.event.time.isEmpty()) "" else timeText(context, item.event.time))
+        .filter { it.isNotEmpty() }.joinToString(", ")
     is TodayItem.MissedEvent -> context.getString(R.string.did_it_happen, dayWords(context, today, item.event.date!!))
     is TodayItem.MissedCall -> context.getString(R.string.no_answer, dayWords(context, today, item.interaction.date!!))
     is TodayItem.CatchUp -> when (val n = item.daysSince) {
@@ -89,8 +93,9 @@ fun itemDetail(context: Context, today: LocalDate, item: TodayItem): String = wh
     }
 }
 
-/** A second line: gift ideas for a date, or the note of a missed call. Empty when there is none. */
-fun itemExtra(context: Context, item: TodayItem): String = when (item) {
+/** A second line: who a reminder is about, gift ideas for a date, or the note of a missed call. Empty when there is none. */
+fun itemExtra(context: Context, data: Snapshot, item: TodayItem): String = when (item) {
+    is TodayItem.Reminder -> data.names(item.event.people)
     is TodayItem.Date -> if (item.gifts.isEmpty()) "" else context.getString(R.string.gift_ideas, item.gifts.joinToString(", "))
     is TodayItem.MissedCall -> item.interaction.note
     else -> ""

@@ -58,7 +58,7 @@ object Background {
             )
         }
         // Signing out must not leave names behind.
-        scope.launch { if (!app.repo.phone.first().signedIn) Notifications.cancelAll(context) }
+        scope.launch { if (!app.repo.phone.first().signedIn) Notifications.cancelAll(context); ReminderAlarm.update(context, app) }
         updateWidget(context)
     }
 
@@ -82,6 +82,7 @@ object Background {
     internal suspend fun reschedule(context: Context, app: AppContainer) {
         SummaryScheduler.schedule(context, app.repo.phone.first())
         SummaryScheduler.scheduleMidnight(context)
+        ReminderAlarm.update(context, app)
     }
 
     internal suspend fun refreshWidget(context: Context) {

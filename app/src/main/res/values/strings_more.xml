@@ -150,6 +150,8 @@
     <string name="help_a_call">Each person has a goal in days, from their top category or set for them alone. When it has been longer than that since your last logged talk, they appear, the most overdue first.</string>
     <string name="help_q_remind">Why did my reminder not arrive?</string>
     <string name="help_a_remind">Check that Morning summary is on and notifications are allowed. Nothing is sent on a day with nothing to say. Some phones stop apps in the background; the Reminders screen shows how to allow it.</string>
+    <string name="help_q_reminder">How do my own reminders work?</string>
+    <string name="help_a_reminder">Press + and choose Set a reminder. With a time, the phone notifies you then. Without one, it comes with the morning summary. It stays on Today until you mark it as done. The website shows it as an event.</string>
     <string name="help_q_offline">Does it work without internet?</string>
     <string name="help_a_offline">Yes. Changes are saved on this phone first and sent when there is a connection. Signing in and sharing need a connection.</string>
     <string name="help_q_whatsapp">Why does WhatsApp say the number is not clear?</string>
