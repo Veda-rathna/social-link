@@ -27,6 +27,14 @@ To point the app at another server, pass the address when you build:
 
 The default server is set in `app/build.gradle.kts`.
 
+To build a signed app that people can install, keep the key outside this repository:
+
+```sh
+./gradlew :app:assembleRelease -PkeyFile=/path/to/key.jks -PkeyPassword=...
+```
+
+The key's alias must be `sociallink`. Phones only accept an update that is signed with the same key.
+
 ## Tests
 
 ```sh

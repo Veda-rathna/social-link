@@ -2,6 +2,8 @@ package io.github.vedarathna.sociallink.data
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -79,7 +81,13 @@ class Repo(private val dao: RecordDao, val prefs: Prefs, val api: Api, private v
         return { change(save = before.values.filterNotNull(), delete = before.filterValues { it == null }.keys.toList()) }
     }
 
-    fun syncSoon() { scope.launch { runCatching { syncNow() } } }
+    private var soon: Job? = null
+
+    /** Syncs after a short pause, so that quick edits are sent together. A sync that has started is never cut off. */
+    fun syncSoon() {
+        soon?.cancel()
+        soon = scope.launch { delay(1500); scope.launch { runCatching { syncNow() } } }
+    }
 
     /** Returns false when it should be tried again later. */
     suspend fun syncNow(): Boolean = syncing.withLock {

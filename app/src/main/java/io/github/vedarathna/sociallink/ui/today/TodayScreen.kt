@@ -22,9 +22,6 @@ import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
 import kotlinx.coroutines.launch
 
-/** How many things are waiting in total, more than Today shows. */
-private fun waiting(rules: Rules) = rules.dueDates().size + rules.dueEvents().size + rules.missed().size + rules.toCatchUp().size
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodayScreen() {
@@ -35,7 +32,7 @@ fun TodayScreen() {
     val context = LocalContext.current
     val list = remember(rules) { rules.todayList() }
     val coming = remember(rules) { rules.comingUp() }
-    val total = remember(rules) { waiting(rules) }
+    val total = remember(rules) { rules.waiting() }
     var refreshing by remember { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
 

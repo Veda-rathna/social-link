@@ -16,7 +16,7 @@ class Summary(val lines: List<String>, val birthdays: List<DateItem>, val person
 fun buildSummary(rules: Rules): Summary? {
     val lines = rules.morningLines()
     val birthdays = rules.dueDates().map { it.item }.filter { it.daysLeft == 0 && it.isBirthday }
-    val person = if (rules.settings.digest) rules.toCatchUp().firstOrNull() else null
+    val person = if (rules.settings.digest) rules.toCall().firstOrNull() else null
     return if (lines.isEmpty() && birthdays.isEmpty() && person == null) null else Summary(lines, birthdays, person)
 }
 

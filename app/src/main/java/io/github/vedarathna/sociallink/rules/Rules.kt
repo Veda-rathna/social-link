@@ -104,9 +104,28 @@ class Rules(val s: Snapshot, val today: LocalDate) {
     fun todayList(people: Int = 3): List<TodayItem> {
         val dates = dueDates().filter { it.item.daysLeft == 0 }
         val missed = missed().take(3)
-        // One card for each person: a birthday or a missed call already asks to call them.
-        val shown = dates.map { it.item.contact.id } + missed.filterIsInstance<TodayItem.MissedCall>().flatMap { it.interaction.people }
-        return dates + dueEvents().filter { it.daysLeft == 0 } + missed + toCatchUp().filter { it.contact.id !in shown }.take(people)
+        return dates + dueEvents().filter { it.daysLeft == 0 } + missed + catchUpBesides(dates + missed).take(people)
+    }
+
+    /** People to name in the morning notification: not those whose birthday today it already mentions. */
+    fun toCall(): List<TodayItem.CatchUp> = catchUpBesides(dueDates())
+
+    /** How many things are waiting in total, more than [todayList] shows. */
+    fun waiting(): Int {
+        val others = dueDates() + dueEvents() + missed()
+        return others.size + catchUpBesides(others).size
+    }
+
+    /** One card for each person: a birthday today or a missed call already asks to call them. */
+    private fun catchUpBesides(others: List<TodayItem>): List<TodayItem.CatchUp> {
+        val shown = others.flatMap {
+            when (it) {
+                is TodayItem.Date -> if (it.item.daysLeft == 0) listOf(it.item.contact.id) else emptyList()
+                is TodayItem.MissedCall -> it.interaction.people
+                else -> emptyList()
+            }
+        }
+        return toCatchUp().filter { it.contact.id !in shown }
     }
 
     /** Everything in the next [days] days after today: dates and events, soonest first. */
@@ -134,7 +153,7 @@ class Rules(val s: Snapshot, val today: LocalDate) {
             if (e.daysLeft in offs) add(when (e.daysLeft) { 0 -> "Today: "; 1 -> "Tomorrow: "; else -> "In ${e.daysLeft} days: " } + e.event.title + at)
         }
         s.events.filter { it.date == today.minusDays(1) && it.status.isEmpty() }.forEach { add("Did \"${it.title}\" happen yesterday?") }
-        val calls = toCatchUp().take(3)
+        val calls = toCall().take(3)
         if (calls.isNotEmpty() && settings.digest) add("Good to call: " + calls.joinToString(", ") { it.contact.first })
     }
 }

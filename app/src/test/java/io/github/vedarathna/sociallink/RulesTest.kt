@@ -251,6 +251,8 @@ class RulesTest {
             rec("m1", "inter", "type" to "call", "status" to "missed", "date" to on(-2), "people" to listOf("a")),
         )
         assertEquals(listOf("b|bday|2026", "mi|m1", "kt|c"), r.todayList().map { it.key })
+        assertEquals(3, r.waiting())
+        assertEquals(listOf("a", "c"), r.toCall().map { it.contact.id })
         assertNull("No talk was ever logged", r.toCatchUp().first().daysSince)
     }
 

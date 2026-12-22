@@ -11,6 +11,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.workDataOf
 import io.github.vedarathna.sociallink.App
 import io.github.vedarathna.sociallink.AppContainer
 import io.github.vedarathna.sociallink.widget.TodayWidget
@@ -47,11 +48,12 @@ object Background {
     /** A record changed on the phone: send it when there is a connection, and refresh reminders and the widget. */
     fun dataChanged(context: Context) {
         val app = containerOf(context) ?: return
-        // A short wait, so that quick edits are sent together.
+        // The open app sends it within seconds. This is for when that fails or the app is closed first.
         work(context) {
             enqueueUniqueWork(
                 "send", ExistingWorkPolicy.REPLACE,
-                OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(online).setInitialDelay(2, TimeUnit.SECONDS)
+                OneTimeWorkRequestBuilder<SyncWorker>().setConstraints(online).setInitialDelay(20, TimeUnit.SECONDS)
+                    .setInputData(workDataOf(SyncWorker.ONLY_WAITING to true))
                     .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS).build(),
             )
         }

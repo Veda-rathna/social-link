@@ -32,7 +32,8 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         val c = container
-        c.repo.onChange = { io.github.vedarathna.sociallink.work.Background.dataChanged(this) }
+        // Send now while the app is open. The background work sends it later when there is no connection.
+        c.repo.onChange = { c.repo.syncSoon(); io.github.vedarathna.sociallink.work.Background.dataChanged(this) }
         c.repo.onSynced = { io.github.vedarathna.sociallink.work.Background.synced(this) }
         c.scope.launch { c.repo.load(); io.github.vedarathna.sociallink.work.Background.start(this@App) }
     }
