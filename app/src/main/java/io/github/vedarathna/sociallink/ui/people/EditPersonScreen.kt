@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.R
 import io.github.vedarathna.sociallink.data.*
+import io.github.vedarathna.sociallink.rules.ContactCard
 import io.github.vedarathna.sociallink.rules.samePhone
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
@@ -94,7 +95,7 @@ private fun PersonForm.toRecord(c: Contact?): JsonObject {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun EditPersonScreen(id: String?, scan: Boolean = false) {
+fun EditPersonScreen(id: String?, scan: Boolean = false, card: ContactCard? = null) {
     val data = LocalData.current
     val rules = LocalRules.current
     val nav = LocalNav.current
@@ -105,8 +106,8 @@ fun EditPersonScreen(id: String?, scan: Boolean = false) {
     if (id != null && existing == null) return Gone(Route.EditPerson(id)) { it.contact(id) != null }
 
     val start = rememberSaveable { formOf(existing) }
-    var f by rememberSaveable { mutableStateOf(start) }
-    var more by rememberSaveable { mutableStateOf(id != null) }
+    var f by rememberSaveable { mutableStateOf(if (card == null) start else start.copy(name = card.name, phone = card.phone, email = card.email, work = card.work, birthday = parseDate(card.birthday))) }
+    var more by rememberSaveable { mutableStateOf(id != null || card?.run { email + work }.orEmpty().isNotEmpty()) }
     var tried by rememberSaveable { mutableStateOf(false) }
     var discard by rememberSaveable { mutableStateOf(false) }
     var duplicate by rememberSaveable { mutableStateOf<String?>(null) }

@@ -26,15 +26,17 @@ import java.time.LocalDate
  * which only keeps the key, so the photo survives rotation.
  */
 private val pickedPhotos = HashMap<String, String>()
+/** Keeps a new photo until its memory is saved, and returns the key to find it. It is too large for the saved state of a screen. */
+fun holdPhoto(p: String): String = System.nanoTime().toString().also { pickedPhotos.clear(); pickedPhotos[it] = p }
 
 @Composable
-fun EditMemoryScreen(personId: String, id: String?) {
+fun EditMemoryScreen(personId: String, id: String?, newPhoto: String? = null) {
     val data = LocalData.current
     val nav = LocalNav.current
     val app = LocalApp.current
     val context = LocalContext.current
     val today = LocalRules.current.today
-    val route = Route.EditMemory(personId, id)
+    val route = Route.EditMemory(personId, id, newPhoto)
     val old = id?.let { data.memory(it) }
     if (data.contact(personId) == null || (id != null && old == null)) return Gone(route) { it.contact(personId) != null && (id == null || it.memory(id) != null) }
 
@@ -42,13 +44,13 @@ fun EditMemoryScreen(personId: String, id: String?) {
     var date by rememberSaveable { mutableStateOf<LocalDate>(start.first) }
     var text by rememberSaveable { mutableStateOf(start.second) }
     // Null = the saved photo is unchanged.
-    var photoKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var photoKey by rememberSaveable { mutableStateOf(newPhoto) }
     val photo = photoKey?.let { pickedPhotos[it] } ?: old?.photo ?: ""
     var tried by rememberSaveable { mutableStateOf(false) }
     var discard by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     val dirty = date != start.first || text != start.second || photoKey != null
-    fun setPhoto(p: String) { val k = System.nanoTime().toString(); pickedPhotos.clear(); pickedPhotos[k] = p; photoKey = k }
+    fun setPhoto(p: String) { photoKey = holdPhoto(p) }
 
     BackHandler(dirty) { discard = true }
     var addingPhoto by rememberSaveable { mutableStateOf(false) }

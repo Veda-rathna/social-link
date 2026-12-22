@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Circle badges, removing data, starred people, swipes, shortcuts, and things shared into the app. -->
+<resources>
+    <string name="look_badge">Badge</string>
+    <string name="look_badge_detail">Colour, shape, emoji or icon</string>
+    <string name="look_shape">Shape</string>
+    <string name="look_inside">Inside</string>
+    <string name="look_letter">First letter</string>
+    <string name="look_emoji">Emoji</string>
+    <string name="look_icon">Icon</string>
+    <string name="look_plain">Nothing</string>
+    <string name="look_own_emoji">Any other emoji from your keyboard</string>
+    <string name="ci_color_rose">Rose</string>
+    <string name="ci_color_brown">Brown</string>
+    <string name="ci_color_lime">Lime</string>
+    <string name="ci_color_teal">Teal</string>
+    <string name="ci_color_navy">Navy</string>
+    <string name="ci_color_grey">Grey</string>
+    <string name="shape_pill">Pill</string>
+    <string name="shape_burst">Burst</string>
+    <string name="shape_circle">Circle</string>
+    <string name="shape_square">Square</string>
+    <string name="shape_diamond">Diamond</string>
+    <string name="shape_pentagon">Pentagon</string>
+    <string name="shape_gem">Gem</string>
+    <string name="shape_heart">Heart</string>
+    <string name="shape_clover">Clover</string>
+    <string name="shape_flower">Flower</string>
+    <string name="shape_cookie">Cookie</string>
+    <string name="shape_sun">Sun</string>
+    <string name="shape_arch">Arch</string>
+    <string name="shape_ghost">Ghost</string>
+
+    <string name="data_title">Data</string>
+    <string name="sample_remove_detail">Your own people stay</string>
+    <string name="wipe_title">Remove everything</string>
+    <string name="wipe_detail">Your own data and the sample data</string>
+    <string name="wipe_ask">Remove everything?</string>
+    <string name="wipe_text">This deletes %1$s, and all events, reminders, circles, family links, gifts and memories. They go from your account too, so every device you use it on loses them. Your account and settings stay.</string>
+    <string name="wipe_counts">%1$s and %2$s</string>
+    <plurals name="wipe_talks"><item quantity="one">%1$d talk</item><item quantity="other">%1$d talks</item></plurals>
+    <string name="wipe_backup">Save a backup first</string>
+    <string name="wipe_word">delete</string>
+    <string name="wipe_type">Type \"delete\" to confirm</string>
+    <string name="msg_wiped">Everything was removed</string>
+
+    <string name="star_group">Starred</string>
+    <string name="star_add">Star</string>
+    <string name="star_remove">Remove star</string>
+    <string name="star_on">Starred</string>
+    <string name="msg_starred">%1$s is starred</string>
+    <string name="msg_unstarred">Star removed from %1$s</string>
+    <string name="quick_menu">Quick menu</string>
+
+    <string name="short_talk">Log a talk</string>
+    <string name="short_note">Add a note</string>
+    <string name="short_reminder">Set a reminder</string>
+    <string name="short_person">Add a person</string>
+
+    <string name="share_label">Save about a person</string>
+    <string name="share_picture">What is this picture?</string>
+    <string name="share_memory">A memory with someone</string>
+    <string name="share_photo">Someone\'s photo</string>
+    <string name="share_unreadable">That could not be read.</string>
+    <string name="share_first">Only the first of %1$d people was taken.</string>
+
+    <string name="help_q_quick">Are there faster ways to do things?</string>
+    <string name="help_a_quick">Swipe a person to the right to call, or to the left to log a talk. Hold a person for a quick menu. Star the people who matter most, and they stay at the top of People. Hold the app\'s icon on your home screen to log a talk, add a note, set a reminder or add a person. Tap a tab again to go back to the top.</string>
+    <string name="help_q_share">Can I send things here from other apps?</string>
+    <string name="help_a_share">Yes. Press Share in another app and pick Social Link. Text becomes a note, a picture becomes a memory or a photo, and a contact becomes a new person.</string>
+    <string-array name="circle_icons">
+        <item>Home</item><item>Family</item><item>Heart</item><item>Group</item><item>Work</item><item>School</item><item>Shop</item><item>Handshake</item>
+        <item>Hiking</item><item>Cricket</item><item>Football</item><item>Gym</item><item>Cycling</item><item>Swimming</item><item>Games</item><item>Music</item>
+        <item>Books</item><item>Films</item><item>Art</item><item>Photography</item><item>Food</item><item>Coffee</item><item>Party</item><item>Cake</item>
+        <item>Travel</item><item>Beach</item><item>Car</item><item>City</item><item>Nature</item><item>Pets</item><item>Children</item><item>Older people</item>
+        <item>Health</item><item>Volunteering</item><item>Temple</item><item>Church</item><item>Mosque</item><item>Computers</item><item>Star</item><item>Neighbours</item><item>Train</item><item>Savings</item>
+    </string-array>
+</resources>

@@ -23,6 +23,9 @@ import androidx.compose.material.icons.automirrored.rounded.PhoneMissed
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +62,7 @@ import io.github.vedarathna.sociallink.rules.daysBetween
 import io.github.vedarathna.sociallink.rules.nextOccurrence
 import io.github.vedarathna.sociallink.rules.Family
 import io.github.vedarathna.sociallink.rules.ME
+import io.github.vedarathna.sociallink.ui.calendar.CircleBadge
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
 import kotlinx.coroutines.launch
@@ -77,6 +81,7 @@ fun PersonScreen(id: String) {
 
     Column(Modifier.fillMaxSize()) {
         ScreenBar("", onBack = { nav.back() }) {
+            StarButton(c)
             AddAction()
             var menu by remember { mutableStateOf(false) }
             Box {
@@ -117,6 +122,15 @@ fun PersonScreen(id: String) {
         }
     }
     if (addingPhoto) PhotoSheet(c.photo, { addingPhoto = false }, true, { context, uri -> personPhoto(context, uri) }) { p -> app.run({ nav.say(it) }) { setPhoto(app.repo.snapshot.value?.contact(id) ?: c, p) } }
+}
+
+/** The star of a person, filled when it is on. */
+@Composable
+private fun StarButton(c: Contact) {
+    val app = LocalApp.current
+    val nav = LocalNav.current
+    val size by animateFloatAsState(if (c.star) 1.1f else 1f, spring(dampingRatio = 0.4f), label = "star")
+    IconToggleButton(c.star, { app.run({ nav.say(it) }) { star(c) } }) { Icon(if (c.star) Icons.Rounded.Star else Icons.Rounded.StarBorder, stringResource(R.string.star_add), Modifier.graphicsLayer { scaleX = size; scaleY = size }) }
 }
 
 /** Leaves a screen whose record no longer exists. */
@@ -375,7 +389,7 @@ private fun Closed(c: Contact) {
             }
         }
         if (circles.isNotEmpty()) Expandable(c.id, stringResource(R.string.person_circles)) {
-            circles.forEach { g -> ItemRow(g.name, onClick = { nav.open(Route.CircleDetail(g.id)) }, leading = { Icon(Icons.Rounded.Groups, null, tint = MaterialTheme.colorScheme.secondary) }) }
+            circles.forEach { g -> ItemRow(g.name, onClick = { nav.open(Route.CircleDetail(g.id)) }, leading = { CircleBadge(g) }) }
         }
         if (details.isEmpty()) TextButton({ nav.open(Route.EditPerson(c.id)) }, Modifier.heightIn(min = 48.dp)) {
             Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.person_add_details))

@@ -19,7 +19,7 @@ fun NoteSheet(person: String, onClose: () -> Unit) {
     val nav = LocalNav.current
     val today = LocalRules.current.today
     var who by rememberSaveable { mutableStateOf(person) }
-    var text by rememberSaveable { mutableStateOf("") }
+    var text by rememberSaveable { mutableStateOf(nav.noteText) }
     var remind by rememberSaveable { mutableStateOf(false) }
     var date by rememberSaveable { mutableStateOf<LocalDate>(today.plusDays(1)) }
     var time by rememberSaveable { mutableStateOf("") }

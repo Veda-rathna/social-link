@@ -27,6 +27,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +74,7 @@ fun ListScreen(
     title: String, modifier: Modifier = Modifier, subtitle: String? = null, onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit,
 ) = Column(modifier.fillMaxSize()) {
+    if (onBack == null) TopOnTabTap(state)
     ScreenBar(title, subtitle, onBack, actions)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), state, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace), content = content)
@@ -94,10 +99,27 @@ fun ScreenBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = n
 /** True when a screen is tall enough for a bar with its main button at the bottom, where a thumb reaches. */
 val roomForBottomButton @Composable get() = LocalConfiguration.current.screenHeightDp >= 480
 
+/** Tells the app where a button at the bottom is, so that a message like "Saved" appears above it. */
+@Composable
+fun Modifier.staysBelowMessages(): Modifier {
+    val nav = LocalNav.current
+    val key = remember { Any() }
+    DisposableEffect(Unit) { onDispose { nav.bottoms.remove(key) } }
+    return onGloballyPositioned { nav.bottoms[key] = it.positionInRoot().y }
+}
+
+/** Takes a tab's list back to the top when its tab is tapped again. */
+@Composable
+fun TopOnTabTap(state: LazyListState) {
+    val taps = LocalNav.current.topTaps
+    val before = remember { taps }
+    LaunchedEffect(taps) { if (taps != before) state.animateScrollToItem(0) }
+}
+
 /** The main button of a screen in a bar at the bottom. It stays above the keyboard. */
 @Composable
 fun BottomButton(text: String, onClick: () -> Unit, enabled: Boolean = true) =
-    Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.staysBelowMessages().fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.Center) {
         MainButton(text, onClick, Modifier.widthIn(max = MaxContentWidth).fillMaxWidth().heightIn(min = 56.dp), enabled = enabled)
     }
 

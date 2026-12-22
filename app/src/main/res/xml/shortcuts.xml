@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown when the app's icon is held on the home screen. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="talk" android:enabled="true" android:icon="@drawable/ic_short_talk" android:shortcutShortLabel="@string/short_talk">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.vedarathna.sociallink" android:targetClass="io.github.vedarathna.sociallink.MainActivity">
+            <extra android:name="target" android:value="add/talk" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="note" android:enabled="true" android:icon="@drawable/ic_short_note" android:shortcutShortLabel="@string/short_note">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.vedarathna.sociallink" android:targetClass="io.github.vedarathna.sociallink.MainActivity">
+            <extra android:name="target" android:value="add/note" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="reminder" android:enabled="true" android:icon="@drawable/ic_short_reminder" android:shortcutShortLabel="@string/short_reminder">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.vedarathna.sociallink" android:targetClass="io.github.vedarathna.sociallink.MainActivity">
+            <extra android:name="target" android:value="add/reminder" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="person" android:enabled="true" android:icon="@drawable/ic_short_person" android:shortcutShortLabel="@string/short_person">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.vedarathna.sociallink" android:targetClass="io.github.vedarathna.sociallink.MainActivity">
+            <extra android:name="target" android:value="add/person" />
+        </intent>
+    </shortcut>
+</shortcuts>

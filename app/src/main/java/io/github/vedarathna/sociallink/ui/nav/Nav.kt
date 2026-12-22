@@ -11,7 +11,10 @@ import io.github.vedarathna.sociallink.AppContainer
 import io.github.vedarathna.sociallink.data.Done
 import io.github.vedarathna.sociallink.data.Snapshot
 import io.github.vedarathna.sociallink.data.PhoneSettings
+import io.github.vedarathna.sociallink.rules.ContactCard
 import io.github.vedarathna.sociallink.rules.Rules
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 
 /** Every screen in the app. Only ids are kept here; screens read the record from the snapshot. */
 @Serializable sealed interface Route : NavKey {
@@ -22,9 +25,10 @@ import io.github.vedarathna.sociallink.rules.Rules
 
     @Serializable data class Due(val filter: String = "all") : Route
     @Serializable data class Person(val id: String) : Route
-    /** [id] null = a new person. [scan] starts with reading a visiting card. */
-    @Serializable data class EditPerson(val id: String? = null, val scan: Boolean = false) : Route
-    @Serializable data class EditMemory(val personId: String, val id: String? = null) : Route
+    /** [id] null = a new person. [scan] starts with reading a visiting card, and [card] fills in a contact that was shared. */
+    @Serializable data class EditPerson(val id: String? = null, val scan: Boolean = false, val card: ContactCard? = null) : Route
+    /** [photoKey] is a new photo from holdPhoto. */
+    @Serializable data class EditMemory(val personId: String, val id: String? = null, val photoKey: String? = null) : Route
     @Serializable data class LinkPeople(val personId: String) : Route
     /** [focus] is the person to start at. */
     @Serializable data class FamilyTree(val focus: String? = null) : Route
@@ -58,7 +62,17 @@ class Nav(private val stack: MutableList<NavKey>) {
     /** The person a new note is about. "" = not chosen yet, null = the note sheet is closed. */
     var notePerson by mutableStateOf<String?>(null)
         private set
+    /** What a new note starts with, when it was shared from another app. */
+    var noteText = ""
+        private set
+    /** The person whose quick menu is open. */
+    var quick by mutableStateOf<String?>(null)
     var addMenuOpen by mutableStateOf(false)
+    /** Counts taps on the tab that is already open. Its list then goes back to the top. */
+    var topTaps by mutableIntStateOf(0)
+        private set
+    /** Where the buttons at the bottom of the screen start, so that a message stays above them. */
+    val bottoms = mutableStateMapOf<Any, Float>()
     /** The latest thing to announce in the snackbar, with Undo when the action can be undone. */
     var message by mutableStateOf<Any?>(null)
         private set
@@ -71,13 +85,16 @@ class Nav(private val stack: MutableList<NavKey>) {
     /** Leaves every screen about a deleted record. */
     fun closeAll(match: (NavKey) -> Boolean) { stack.removeAll { it != Route.Today && match(it) } }
     fun tab(r: Route) { stack.removeAll { it != Route.Today }; if (stack.isEmpty()) stack.add(Route.Today); if (r != Route.Today) stack.add(r) }
+    /** The same as [tab], and back to the top when it is already open. */
+    fun tapTab(r: Route) { if (top == r) topTaps++ else tab(r) }
     fun log(r: LogRequest) { logRequest = r }
     fun closeLog() { logRequest = null }
-    fun note(personId: String? = null) { notePerson = personId ?: "" }
+    fun note(personId: String? = null, text: String = "") { noteText = text; notePerson = personId ?: "" }
     fun closeNote() { notePerson = null }
     fun say(d: Done) { message = d }
     fun say(text: String) { message = text }
-    fun messageShown() { message = null }
+    /** Does nothing when a newer message has taken its place. */
+    fun messageShown(m: Any) { if (message === m) message = null }
 }
 
 val LocalNav = staticCompositionLocalOf<Nav> { error("No Nav") }

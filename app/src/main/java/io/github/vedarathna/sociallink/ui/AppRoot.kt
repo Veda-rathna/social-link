@@ -8,6 +8,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import io.github.vedarathna.sociallink.rules.TodayFilter
 import io.github.vedarathna.sociallink.ui.kit.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import kotlin.math.roundToInt
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -71,7 +80,7 @@ private val tabs = listOf(
 
 /** Chooses between the first-use steps and the app itself, and gives every screen the current data. */
 @Composable
-fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = {}, start: List<Route> = listOf(Route.Today)) {
+fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = {}, shared: Shared? = null, sharedUsed: () -> Unit = {}, start: List<Route> = listOf(Route.Today)) {
     val data = app.repo.snapshot.collectAsStateWithLifecycle().value
     val phone = app.repo.phone.collectAsStateWithLifecycle(null).value
     var today by remember { mutableStateOf(app.today()) }
@@ -89,10 +98,12 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
             else {
                 LaunchedEffect(target) {
                     when { target == null -> {}; target.startsWith("person/") -> { nav.tab(Route.People); nav.open(Route.Person(target.substringAfter('/'))) }
-                        target.startsWith("event/") -> { nav.tab(Route.Calendar); nav.open(Route.EditEvent(target.substringAfter('/'))) }; else -> nav.tab(Route.Today) }
+                        target.startsWith("event/") -> { nav.tab(Route.Calendar); nav.open(Route.EditEvent(target.substringAfter('/'))) }
+                        target == "add/talk" -> nav.log(LogRequest()); target == "add/note" -> nav.note(); target == "add/reminder" -> nav.open(Route.EditReminder()); target == "add/person" -> nav.open(Route.EditPerson()); else -> nav.tab(Route.Today) }
                     if (target != null) targetUsed()
                 }
                 Shell(nav, stack, phone)
+                shared?.let { OpenShared(it, sharedUsed) }
             }
         }
     } }
@@ -115,21 +126,30 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     val wide = LocalConfiguration.current.screenWidthDp >= 600
     val top = stack.last()
     val tab = tabs.lastOrNull { it.route in stack } ?: tabs[0]
-    // These have their main button at the bottom, which a message must not cover.
-    val saves = top is Route.EditPerson || top is Route.EditMemory || top is Route.LinkPeople || top is Route.EditEvent || top is Route.EditReminder || top is Route.EditCircle || top is Route.ImportContacts
     val isTab = tabs.any { it.route == top }
     val due = LocalRules.current.let { remember(it) { it.dueNow(TodayFilter.ALL).size } }
     val listDetail = rememberListDetailSceneStrategy<NavKey>()
-    Row(Modifier.fillMaxSize()) {
+    var height by remember { mutableIntStateOf(0) }
+    var bar by remember { mutableStateOf(Rect.Zero) }
+    // A message goes away as soon as anything else on the screen is touched. The touch still does what it was meant to do.
+    val touches = Modifier.onSizeChanged { height = it.height }.pointerInput(snack) {
+        awaitEachGesture { val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial); if (down.position !in bar) snack.currentSnackbarData?.dismiss() }
+    }
+    Row(Modifier.fillMaxSize().then(touches)) {
         if (wide) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, header = { Box(Modifier.padding(top = 12.dp)) { AddButton { nav.addMenuOpen = true } } }) {
             Spacer(Modifier.height(12.dp))
-            tabs.forEach { t -> NavigationRailItem(tab == t, { nav.tab(t.route) }, { Icon(if (tab == t) t.icon else t.plain, null) }, label = { Text(stringResource(t.label)) }) }
+            tabs.forEach { t -> NavigationRailItem(tab == t, { nav.tapTab(t.route) }, { Icon(if (tab == t) t.icon else t.plain, null) }, label = { Text(stringResource(t.label)) }) }
         }
         Scaffold(
             Modifier.weight(1f), containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets(0),
-            snackbarHost = { SnackbarHost(snack, if (isTab) Modifier.imePadding() else Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars)).padding(bottom = if (saves && roomForBottomButton) 80.dp else 0.dp)) { MessageBar(it) } },
+            snackbarHost = {
+                val density = LocalDensity.current
+                val keys = WindowInsets.ime.union(WindowInsets.navigationBars).getBottom(density)
+                val low = nav.bottoms.values.minOrNull()?.let { (height - it).roundToInt() } ?: 0
+                SnackbarHost(snack, if (isTab) Modifier.imePadding() else Modifier.padding(bottom = with(density) { maxOf(keys, low).toDp() })) { m -> MessageBar(m, Modifier.onGloballyPositioned { bar = it.boundsInRoot() }) }
+            },
             bottomBar = {
-                if (!wide) AnimatedVisibility(isTab, enter = fadeIn(tween(200)) + expandVertically(tween(200)), exit = fadeOut(tween(120)) + shrinkVertically(tween(160))) { TabBar(tab, due, { nav.addMenuOpen = true }) { nav.tab(it.route) } }
+                if (!wide) AnimatedVisibility(isTab, enter = fadeIn(tween(200)) + expandVertically(tween(200)), exit = fadeOut(tween(120)) + shrinkVertically(tween(160))) { TabBar(tab, due, { nav.addMenuOpen = true }) { nav.tapTab(it.route) } }
             },
         ) { pad ->
             NavDisplay(
@@ -144,8 +164,8 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
                     entry<Route.More> { MoreScreen() }
                     entry<Route.Due> { DueScreen(it.filter) }
                     entry<Route.Person>(metadata = ListDetailSceneStrategy.detailPane()) { PersonScreen(it.id) }
-                    entry<Route.EditPerson> { EditPersonScreen(it.id, it.scan) }
-                    entry<Route.EditMemory> { EditMemoryScreen(it.personId, it.id) }
+                    entry<Route.EditPerson> { EditPersonScreen(it.id, it.scan, it.card) }
+                    entry<Route.EditMemory> { EditMemoryScreen(it.personId, it.id, it.photoKey) }
                     entry<Route.LinkPeople> { LinkPeopleScreen(it.personId) }
                     entry<Route.FamilyTree> { FamilyScreen(it.focus) }
                     entry<Route.EditEvent> { EditEventScreen(it) }
@@ -171,6 +191,7 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     if (nav.addMenuOpen) AddMenu(person) { nav.addMenuOpen = false }
     nav.logRequest?.let { LogSheet(it) { nav.closeLog() } }
     nav.notePerson?.let { NoteSheet(it) { nav.closeNote() } }
+    nav.quick?.let { QuickSheet(it) { nav.quick = null } }
     DidYouTalk(phone)
 }
 
@@ -210,15 +231,15 @@ private fun TabBar(chosen: Tab, due: Int, onAdd: () -> Unit, onPick: (Tab) -> Un
 }
 
 /** What the phone answers with a short buzz. */
-private val finished = setOf(Message.MISSED_LOGGED, Message.IMPORTED, Message.PHOTO_SAVED, Message.PHOTOS_SAVED, Message.SAVED, Message.SAMPLE_ADDED, Message.LOGGED, Message.DONE, Message.CONFIRMED, Message.NOTE_SAVED, Message.CLEARED)
+private val finished = setOf(Message.MISSED_LOGGED, Message.IMPORTED, Message.PHOTO_SAVED, Message.PHOTOS_SAVED, Message.SAVED, Message.SAMPLE_ADDED, Message.LOGGED, Message.DONE, Message.CONFIRMED, Message.NOTE_SAVED, Message.CLEARED, Message.STARRED, Message.ALL_REMOVED)
 
 /** A message with a tick that pops in, so that a finished action is seen at a glance. */
 @Composable
-private fun MessageBar(data: SnackbarData) {
+private fun MessageBar(data: SnackbarData, modifier: Modifier) {
     val pop = remember(data) { Animatable(0f) }
     LaunchedEffect(data) { pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow)) }
     val undo = data.visuals.actionLabel
-    Snackbar(Modifier.padding(12.dp), shape = MaterialTheme.shapes.medium,
+    Snackbar(modifier.padding(12.dp), shape = MaterialTheme.shapes.medium,
         action = if (undo == null) null else { { TextButton({ data.performAction() }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary)) { Text(undo) } } }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (undo != null) { Icon(Icons.Rounded.CheckCircle, null, Modifier.size(20.dp).scale(pop.value), tint = MaterialTheme.colorScheme.inversePrimary); Spacer(Modifier.width(12.dp)) }
@@ -259,6 +280,9 @@ private fun Messages(nav: Nav, snack: SnackbarHostState) {
                 Message.PHOTOS_SAVED -> m.name.toInt().let { res.getQuantityString(R.plurals.msg_photos, it, it) }
                 Message.PHOTO_REMOVED -> res.getString(R.string.msg_photo_removed)
                 Message.CALL_BACK_TOMORROW -> res.getString(R.string.msg_call_back)
+                Message.STARRED -> res.getString(R.string.msg_starred, m.name)
+                Message.UNSTARRED -> res.getString(R.string.msg_unstarred, m.name)
+                Message.ALL_REMOVED -> res.getString(R.string.msg_wiped)
             }
             else -> m.toString()
         }
@@ -266,6 +290,6 @@ private fun Messages(nav: Nav, snack: SnackbarHostState) {
         val r = snack.showSnackbar(text, if (undo != null) res.getString(R.string.undo) else null, duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short)
         if (r == SnackbarResult.ActionPerformed && undo != null) {
             app.run({ nav.say(res.getString(R.string.msg_undone)) }) { undo(); Done(Message.SAVED) }
-        } else nav.messageShown()
+        } else nav.messageShown(m)
     }
 }

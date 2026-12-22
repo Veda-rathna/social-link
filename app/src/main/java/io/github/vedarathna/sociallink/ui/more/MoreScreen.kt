@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Base64
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -24,6 +25,8 @@ import io.github.vedarathna.sociallink.data.hasSample
 import io.github.vedarathna.sociallink.rules.Family
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
+import io.github.vedarathna.sociallink.ui.people.Sheet
+import io.github.vedarathna.sociallink.ui.people.SheetTitle
 import io.github.vedarathna.sociallink.ui.theme.Look
 import java.time.LocalTime
 import kotlinx.coroutines.launch
@@ -40,7 +43,9 @@ fun MoreScreen() {
     val phone = LocalPhone.current
     val sync by app.repo.sync.collectAsState()
     var sample by rememberSaveable { mutableStateOf(false) }
+    var wiping by rememberSaveable { mutableStateOf(false) }
     if (sample) SampleDialog { sample = false }
+    if (wiping) WipeSheet { wiping = false }
     ListScreen(stringResource(R.string.more_title)) {
         item { Text(syncText(sync), Modifier.padding(start = 8.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (sync.refused > 0) item { Refused(sync.refused) }
@@ -64,11 +69,17 @@ fun MoreScreen() {
             }
         }
         item {
-            TitledPanel(stringResource(R.string.more_account_help)) {
-                Entry(Icons.Rounded.Person, R.string.more_account, phone.email) { nav.open(Route.Account) }
+            TitledPanel(stringResource(R.string.data_title)) {
                 Entry(Icons.Rounded.Save, R.string.more_backup, stringResource(R.string.more_backup_detail)) { nav.open(Route.Backup) }
                 val loaded = data.hasSample
-                Entry(Icons.Rounded.AutoAwesome, R.string.sample_title, stringResource(if (loaded) R.string.sample_on else R.string.sample_off)) { sample = true }
+                Entry(if (loaded) Icons.Rounded.CleaningServices else Icons.Rounded.AutoAwesome, if (loaded) R.string.sample_remove else R.string.sample_add, stringResource(if (loaded) R.string.sample_remove_detail else R.string.sample_off)) { sample = true }
+                if (data.contacts.isNotEmpty() || data.interactions.isNotEmpty() || data.events.isNotEmpty() || data.circles.isNotEmpty())
+                    ItemRow(stringResource(R.string.wipe_title), detail = stringResource(R.string.wipe_detail), onClick = { wiping = true }, leading = { IconTile(Icons.Rounded.DeleteForever, MaterialTheme.colorScheme.error) })
+            }
+        }
+        item {
+            TitledPanel(stringResource(R.string.more_account_help)) {
+                Entry(Icons.Rounded.Person, R.string.more_account, phone.email) { nav.open(Route.Account) }
                 Entry(Icons.AutoMirrored.Rounded.HelpOutline, R.string.more_help, null) { nav.open(Route.Help) }
                 Entry(Icons.Rounded.Info, R.string.more_about, null) { nav.open(Route.About) }
             }
@@ -89,6 +100,25 @@ fun SampleDialog(onClose: () -> Unit) {
             if (loaded) removeSample() else addSample { name -> "data:image/webp;base64," + Base64.encodeToString(context.assets.open("sample/$name.webp").use { it.readBytes() }, Base64.NO_WRAP) }
         }
     }, onClose)
+}
+
+/** Asks before everything is deleted. The word has to be typed, so it cannot happen by a slip of the finger. */
+@Composable
+private fun WipeSheet(onClose: () -> Unit) {
+    val app = LocalApp.current
+    val nav = LocalNav.current
+    val data = LocalData.current
+    var typed by rememberSaveable { mutableStateOf("") }
+    val people = data.contacts.size
+    val talks = data.interactions.size
+    val counts = stringResource(R.string.wipe_counts, pluralStringResource(R.plurals.people_count_plain, people, people), pluralStringResource(R.plurals.wipe_talks, talks, talks))
+    Sheet(onClose) {
+        SheetTitle(stringResource(R.string.wipe_ask))
+        Text(stringResource(R.string.wipe_text, counts), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SoftButton(stringResource(R.string.wipe_backup), { onClose(); nav.open(Route.Backup) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Save)
+        TextBox(typed, { typed = it }, stringResource(R.string.wipe_type), Modifier.padding(top = 8.dp), capitalize = KeyboardCapitalization.None, maxLength = 20)
+        SoftButton(stringResource(R.string.wipe_title), { onClose(); app.run({ nav.say(it) }) { removeEverything() } }, Modifier.fillMaxWidth(), danger = true, enabled = typed.trim().equals(stringResource(R.string.wipe_word), true))
+    }
 }
 
 @Composable

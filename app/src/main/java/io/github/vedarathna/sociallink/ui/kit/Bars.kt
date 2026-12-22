@@ -2,7 +2,24 @@ package io.github.vedarathna.sociallink.ui.kit
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -53,25 +70,74 @@ fun PersonBar(c: Contact, modifier: Modifier = Modifier, detail: String? = null,
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val taps = remember { MutableInteractionSource() }
     val said = stringResource(if (late) R.string.bar_time_to_call else R.string.bar_fine)
-    Row(
-        modifier.padding(horizontal = 16.dp, vertical = 4.dp).pressed(taps, 0.985f).fillMaxWidth().clip(MaterialTheme.shapes.medium)
+    val call = { nav.report(callPerson(context, app, c), context) }
+    val log = { nav.log(LogRequest(listOf(c.id))) }
+    val callText = stringResource(R.string.call); val logText = stringResource(R.string.log_a_talk); val quickText = stringResource(R.string.quick_menu); val starText = stringResource(R.string.star_on)
+    val reachable = c.phone.isNotBlank()
+    Swipes(modifier.padding(horizontal = 16.dp, vertical = 4.dp), if (reachable) Swipe(Icons.Rounded.Call, callText, call) else null, Swipe(Icons.Rounded.Check, logText, log)) { Row(
+        Modifier.pressed(taps, 0.985f).fillMaxWidth().clip(MaterialTheme.shapes.medium)
             .drawBehind {
                 drawRect(track)
                 val w = size.width * full
                 if (w > 0f) drawRoundRect(fill, Offset(if (rtl) size.width - w else 0f, 0f), Size(w, size.height), CornerRadius(16.dp.toPx()))
             }
-            .clickable(taps, ripple(), onClick = onClick).heightIn(min = 64.dp).padding(start = 12.dp, end = 8.dp),
+            .combinedClickable(taps, ripple(), onLongClickLabel = quickText, onLongClick = { nav.quick = c.id }, onClick = onClick)
+            .semantics { customActions = listOfNotNull(if (reachable) CustomAccessibilityAction(callText) { call(); true } else null, CustomAccessibilityAction(logText) { log(); true }) }
+            .heightIn(min = 64.dp).padding(start = 12.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = 8.dp).semantics { stateDescription = said }) {
-            Text(c.name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(c.name, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                if (c.star) Icon(Icons.Rounded.Star, starText, Modifier.padding(start = 6.dp).size(16.dp), tint = colors.primary)
+            }
             Text(detail ?: sinceTalk(c), style = if (late) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium, color = if (late) colors.onTertiaryContainer else colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         // On a narrow phone or with large text the name needs the room more than the photo.
         val roomy = LocalConfiguration.current.screenWidthDp >= 360 && LocalDensity.current.fontScale <= 1.3f
         if (roomy || (menu == null && !late)) photoOf(c)?.let { Spacer(Modifier.width(8.dp)); it(); Spacer(Modifier.width(8.dp)) }
         menu?.invoke()
-        if (late && c.phone.isNotBlank()) ActionTile(Icons.Rounded.Call, stringResource(R.string.call_name, c.name), strong = true) { nav.report(callPerson(context, app, c), context) }
+        if (late && c.phone.isNotBlank()) ActionTile(Icons.Rounded.Call, stringResource(R.string.call_name, c.name), strong = true, onClick = call)
+    } }
+}
+
+private class Swipe(val icon: ImageVector, val label: String, val run: () -> Unit)
+
+/**
+ * Lets a row be pulled sideways to do something: [right] when it is pulled to the right, [left] when it is pulled to the left.
+ * The row always comes back. A buzz and a stronger colour say when letting go will do it.
+ */
+@Composable
+private fun Swipes(modifier: Modifier, right: Swipe?, left: Swipe, content: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val buzz = rememberBuzz()
+    val shift = remember { Animatable(0f) }
+    val density = LocalDensity.current
+    val enough = with(density) { 88.dp.toPx() }
+    val most = with(density) { 120.dp.toPx() }
+    var armed by remember { mutableStateOf(false) }
+    val now by rememberUpdatedState(right to left)
+    val drag = rememberDraggableState { by ->
+        val next = (shift.value + by).coerceIn(-most, if (now.first == null) 0f else most)
+        if ((abs(next) >= enough) != armed) { armed = !armed; buzz.tick() }
+        scope.launch { shift.snapTo(next) }
+    }
+    Box(modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).draggable(drag, Orientation.Horizontal, onDragStopped = {
+        val act = if (!armed) null else if (shift.value > 0) now.first else now.second
+        armed = false
+        act?.run?.invoke()
+        shift.animateTo(0f, spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow))
+    })) {
+        val side = if (shift.value > 0) right else if (shift.value < 0) left else null
+        if (side != null) Row(
+            Modifier.matchParentSize().clip(MaterialTheme.shapes.medium).background(if (armed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 16.dp).clearAndSetSemantics {},
+            if (side === right) Arrangement.Absolute.Left else Arrangement.Absolute.Right, Alignment.CenterVertically,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides if (armed) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer) {
+                Column(Modifier.width(80.dp), horizontalAlignment = Alignment.CenterHorizontally) { Icon(side.icon, null); Text(side.label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
+        }
+        Box(Modifier.absoluteOffset { IntOffset(shift.value.roundToInt(), 0) }) { content() }
     }
 }
 

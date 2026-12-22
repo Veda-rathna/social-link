@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink
 
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.*
 import io.github.vedarathna.sociallink.data.*
 import io.github.vedarathna.sociallink.rules.*
@@ -35,10 +36,10 @@ class SampleDataTest : ScreenTest() {
     @Test fun addAndRemoveKeepsOwnPeople() {
         open(Route.More, container = testContainer(FakeApi(Sample.items())))
         val before = app.repo.snapshot.value!!.let { it.contacts.map { c -> c.id }.toSet() to it.interactions.size }
-        fun press(row: String, button: String) { rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(row)); rule.onNodeWithText(row).performClick(); settle(); shot("sample_dialog"); rule.onNodeWithText(button).performClick(); settle() }
-        press("Sample data", "Add sample data")
+        fun press(row: String) { rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(row)); rule.onNodeWithText(row).performClick(); settle(); shot("sample_dialog"); rule.onAllNodesWithText(row).onLast().performClick(); settle() }
+        press("Add sample data")
         assertTrue(s.hasSample); assertTrue(s.contact(SAMPLE + "arun")!!.photo.startsWith("data:image/webp")); assertTrue(s.contacts.size > before.first.size + 25); shot("sample_added"); rule.mainClock.advanceTimeBy(15_000)
-        press("Sample data", "Remove sample data")
+        press("Remove sample data")
         assertFalse(s.hasSample); assertEquals(before.first, s.contacts.map { it.id }.toSet()); assertEquals(before.second, s.interactions.size); assertTrue(s.relations.none { SAMPLE in it.id })
     }
 
@@ -59,6 +60,9 @@ class SampleDataTest : ScreenTest() {
     @Test fun calendar() = show("show_calendar", Route.Calendar)
     @Test fun history() = show("show_history", Route.History)
     @Test fun circles() = show("show_circles", Route.Circles)
+    @Test fun badge() { open(Route.Circles, Route.EditCircle(SAMPLE + "college"), container = loaded()); settle(); rule.onNodeWithText("Badge").performClick(); settle(); shot("show_badge") }
+    @Test fun circlesDark() = show("show_circles_dark", Route.Circles, look = "ocean", theme = "dark")
+    @Test fun circlePage() = show("show_circle", Route.Circles, Route.CircleDetail(SAMPLE + "trek"))
     @Test fun tree() = show("show_tree", Route.FamilyTree())
     @Test fun treeOcean() = show("show_tree_ocean", Route.FamilyTree(), look = "ocean", theme = "dark")
     @Test fun treeViolet() = show("show_tree_violet", Route.FamilyTree(), look = "violet")
@@ -67,4 +71,26 @@ class SampleDataTest : ScreenTest() {
     @Test fun treeList() { open(Route.FamilyTree(), container = loaded()); settle(); rule.onNodeWithContentDescription("Show as a list").performClick(); settle(); shot("show_tree_list") }
     @Test @Config(qualifiers = "w1000dp-h700dp-xhdpi") fun treeTablet() = show("show_tree_tablet", Route.FamilyTree(), look = "lagoon")
     @Test @Config(qualifiers = "w1000dp-h700dp-xhdpi") fun tablet() = show("show_tablet", Route.People, Route.Person(SAMPLE + "arun"))
+
+    /** Everything drawn in the colour of a branch. */
+    private fun wood(): Int { val p = rule.onRoot().captureToImage().toPixelMap(); val leaf = 0.68f; val c = androidx.compose.ui.graphics.lerp(back, ink, leaf); var n = 0
+        for (y in 0 until p.height step 3) for (x in 0 until p.width step 3) { val q = p[x, y]; if (kotlin.math.abs(q.red - c.red) + kotlin.math.abs(q.green - c.green) + kotlin.math.abs(q.blue - c.blue) < 0.03f) n++ }
+        return n }
+    private val scheme by lazy { io.github.vedarathna.sociallink.ui.theme.Look.of("forest").colors(false, androidx.test.core.app.ApplicationProvider.getApplicationContext()) }
+    private val back get() = scheme.background
+    private val ink get() = scheme.primary
+
+    @Test fun branchesStayWhenOtherDataChanges() {
+        open(Route.FamilyTree(), container = loaded()); settle(); val full = wood(); assertTrue(full > 20)
+        rule.mainClock.autoAdvance = false
+        repeat(3) { app.run { log(listOf(SAMPLE + "arun")) }; repeat(4) { Thread.sleep(60); rule.mainClock.advanceTimeByFrame(); assertTrue("branches went away", wood() > full * 0.9) } }
+        rule.mainClock.autoAdvance = true
+    }
+    @Test fun branchesStayWhenTheTreeIsMoved() {
+        open(Route.FamilyTree(), container = loaded()); settle()
+        rule.onRoot().performTouchInput { swipe(center, center + androidx.compose.ui.geometry.Offset(-300f, -150f), 300) }; settle(); shot("tree_moved"); assertTrue(wood() > 20)
+    }
+    @Test fun branchesStayWhenAChildIsAdded() {
+        open(Route.FamilyTree(), container = loaded()); settle(); app.run { addRelative(SAMPLE + "selvi", "child", null, "Baby") }; settle(); shot("tree_added"); assertTrue(wood() > 20)
+    }
 }

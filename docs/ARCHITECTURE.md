@@ -33,12 +33,29 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 - The person who uses the app has no contact record, so family links use the id `me` for them. Anything that shows links must handle that id.
 - `rules/FamilyTree.kt` works out what each person is to the user, and where each card goes. It has no Android code, and `FamilyTreeTest` draws hundreds of made-up families to check that cards never touch.
 - Portraits, branches and leaves are drawn in `ui/people/FamilyScreen.kt` with the colours of the theme.
+- The tree is made again only when the links, the people or their birthdays change. Every sync publishes new data, so anything keyed to the whole snapshot would restart its animation.
+- Branches are drawn on the whole view, not on the tree's own layer, which has no size and may be skipped by the phone when its corner is off the screen.
 - Siblings share all parents any of them has, so a parent is added once.
 
 ## Sample data
 
 - `data/SampleData.kt` holds the made-up people. Every id starts with `demo_`, which is how they are found and removed again. Add to it when a feature is added; `SampleDataTest` checks that it covers them.
 - Phone numbers come from the range kept for films, and the pictures in `assets/sample` were drawn for this app.
+
+## Circles, stars and removing data
+
+- A circle keeps its badge in `shape` and `mark` ("" = first letter, `none`, `emoji:...`, `icon:...`). The server sends only the name, colour, text and members of a shared circle, so the other person sees the first letter.
+- A starred person has `"star": true`.
+- "Remove everything" deletes all records of the account, also on the server. The account, settings and circles shared by others stay.
+
+## Messages
+
+- A message goes away when anything else is touched. Anything fixed to the bottom of a screen needs `Modifier.staysBelowMessages()`, so that messages appear above it.
+
+## Shortcuts and sharing into the app
+
+- `res/xml/shortcuts.xml` opens `MainActivity` with the target `add/...`.
+- `ui/SharedIn.kt` takes text, a picture or a contact card from another app. Only `content://` addresses of other apps are opened.
 
 ## Reminders, notes and visiting cards
 

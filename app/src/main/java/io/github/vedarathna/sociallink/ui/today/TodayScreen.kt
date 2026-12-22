@@ -3,6 +3,7 @@ package io.github.vedarathna.sociallink.ui.today
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -65,8 +66,10 @@ fun TodayScreen() {
             } },
             Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter,
         ) {
+            val scroll = rememberLazyListState()
+            TopOnTabTap(scroll)
             LazyColumn(
-                Modifier.widthIn(max = MaxContentWidth).fillMaxSize(),
+                Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), scroll,
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace),
             ) {
                 if (!everything) item(key = "filter") {

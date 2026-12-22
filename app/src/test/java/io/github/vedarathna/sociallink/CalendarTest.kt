@@ -64,7 +64,7 @@ class CalendarTest : ScreenTest() {
     @Test fun addCircle() {
         show(Route.Circles, Route.EditCircle()); shot("circle_new")
         type("Name", "Neighbours")
-        rule.onNodeWithContentDescription("Green").performClick()
+        rule.onNodeWithText("Badge").performClick(); rule.onNodeWithContentDescription("Green").performClick(); rule.onNodeWithText("Done").performScrollTo().performClick()
         rule.onNodeWithText("Save").performClick()
         waitData { data.circles.any { it.name == "Neighbours" && it.color == "#33D69F" } }
     }

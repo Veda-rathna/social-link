@@ -31,7 +31,7 @@ fun sampleItems(today: LocalDate, root: String = ME, photo: (String) -> String =
     }
     // Family. Those without a goal ("0") get no call reminders.
     if (root != ME) person(root.removePrefix(SAMPLE), "Vikram Murugan", "family", "keep" to "0")
-    person("murugan", "Murugan Raman", "family", "birthday" to yearly(3, 1958), "anniv" to yearly(26, 1985), "keep" to "7", "city" to "Madurai", "work" to "Retired teacher", "likes" to "Carnatic music, morning walks", "nick" to "Appa", "photo" to photo("murugan"))
+    person("murugan", "Murugan Raman", "family", "star" to true, "birthday" to yearly(3, 1958), "anniv" to yearly(26, 1985), "keep" to "7", "city" to "Madurai", "work" to "Retired teacher", "likes" to "Carnatic music, morning walks", "nick" to "Appa", "photo" to photo("murugan"))
     person("kamala", "Kamala Murugan", "family", "birthday" to yearly(118, 1962), "anniv" to yearly(26, 1985), "keep" to "7", "city" to "Madurai", "nick" to "Amma", "likes" to "Jasmine, crosswords", "dislikes" to "Late dinners")
     person("anitha", "Anitha Prabhu", "family close", "birthday" to yearly(47, 1990), "anniv" to yearly(9, 2014), "keep" to "0", "city" to "Chennai", "work" to "Graphic designer", "photo" to photo("anitha"))
     person("kavin", "Kavin", "family", "birthday" to yearly(74, 2016), "keep" to "0", call = false)
@@ -49,7 +49,7 @@ fun sampleItems(today: LocalDate, root: String = ME, photo: (String) -> String =
     // In the Family category and not in the tree yet.
     person("ravi", "Ravi Shankar", "family", "keep" to "60", "city" to "Salem", "notes" to "A cousin on mother's side. Ask Amma how exactly.")
     // Everyone else.
-    person("arun", "Arun Kumar", "friend college", "birthday" to yearly(40, 1991), "keep" to "14", "city" to "Chennai", "work" to "Site engineer", "edu" to "Anna University", "email" to "arun@example.com", "tags" to "cricket, trekking",
+    person("arun", "Arun Kumar", "friend college", "star" to true, "birthday" to yearly(40, 1991), "keep" to "14", "city" to "Chennai", "work" to "Site engineer", "edu" to "Anna University", "email" to "arun@example.com", "tags" to "cricket, trekking",
         "met" to day(-3900), "metWhere" to "Hostel mess", "metHow" to "Roommates in first year", "likes" to "Trekking, street food", "dislikes" to "Phone calls before 10", "photo" to photo("arun"),
         "notes" to "Moving to a new flat in March.\n" + day(-20).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.ENGLISH)) + ": Training for a half marathon.",
         "dates" to listOf(JsonObject(emptyMap()).edit("label" to "Half marathon", "date" to day(18))))
@@ -103,8 +103,8 @@ fun sampleItems(today: LocalDate, root: String = ME, photo: (String) -> String =
     fun reminder(key: String, title: String, n: Int, time: String, people: String) = event(key, title, n, time, "", people, "remind" to "0", "reminder" to true)
     reminder("n1", "Send Lakshmi the photos", 0, "20:00", "lakshmi"); reminder("n2", "Return Sanjay's book", -1, "", "sanjay"); reminder("n3", "Order a cake for Meena", 1, "10:00", "meena"); reminder("n4", "Ask Karthik for a reference", 8, "", "karthik")
 
-    fun circle(key: String, name: String, color: String, desc: String, members: String) = add(key, "group", "name" to name, "color" to color, "desc" to desc, "members" to members.split(" ").map(::id))
-    circle("family", "Family", "#FF5C7A", "Everyone at home and nearby", "murugan kamala anitha selvi prakash lakshmi"); circle("college", "College friends", "#B095FF", "Batch of 2012", "arun priya sanjay"); circle("work", "Office", "#F5C842", "", "john nisha"); circle("trek", "Trekking group", "#33D69F", "One hill every season", "arun sanjay divya vignesh")
+    fun circle(key: String, name: String, color: String, shape: String, mark: String, desc: String, members: String) = add(key, "group", "name" to name, "color" to color, "shape" to shape, "mark" to mark, "desc" to desc, "members" to members.split(" ").map(::id))
+    circle("family", "Family", "#FF5C7A", "heart", "icon:home", "Everyone at home and nearby", "murugan kamala anitha selvi prakash lakshmi"); circle("college", "College friends", "#B095FF", "cookie", "emoji:🎓", "Batch of 2012", "arun priya sanjay"); circle("work", "Office", "#F5C842", "square", "", "", "john nisha"); circle("trek", "Trekking group", "#33D69F", "sun", "icon:hiking", "One hill every season", "arun sanjay divya vignesh")
 
     var gifts = 0
     fun gift(who: String, text: String, given: String = "") = add("g${++gifts}", "gift", "contact" to id(who), "text" to text, "given" to given, "created" to gifts)

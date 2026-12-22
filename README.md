@@ -7,11 +7,11 @@
 **Remember who to call, get in touch, and keep what you talked about.**<br>
 A personal contact app, fully native, built with Kotlin and Jetpack Compose.
 
-[![Version](https://img.shields.io/badge/version-0.8.1-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link-android/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.9.0-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link-android/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=12271d)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=12271d)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=12271d)](https://developer.android.com/compose)
-[![Tests](https://img.shields.io/badge/tests-226-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
+[![Tests](https://img.shields.io/badge/tests-256-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
 
 [**Download**](#download) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Design](#design) &nbsp;·&nbsp; [Build](#build-from-source) &nbsp;·&nbsp; [Architecture](#architecture) &nbsp;·&nbsp; [Testing](#testing)
 
@@ -46,6 +46,8 @@ for a while, and what is coming up.
 <img src="docs/screenshots/people.webp" alt="People, a person's page, logging a talk and a ready-made search" width="100%">
 
 - **Name bars** fill as days pass since you last talked, so one look tells you who is next
+- **Swipe a bar** right to call or left to log a talk, or hold it for a quick menu
+- **Starred people** stay at the top
 - **A page for each person** has what is coming up, gift ideas, notes, a timeline and memories
 - **Call logs** keep the day, the time and a note
 - **Import from contacts** brings in several people at once, with photos and birthdays
@@ -62,12 +64,12 @@ for a while, and what is coming up.
 
 ### Keep dates and history
 
-<img src="docs/screenshots/dates.webp" alt="Calendar, the birthday picker, History and Circles" width="100%">
+<img src="docs/screenshots/dates.webp" alt="Calendar, History, Circles and choosing a circle's badge" width="100%">
 
 - **Calendar** shows birthdays, anniversaries and events by month
 - **Birthday picker** needs no keyboard and accepts an unknown year
 - **History** lists every call, meeting, message and event
-- **Circles** group people, and can be shared with someone else who uses Social Link
+- **Circles** group people, each with its own colour, shape, emoji or icon, and can be shared with someone else who uses Social Link
 
 ### Make it yours
 
@@ -84,9 +86,9 @@ for a while, and what is coming up.
 On tablets the tab bar becomes a side rail, and a person opens beside the list.
 
 > [!TIP]
-> New here? Open **More**, then **Sample data**, to try everything with made-up people. You can remove them again with one tap.
+> New here? Open **More**, then **Add sample data**, to try everything with made-up people. **Remove sample data** takes only them out again.
 >
-> Also built in: visiting card scan that is read on the phone, ready-to-edit birthday wishes for WhatsApp, backup, and Undo after most actions.
+> Also built in: shortcuts on the app icon, notes, photos and contacts shared from other apps, visiting card scan that is read on the phone, ready-to-edit birthday wishes for WhatsApp, backup, and Undo after most actions.
 
 ## Design
 
@@ -106,7 +108,7 @@ Get the latest signed build from the [**Releases**](https://github.com/Veda-rath
 
 | File | Use it to |
 | :-- | :-- |
-| `SocialLink-0.8.1.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
+| `SocialLink-0.9.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
 
 Every version is signed with the same key, so a new one installs as an update and keeps your data.
 
@@ -116,7 +118,8 @@ Every version is signed with the same key, so a new one installs as an update an
 
 | Version | Highlights |
 | :-- | :-- |
-| [**0.8.1**](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.8.1) | A family tree with branches and portraits, and sample data |
+| [**0.9.0**](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.9.0) | Circle badges, starred people, swipes, shortcuts, sharing into the app, and a steady family tree |
+| [0.8.1](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.8.1) | A family tree with branches and portraits, and sample data |
 | [0.8.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.8.0) | Family tree |
 | [0.7.1](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.7.1) | Equal buttons on Today, theme colours everywhere, + and Save within thumb reach |
 | [0.7.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.7.0) | Import from contacts, photos, themes, call times and a new birthday picker |

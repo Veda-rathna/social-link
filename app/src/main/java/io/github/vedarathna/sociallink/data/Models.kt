@@ -98,6 +98,8 @@ class Contact(json: JsonObject) : Item(json) {
     val keep = json.str("keep")
     val offsets: List<Int> = json.ints("offsets")
     val archived = json.bool("archived")
+    /** Starred people come first in People. */
+    val star = json.bool("star")
     val added: Long? = json.long("added")
     val cats: List<Cat> = (json.strings("cats").ifEmpty { listOf(json.str("cat")) }).mapNotNull(Cat::of).distinct()
     val first: String get() = name.trim().substringBefore(' ')
@@ -146,6 +148,9 @@ class Circle(json: JsonObject) : Item(json) {
     val name = json.str("name")
     val desc = json.str("desc")
     val color = json.str("color")
+    /** The form of the badge, and what is in it: "" = the first letter, "none", "emoji:..." or "icon:...". See CircleBadge. */
+    val shape = json.str("shape")
+    val mark = json.str("mark")
     val members = json.strings("members")
 }
 

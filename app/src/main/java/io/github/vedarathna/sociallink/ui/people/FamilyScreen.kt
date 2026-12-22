@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -103,9 +104,11 @@ fun FamilyScreen(focus: String?) {
     val data = LocalData.current
     val nav = LocalNav.current
     val app = LocalApp.current
-    val family = remember(data) { Family.of(data) }
+    // Every save and sync brings new data. The tree is only made again when the family itself is different, so it does not move or blink.
+    val links = remember(data) { data.relations.filter { it.type in Family.PLACING }.map { listOf(it.id, it.a, it.b, it.type) }.toSet() to data.contacts.map { it.id }.toSet() }
+    val family = remember(links) { Family.of(data) }
     val kin = remember(family) { family.members.associateWith { family.kin(it) } }
-    val waiting = remember(family) { data.contacts.filter { Cat.FAMILY in it.cats && !it.archived && it.id !in family.members } }
+    val waiting = remember(family, data) { data.contacts.filter { Cat.FAMILY in it.cats && !it.archived && it.id !in family.members } }
     var asList by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     /** What is being added to [selected]. */
@@ -153,7 +156,8 @@ private fun Tree(family: Family, kin: Map<String, Kin?>, focus: String?, selecte
     // Name plates grow with the text size of the phone.
     val text = density.fontScale.coerceIn(1f, 2f)
     val sizes = remember(density) { with(density) { TreeSizes((104 * (1 + (text - 1) * 0.7f)).dp.toPx(), (PORTRAIT - 4 + 66 * text).dp.toPx(), 12.dp.toPx(), 8.dp.toPx(), 56.dp.toPx(), 12.dp.toPx(), (PORTRAIT / 2).dp.toPx()) } }
-    val tree = remember(family, sizes) { layoutFamily(family, sizes, ageOrder(data)) }
+    val ages = remember(data, family) { ageOrder(data).let { age -> family.members.associateWith(age) } }
+    val tree = remember(family, sizes, ages) { layoutFamily(family, sizes) { ages[it] ?: Long.MAX_VALUE } }
     val spots = remember(tree) { tree.spots.associateBy { it.id } }
     val branches = remember(tree, density) { tree.lines.mapIndexed { i, l -> Branch(l, i, density.density) } }
     // A heart joins partners. Two parents who are not partners have only the branch between them.
@@ -175,8 +179,9 @@ private fun Tree(family: Family, kin: Map<String, Kin?>, focus: String?, selecte
     var camera by remember { mutableStateOf<Camera?>(null) }
     var moved by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    /** The tree that the camera was last set for, and the one that [change] starts from. Null = nothing was shown yet. */
     var known by remember { mutableStateOf(spots) }
-    var before by remember { mutableStateOf(spots) }
+    var before by remember { mutableStateOf<TreeLayout?>(null) }
     val change = remember { Animatable(0f) }
     fun glide(to: Camera) { val from = camera ?: return; moving?.cancel(); moving = scope.launch { Animatable(0f).animateTo(1f, tween(350)) { camera = Camera(from.scale + (to.scale - from.scale) * value, from.x + (to.x - from.x) * value, from.y + (to.y - from.y) * value) } } }
 
@@ -189,13 +194,23 @@ private fun Tree(family: Family, kin: Map<String, Kin?>, focus: String?, selecte
             val at = (selected ?: ME).let { id -> spots[id]?.let { new -> known[id]?.let { old -> new to old } } }
             camera = held(if (at == null) now else now.copy(x = now.x + (at.second.x - at.first.x) * now.scale, y = now.y + (at.second.y - at.first.y) * now.scale))
         }
-        if (known !== spots || change.value == 0f) { before = known; known = spots; change.snapTo(0f); change.animateTo(1f, tween(450)) }
+        known = spots
     }
+    // On its own, so that a new screen size can never stop it halfway and leave the branches faint.
+    val old = remember { arrayOf<TreeLayout?>(null) }
+    LaunchedEffect(tree) {
+        before = old[0]; old[0] = tree
+        change.snapTo(0f); change.animateTo(1f, tween(450))
+        before = tree
+    }
+    // Branches that were there before stay as they are. Only new ones grow in.
+    val stay = remember(before) { before?.lines.orEmpty().map { it.people to it.points }.toSet() }
+    val from = remember(before) { before?.spots.orEmpty().associateBy { it.id } }
 
     val cam = camera
     val said = stringResource(R.string.family_picture)
     Box(modifier.fillMaxWidth().clipToBounds().onSizeChanged { view = it }.semantics { contentDescription = said }
-        .pointerInput(tree) {
+        .pointerInput(tree, view) {
             detectTransformGestures { center, pan, zoom, _ ->
                 val c = camera ?: return@detectTransformGestures
                 moving?.cancel(); moved = true; all = false
@@ -203,7 +218,7 @@ private fun Tree(family: Family, kin: Map<String, Kin?>, focus: String?, selecte
                 camera = held(Camera(scale, center.x - (center.x - c.x) * by + pan.x, center.y - (center.y - c.y) * by + pan.y))
             }
         }
-        .pointerInput(tree) {
+        .pointerInput(tree, view) {
             detectTapGestures(onDoubleTap = { p ->
                 val c = camera ?: return@detectTapGestures
                 if (c.scale > 0.95f) { moved = false; all = true; glide(whole()) }
@@ -213,20 +228,25 @@ private fun Tree(family: Family, kin: Map<String, Kin?>, focus: String?, selecte
     ) {
         if (cam != null) {
             val near = selected
+            // The branches are drawn on the whole view. Drawn on the tree itself, which takes no room, a phone may leave them out once its corner is off the screen.
+            Spacer(Modifier.fillMaxSize().drawBehind {
+                val c = camera ?: return@drawBehind
+                // Mixed with the background instead of see-through, so branches that share a trunk do not show where they overlap.
+                fun draw(b: Branch, wood: Color, leaves: Color) { drawPath(b.wood, wood); drawPath(b.leaves, leaves) }
+                withTransform({ translate(c.x, c.y); scale(c.scale, c.scale, Offset.Zero) }) {
+                    branches.forEachIndexed { i, b ->
+                        val seen = if (tree.lines[i].let { it.people to it.points } in stay) 1f else change.value
+                        draw(b, lerp(colors.background, colors.primary, 0.42f * seen), lerp(colors.background, colors.primary, 0.68f * seen))
+                    }
+                    if (near != null) branches.forEach { if (near in it.people) draw(it, colors.primary, colors.primary) }
+                }
+            })
             Layout(
                 {
                     tree.spots.forEach { key(it.id) { MemberCard(it.id, kin[it.id], it.id == selected || (selected == null && it.id == focus)) { onTap(it.id) } } }
                     couples.forEach { Icon(Icons.Rounded.Favorite, null, tint = colors.primary) }
                 },
-                Modifier.graphicsLayer { transformOrigin = TransformOrigin(0f, 0f); camera?.let { scaleX = it.scale; scaleY = it.scale; translationX = it.x; translationY = it.y } }
-                    .drawBehind {
-                        // Mixed with the background instead of see-through, so branches that share a trunk do not show where they overlap.
-                        val seen = change.value
-                        val bark = lerp(colors.background, colors.primary, 0.42f * seen); val leaf = lerp(colors.background, colors.primary, 0.68f * seen)
-                        fun draw(b: Branch, wood: Color, leaves: Color) { drawPath(b.wood, wood); drawPath(b.leaves, leaves) }
-                        branches.forEach { draw(it, bark, leaf) }
-                        if (near != null) branches.forEach { if (near in it.people) draw(it, colors.primary, colors.primary) }
-                    },
+                Modifier.graphicsLayer { transformOrigin = TransformOrigin(0f, 0f); camera?.let { scaleX = it.scale; scaleY = it.scale; translationX = it.x; translationY = it.y } },
             ) { cards, _ ->
                 val card = Constraints.fixed(sizes.width.roundToInt(), sizes.height.roundToInt()); val heart = 18.dp.roundToPx()
                 val placed = cards.take(tree.spots.size).map { it.measure(card) }
@@ -234,16 +254,16 @@ private fun Tree(family: Family, kin: Map<String, Kin?>, focus: String?, selecte
                 // The tree is often larger than the screen, so it takes no room itself.
                 layout(0, 0) {
                     placed.forEachIndexed { i, p ->
-                        val to = tree.spots[i]; val from = before[to.id]; val t = change.value
-                        val x = (from?.x ?: to.x).let { it + (to.x - it) * t }; val y = (from?.y ?: to.y).let { it + (to.y - it) * t }
-                        p.placeWithLayer((x - sizes.width / 2).roundToInt(), y.roundToInt()) { if (from == null) { alpha = t; scaleX = 0.8f + 0.2f * t; scaleY = scaleX } }
+                        val to = tree.spots[i]; val start = from[to.id]; val t = change.value
+                        val x = (start?.x ?: to.x).let { it + (to.x - it) * t }; val y = (start?.y ?: to.y).let { it + (to.y - it) * t }
+                        p.placeWithLayer((x - sizes.width / 2).roundToInt(), y.roundToInt()) { if (start == null) { alpha = t; scaleX = 0.8f + 0.2f * t; scaleY = scaleX } }
                     }
                     hearts.forEachIndexed { i, p -> val (a, b) = couples[i].points; p.placeWithLayer(((a.first + b.first - heart) / 2).roundToInt(), (a.second - heart / 2f).roundToInt()) { alpha = change.value } }
                 }
             }
         }
         AnimatedVisibility(moved || (cam != null && cam.scale - fit > 0.01f), Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp), enter = fadeIn(), exit = fadeOut()) {
-            ActionTile(Icons.Rounded.CenterFocusStrong, stringResource(R.string.family_fit)) { moved = false; all = true; glide(whole()) }
+            Box(Modifier.staysBelowMessages()) { ActionTile(Icons.Rounded.CenterFocusStrong, stringResource(R.string.family_fit)) { moved = false; all = true; glide(whole()) } }
         }
     }
 }

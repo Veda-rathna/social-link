@@ -5,6 +5,7 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -93,6 +94,8 @@ fun PeopleScreen() {
             rules.settings.catOrder.mapNotNull { cat -> byCat[cat]?.let { Group(cat, it, it.count(::late)) } }
         }
     }
+    // They are in their own group too, so the numbers beside the groups stay right.
+    val starred = if (groups.isEmpty()) emptyList() else results.filter { it.star }
     fun openPerson(c: Contact) {
         val q = query.trim()
         if (q.isNotEmpty()) app.scope.launch { app.repo.prefs.update { p -> p.copy(recentSearches = (listOf(q) + p.recentSearches.filterNot { it.equals(q, true) }).take(6)) } }
@@ -133,7 +136,11 @@ fun PeopleScreen() {
             )
         } }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace)) {
+            val scroll = rememberLazyListState()
+            TopOnTabTap(scroll)
+            // The first star makes a new card above the list. Someone at the top should see it.
+            LaunchedEffect(starred.isEmpty()) { if (starred.isNotEmpty() && scroll.firstVisibleItemIndex in 1..3) scroll.animateScrollToItem(0) }
+            LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), scroll, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace)) {
                 if (suggesting) {
                     item("ready") {
                         TitledPanel(stringResource(R.string.people_ready)) {
@@ -157,6 +164,7 @@ fun PeopleScreen() {
                             if (sort != Sort.GROUP) RemovableChip(stringResource(R.string.people_sort_chip, stringResource(sort.label))) { sort = Sort.GROUP }
                         }
                     }
+                    if (starred.isNotEmpty()) cardItems("starred", starred, { it.id }, title = { CardTitle(stringResource(R.string.star_group)) }, divider = false) { c -> PersonBar(c) { openPerson(c) } }
                     groups.forEach { g ->
                         val open = g.cat.key in openGroups
                         // One more is shown rather than a row that says "1 more".

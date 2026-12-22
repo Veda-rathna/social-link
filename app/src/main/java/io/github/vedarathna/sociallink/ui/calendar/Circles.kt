@@ -1,28 +1,19 @@
 package io.github.vedarathna.sociallink.ui.calendar
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Workspaces
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.R
@@ -44,11 +35,11 @@ fun CirclesScreen() {
             val shared = data.sharedOut.count { it.groupId == g.id }
             var detail = pluralStringResource(R.plurals.ci_people, people, people)
             if (shared > 0) detail += ", " + pluralStringResource(R.plurals.ci_shared_with, shared, shared)
-            ItemRow(g.name, detail = detail, onClick = { nav.open(Route.CircleDetail(g.id)) }, leading = { ColorDot(g.color) })
+            ItemRow(g.name, detail = detail, onClick = { nav.open(Route.CircleDetail(g.id)) }, leading = { CircleBadge(g) })
         }
         if (data.sharedIn.isNotEmpty()) {
             cardItems("in", data.sharedIn, { it.ownerId + "/" + it.group.id }, title = { CardTitle(stringResource(R.string.ci_shared_with_you)) }) { s ->
-                ItemRow(s.group.name, detail = stringResource(R.string.ci_shared_by, s.ownerName), onClick = { nav.open(Route.SharedCircleDetail(s.ownerId, s.group.id)) }, leading = { ColorDot(s.group.color) })
+                ItemRow(s.group.name, detail = stringResource(R.string.ci_shared_by, s.ownerName), onClick = { nav.open(Route.SharedCircleDetail(s.ownerId, s.group.id)) }, leading = { CircleBadge(s.group) })
             }
         }
     }
@@ -75,7 +66,10 @@ fun CircleScreen(id: String) {
             stringResource(R.string.delete) to { app.run({ nav.say(it) }) { delete(g, g.name) }; nav.back() },
         )
     }) {
-        if (g.desc.isNotEmpty()) item { Text(g.desc, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Row(Modifier.padding(start = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            CircleBadge(g, 56.dp); Spacer(Modifier.width(16.dp))
+            Text(g.desc.ifEmpty { pluralStringResource(R.plurals.ci_people, members.size, members.size) }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } }
         item { MainButton(stringResource(R.string.cal_add_event), { nav.open(Route.EditEvent(people = g.members, circleId = id)) }, Modifier.fillMaxWidth().padding(top = 4.dp, bottom = CardGap)) }
         if (events.isNotEmpty()) {
             cardItems("events", if (allEvents) events else events.take(3), { it.id }, title = { CardTitle(stringResource(R.string.ci_events), action = if (events.size > 3 && !allEvents) seeAll else null, onAction = { allEvents = true }) }) { EventRow(it, showDate = true) }
@@ -165,12 +159,6 @@ fun SharedCircleScreen(ownerId: String, id: String) {
     }, { leaving = false })
 }
 
-private val swatches = listOf(
-    "#E5173F" to R.string.ci_color_red, "#FF9D4D" to R.string.ci_color_orange, "#F5C842" to R.string.ci_color_yellow, "#33D69F" to R.string.ci_color_green,
-    "#3FD8FF" to R.string.ci_color_cyan, "#5B8CFF" to R.string.ci_color_blue, "#8C5CFF" to R.string.ci_color_purple, "#FF6FB5" to R.string.ci_color_pink,
-)
-
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EditCircleScreen(id: String?) {
     val data = LocalData.current
@@ -178,38 +166,34 @@ fun EditCircleScreen(id: String?) {
     val app = LocalApp.current
     val g = id?.let { data.circle(it) }
     if (id != null && g == null) { LeaveScreen(Route.EditCircle(id)); return }
-    val start = rememberSaveable { arrayListOf(g?.name ?: "", g?.desc ?: "", g?.color?.ifEmpty { null } ?: swatches[4].first, g?.members.orEmpty().joinToString(",")) }
+    val start = rememberSaveable { arrayListOf(g?.name ?: "", g?.desc ?: "", g?.color?.ifEmpty { null } ?: swatches[4].first, g?.members.orEmpty().joinToString(","), g?.shape ?: "", g?.mark ?: "") }
     var name by rememberSaveable { mutableStateOf(start[0]) }
     var desc by rememberSaveable { mutableStateOf(start[1]) }
     var color by rememberSaveable { mutableStateOf(start[2]) }
     var members by rememberSaveable { mutableStateOf(start[3]) }
+    var shape by rememberSaveable { mutableStateOf(start[4]) }
+    var mark by rememberSaveable { mutableStateOf(start[5]) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
     var more by rememberSaveable { mutableStateOf(start[1].isNotEmpty()) }
     var tried by rememberSaveable { mutableStateOf(false) }
     val needed = stringResource(R.string.ci_name_needed)
-    val close = closeForm(listOf(name, desc, color, members) != start)
+    val close = closeForm(listOf(name, desc, color, members, shape, mark) != start)
     FormScreen(stringResource(if (id == null) R.string.ci_new else R.string.ci_edit), close, {
         if (name.isBlank()) { tried = true; nav.say(needed) } else {
             val list = members.split(',').filter { it.isNotEmpty() }
-            val fields = arrayOf("name" to name.trim(), "desc" to desc.trim(), "color" to color, "members" to list)
+            val fields = arrayOf("name" to name.trim(), "desc" to desc.trim(), "color" to color, "shape" to shape.ifEmpty { null }, "mark" to mark.ifEmpty { null }, "members" to list)
             val json = g?.with(*fields) ?: newItem("group", "g", *fields)
             app.run({ nav.say(it) }) { save(json, name = name.trim()) }
             nav.back()
         }
     }) {
         TextBox(name, { name = it }, stringResource(R.string.ci_name), error = if (tried && name.isBlank()) stringResource(R.string.ci_name_needed) else null)
-        Text(stringResource(R.string.ci_colour), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val all = if (swatches.any { it.first.equals(start[2], true) }) swatches else swatches + (start[2] to R.string.ci_color_current)
-            for ((hex, label) in all) {
-                val on = hex.equals(color, true)
-                val fill = circleColor(hex, MaterialTheme.colorScheme.primary)
-                val said = stringResource(label)
-                Box(Modifier.size(48.dp).clip(CircleShape).background(fill).selectable(on, role = Role.RadioButton) { color = hex }.semantics { contentDescription = said }, contentAlignment = Alignment.Center) {
-                    if (on) Icon(Icons.Rounded.Check, null, tint = if (fill.luminance() > 0.4f) Color.Black else Color.White)
-                }
-            }
+        Panel(padding = PaddingValues(0.dp)) {
+            ItemRow(stringResource(R.string.look_badge), detail = stringResource(R.string.look_badge_detail), onClick = { choosing = true }, leading = { CircleBadge(name, color, shape, mark, 56.dp) },
+                trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
         }
         PeopleBox(members.split(',').filter { it.isNotEmpty() }, { members = it.joinToString(",") }, stringResource(R.string.ci_members))
         MoreDetails(more, { more = true }) { TextBox(desc, { desc = it }, stringResource(R.string.ci_desc), lines = 2, maxLength = 500) }
     }
+    if (choosing) BadgeSheet(name, color, start[2], shape, mark, { color = it }, { shape = it }, { mark = it }) { choosing = false }
 }
