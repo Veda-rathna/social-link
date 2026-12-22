@@ -3,25 +3,22 @@ package io.github.vedarathna.sociallink.ui.more
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import io.github.vedarathna.sociallink.BuildConfig
 import io.github.vedarathna.sociallink.R
 import io.github.vedarathna.sociallink.data.SyncState
+import io.github.vedarathna.sociallink.rules.Family
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
 import io.github.vedarathna.sociallink.ui.theme.Look
@@ -38,9 +35,7 @@ fun MoreScreen() {
     val nav = LocalNav.current
     val data = LocalData.current
     val phone = LocalPhone.current
-    val context = LocalContext.current
     val sync by app.repo.sync.collectAsState()
-    val noApp = stringResource(R.string.no_app)
     ListScreen(stringResource(R.string.more_title)) {
         item { Text(syncText(sync), Modifier.padding(start = 8.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (sync.refused > 0) item { Refused(sync.refused) }
@@ -48,6 +43,8 @@ fun MoreScreen() {
         item {
             TitledPanel(stringResource(R.string.more_people)) {
                 val n = data.circles.size + data.sharedIn.size
+                val family = remember(data) { Family.of(data).members.size - 1 }
+                Entry(Icons.Rounded.AccountTree, R.string.family_title, if (family == 0) stringResource(R.string.family_detail) else pluralStringResource(R.plurals.people_count_plain, family, family)) { nav.open(Route.FamilyTree()) }
                 Entry(Icons.Rounded.Groups, R.string.more_circles, pluralStringResource(R.plurals.more_circle_count, n, n)) { nav.open(Route.Circles) }
                 Entry(Icons.Rounded.History, R.string.more_history, data.interactions.size.let { pluralStringResource(R.plurals.more_talk_count, it, it) }) { nav.open(Route.History) }
                 Entry(Icons.Rounded.Contacts, R.string.import_title, stringResource(R.string.import_detail)) { nav.open(Route.ImportContacts) }
@@ -67,18 +64,15 @@ fun MoreScreen() {
                 Entry(Icons.Rounded.Save, R.string.more_backup, stringResource(R.string.more_backup_detail)) { nav.open(Route.Backup) }
                 Entry(Icons.AutoMirrored.Rounded.HelpOutline, R.string.more_help, null) { nav.open(Route.Help) }
                 Entry(Icons.Rounded.Info, R.string.more_about, null) { nav.open(Route.About) }
-                Entry(Icons.Rounded.Language, R.string.more_website, stringResource(R.string.more_website_detail), external = true) {
-                    if (!openWeb(context, BuildConfig.SERVER_URL)) nav.say(noApp)
-                }
             }
         }
     }
 }
 
 @Composable
-private fun Entry(icon: ImageVector, title: Int, detail: String?, external: Boolean = false, onClick: () -> Unit) =
+private fun Entry(icon: ImageVector, title: Int, detail: String?, onClick: () -> Unit) =
     ItemRow(stringResource(title), detail = detail, onClick = onClick, leading = { IconTile(icon) },
-        trailing = { Icon(if (external) Icons.AutoMirrored.Rounded.OpenInNew else Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(if (external) 20.dp else 24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) })
+        trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
 
 @Composable
 private fun syncText(s: SyncState): String = when {
@@ -109,7 +103,5 @@ private fun Refused(count: Int) {
         { asking = false; app.scope.launch { app.repo.discardRefused(); nav.say(gone) } }, { asking = false })
 }
 
-/** False when no app on the phone can open the address. */
-internal fun openWeb(context: Context, url: String): Boolean = start(context, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-
+/** False when no app on the phone can do it. */
 internal fun start(context: Context, intent: Intent): Boolean = try { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (e: ActivityNotFoundException) { false }

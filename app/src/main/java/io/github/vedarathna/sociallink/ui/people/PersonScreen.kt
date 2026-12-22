@@ -57,6 +57,8 @@ import io.github.vedarathna.sociallink.data.*
 import io.github.vedarathna.sociallink.rules.DateItem
 import io.github.vedarathna.sociallink.rules.daysBetween
 import io.github.vedarathna.sociallink.rules.nextOccurrence
+import io.github.vedarathna.sociallink.rules.Family
+import io.github.vedarathna.sociallink.rules.ME
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
 import kotlinx.coroutines.launch
@@ -93,6 +95,7 @@ fun PersonScreen(id: String) {
                     option(R.string.person_add_event, Icons.Rounded.Event) { nav.open(Route.EditEvent(people = listOf(id))) }
                     option(R.string.person_add_memory, Icons.Rounded.PhotoCamera) { nav.open(Route.EditMemory(id)) }
                     if (gifts.isEmpty()) option(R.string.person_add_gift_menu, Icons.Rounded.CardGiftcard) { addingGift = true }
+                    if (Cat.FAMILY in c.cats || remember(data) { id in Family.of(data).members }) option(R.string.family_title, Icons.Rounded.AccountTree) { nav.open(Route.FamilyTree(id)) }
                     option(R.string.person_link, Icons.Rounded.Link) { nav.open(Route.LinkPeople(id)) }
                     option(R.string.delete, Icons.Rounded.Delete, danger = true) {
                         app.run({ nav.say(it) }) { deleteContact(c) }
@@ -344,7 +347,7 @@ private fun Closed(c: Contact) {
         R.string.field_work to c.work, R.string.field_edu to c.edu, R.string.field_met to met, R.string.field_likes to c.likes,
         R.string.field_dislikes to c.dislikes, R.string.field_tags to c.tags,
     ).filter { it.second.isNotBlank() }
-    val links = data.relationsOf(c.id).mapNotNull { r -> data.contact(if (r.a == c.id) r.b else r.a)?.let { r to it } }
+    val links = data.relationsOf(c.id).map { r -> r to if (r.a == c.id) r.b else r.a }.filter { (_, o) -> o == ME || data.contact(o) != null }
     val circles = data.circlesOf(c.id)
     Column {
         if (details.isNotEmpty()) Expandable(c.id, stringResource(R.string.person_details)) {
@@ -356,12 +359,14 @@ private fun Closed(c: Contact) {
             }
         }
         if (links.isNotEmpty()) Expandable(c.id, stringResource(R.string.person_connections)) {
-            links.forEach { (r, other) ->
+            links.forEach { (r, id) ->
+                val other = data.contact(id)
+                val name = other?.name ?: stringResource(R.string.family_you)
                 var menu by remember { mutableStateOf(false) }
-                ItemRow(other.name, Modifier.combinedClickable(onLongClick = { menu = true }) { nav.open(Route.Person(other.id)) }, detail = relationName(r.type),
+                ItemRow(name, Modifier.combinedClickable(onLongClick = { menu = true }) { nav.open(if (other == null) Route.FamilyTree(c.id) else Route.Person(id)) }, detail = if (r.type == "parent" && r.a == c.id) stringResource(R.string.kin_child) else relationName(r.type),
                     trailing = {
-                        Row(verticalAlignment = Alignment.CenterVertically) { photoOf(other)?.invoke(); Box {
-                            IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.person_link_options, other.name)) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { other?.let { photoOf(it)?.invoke() }; Box {
+                            IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.person_link_options, name)) }
                             DropdownMenu(menu, { menu = false }) {
                                 DropdownMenuItem({ Text(stringResource(R.string.person_remove_link)) }, { menu = false; app.run({ nav.say(it) }) { delete(r) } }, leadingIcon = { Icon(Icons.Rounded.LinkOff, null) })
                             }
@@ -397,7 +402,7 @@ internal fun relationName(type: String): String {
     val id = when (type) {
         "friend" -> R.string.rel_friend; "close" -> R.string.rel_close; "family" -> R.string.rel_family; "spouse" -> R.string.rel_spouse
         "sibling" -> R.string.rel_sibling; "colleague" -> R.string.rel_colleague; "classmate" -> R.string.rel_classmate
-        "mentor" -> R.string.rel_mentor; "introduced" -> R.string.rel_introduced; else -> null
+        "parent" -> R.string.kin_parent; "mentor" -> R.string.rel_mentor; "introduced" -> R.string.rel_introduced; else -> null
     }
     return if (id == null) type.replaceFirstChar { it.uppercase() } else stringResource(id)
 }

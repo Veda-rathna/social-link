@@ -165,8 +165,9 @@ fun PeopleScreen() {
                         cardItems(
                             "g:" + g.cat.key, shown, { it.id },
                             title = { CardTitle(stringResource(R.string.people_group, g.cat.label, g.people.size), if (g.late > 0) pluralStringResource(R.plurals.people_to_call, g.late, g.late) else stringResource(R.string.people_all_fine), urgent = g.late > 0) },
-                            end = if (g.people.size <= FIRST + 1) null else { {
-                                MoreRow(if (open) stringResource(R.string.show_less) else pluralStringResource(if (g.late <= FIRST) R.plurals.people_more_fine else R.plurals.people_more, rest, rest), { openGroups = if (open) openGroups - g.cat.key else openGroups + g.cat.key }, open = open)
+                            end = if (g.people.size <= FIRST + 1 && g.cat != Cat.FAMILY) null else { {
+                                if (g.people.size > FIRST + 1) MoreRow(if (open) stringResource(R.string.show_less) else pluralStringResource(if (g.late <= FIRST) R.plurals.people_more_fine else R.plurals.people_more, rest, rest), { openGroups = if (open) openGroups - g.cat.key else openGroups + g.cat.key }, open = open)
+                                if (g.cat == Cat.FAMILY) MoreRow(stringResource(R.string.family_title), { nav.open(Route.FamilyTree()) }, forward = true)
                             } },
                             divider = false,
                         ) { c -> PersonBar(c) { openPerson(c) } }

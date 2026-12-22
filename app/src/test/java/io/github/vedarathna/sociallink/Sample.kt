@@ -8,7 +8,7 @@ import java.time.ZoneId
 
 /** Made-up people used by the tests and the screen pictures. */
 object Sample {
-    private fun item(id: String, kind: String, vararg f: Pair<String, Any?>) = JsonObject(emptyMap()).edit("id" to id, "kind" to kind, *f)
+    internal fun item(id: String, kind: String, vararg f: Pair<String, Any?>) = JsonObject(emptyMap()).edit("id" to id, "kind" to kind, *f)
     private fun d(n: Int): LocalDate = TODAY.plusDays(n.toLong())
     private fun bd(n: Int, year: Int) = d(n).withYear(year)
     private val added = TODAY.minusDays(400).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()

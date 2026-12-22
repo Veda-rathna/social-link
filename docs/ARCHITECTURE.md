@@ -27,9 +27,16 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 - Names wrap or shrink instead of being cut off. `WorstCaseTest` draws the screens with long names, large text and a narrow phone.
 - Earlier looks: plain and calm in 0.5.0 (`02315b9`), livelier in 0.4.0 (`8fef429`).
 
+## Family tree
+
+- The tree is worked out from the `rel` records of type `parent` (`a` is the parent of `b`), `spouse` and `sibling`. Other types do not place anyone.
+- The person who uses the app has no contact record, so family links use the id `me` for them. Anything that shows links must handle that id.
+- `rules/FamilyTree.kt` works out what each person is to the user, and where each card goes. It has no Android code, and `FamilyTreeTest` draws hundreds of made-up families to check that cards never touch.
+- Siblings share all parents any of them has, so a parent is added once.
+
 ## Reminders, notes and visiting cards
 
-- A reminder is saved as an `event` with `"reminder": true`, because the server has no kind of its own for it. The website shows it as an event.
+- A reminder is saved as an `event` with `"reminder": true`, because the server has no kind of its own for it.
 - A reminder with a time gets its own alarm (`work/ReminderAlarm.kt`). It is on time to the minute when the person allows exact alarms, and may be up to about ten minutes late otherwise, or later while the phone sleeps deeply.
 - A note is added to the person's `notes` field as a dated line.
 - A visiting card is read on the phone with Google ML Kit. `rules/VisitingCard.kt` sorts the text into fields. The part of ML Kit that reports usage statistics is removed in the manifest.

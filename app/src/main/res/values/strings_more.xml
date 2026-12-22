@@ -87,8 +87,6 @@
     <string name="more_backup_detail">Save a copy of your data</string>
     <string name="more_help">Help</string>
     <string name="more_about">About</string>
-    <string name="more_website">Open the website</string>
-    <string name="more_website_detail">Connection map, CSV import, admin</string>
 
     <!-- Reminders -->
     <string name="set_summary">Morning summary</string>
@@ -151,13 +149,13 @@
     <string name="help_q_remind">Why did my reminder not arrive?</string>
     <string name="help_a_remind">Check that Morning summary is on and notifications are allowed. Nothing is sent on a day with nothing to say. Some phones stop apps in the background; the Reminders screen shows how to allow it.</string>
     <string name="help_q_reminder">How do my own reminders work?</string>
-    <string name="help_a_reminder">Press + and choose Set a reminder. With a time, the phone notifies you then. Without one, it comes with the morning summary. It stays on Today until you mark it as done. The website shows it as an event.</string>
+    <string name="help_a_reminder">Press + and choose Set a reminder. With a time, the phone notifies you then. Without one, it comes with the morning summary. It stays on Today until you mark it as done.</string>
     <string name="help_q_offline">Does it work without internet?</string>
     <string name="help_a_offline">Yes. Changes are saved on this phone first and sent when there is a connection. Signing in and sharing need a connection.</string>
     <string name="help_q_whatsapp">Why does WhatsApp say the number is not clear?</string>
     <string name="help_a_whatsapp">WhatsApp needs a country code. Write the number starting with +, or set your country code under Account.</string>
-    <string name="help_q_web">Is it the same data as the website?</string>
-    <string name="help_a_web">Yes. Sign in with the same account and both show the same people, events and history.</string>
+    <string name="help_q_family">How do I make the family tree?</string>
+    <string name="help_a_family">Open More, then Family tree. Tap yourself or anyone in it to add a parent, partner, sibling or child. Someone added there gets no call reminders until you set a goal on their page.</string>
     <string name="help_q_widget">How do I add the widget?</string>
     <string name="help_a_widget">Touch and hold an empty part of your home screen, choose Widgets, find Social Link, and drag it into place.</string>
     <string name="help_q_private">What is private?</string>
@@ -168,7 +166,6 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_server">Who can see your data</string>
     <string name="about_server_text">Your data is saved on your Social Link server. It is not encrypted field by field there, so the person who runs the server can read it.</string>
-    <string name="about_source">View the source code</string>
     <string name="more_theme">Light and dark</string>
     <string name="theme_system">Same as phone</string>
     <string name="theme_light">Light</string>

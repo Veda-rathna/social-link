@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink.data
 
+import io.github.vedarathna.sociallink.rules.Family
 import io.github.vedarathna.sociallink.rules.TodayItem
 import java.time.LocalDate
 import java.time.LocalTime
@@ -87,6 +88,24 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = Local
 
     suspend fun save(vararg items: kotlinx.serialization.json.JsonObject, name: String = ""): Done = saved(Message.SAVED, name, *items)
     suspend fun delete(item: Item, name: String = ""): Done = Done(Message.DELETED, name, repo.change(delete = listOf(item.id)))
+
+    /**
+     * Puts someone in the family tree as the [link] of [of]: "parent", "spouse", "sibling" or "child". [id] null = a new person called [name].
+     * A new person gets no call reminders, because a family tree also holds people nobody can call.
+     */
+    suspend fun addRelative(of: String, link: String, id: String?, name: String): Done {
+        val person = if (id != null) null else newItem("contact", "c", "name" to name, "cats" to listOf("family"), "cat" to "family", "keep" to "0", "added" to System.currentTimeMillis())
+        val who = id ?: person!!.str("id")
+        fun rel(a: String, b: String, type: String) = newItem("rel", "r", "a" to a, "b" to b, "type" to type, "since" to "", "note" to "")
+        val family = Family.of(s)
+        val links = when (link) {
+            "parent" -> listOf(rel(who, of, "parent"))
+            // With one partner, the child belongs to both.
+            "child" -> (listOf(of) + (family.partnersOf(of).singleOrNull()?.takeIf { it != who && who !in family.childrenOf(it) && !family.isAncestor(who, it) }?.let { listOf(it) }.orEmpty())).map { rel(it, who, "parent") }
+            else -> listOf(rel(of, who, link))
+        }
+        return saved(Message.SAVED, name, *(listOfNotNull(person) + links).toTypedArray())
+    }
 
     /** Deletes a person with their gifts, memories and links, and takes them out of circles. Calls and events stay in history. */
     suspend fun deleteContact(c: Contact): Done {

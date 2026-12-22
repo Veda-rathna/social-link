@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="family_title">Family tree</string>
+    <string name="family_detail">Start with your parents</string>
+    <string name="family_hint">Tap a person to add their family</string>
+    <string name="family_you">You</string>
+    <string name="family_show_list">Show as a list</string>
+    <string name="family_show_tree">Show as a tree</string>
+    <string name="family_fit">Show the whole tree</string>
+    <string name="family_picture">Family tree. Use the list button at the top to read it as a list.</string>
+    <string name="family_start_title">Start your family tree</string>
+    <string name="family_start_text">Add a parent, partner, sibling or child. From each of them you can go further.</string>
+    <string name="family_waiting">Not in the tree yet</string>
+    <string name="family_open">Open page</string>
+    <string name="family_add">Add</string>
+    <string name="family_links">Links</string>
+    <string name="family_add_parent">Parent</string>
+    <string name="family_add_spouse">Partner</string>
+    <string name="family_add_sibling">Sibling</string>
+    <string name="family_add_child">Child</string>
+    <string name="family_your_parent">Your parent</string>
+    <string name="family_your_spouse">Your partner</string>
+    <string name="family_your_sibling">Your brother or sister</string>
+    <string name="family_your_child">Your child</string>
+    <string name="family_their_parent">A parent of %1$s</string>
+    <string name="family_their_spouse">The partner of %1$s</string>
+    <string name="family_their_sibling">A brother or sister of %1$s</string>
+    <string name="family_their_child">A child of %1$s</string>
+    <string name="family_name">Name</string>
+    <string name="family_new">Add “%1$s” as a new person</string>
+    <string name="family_new_detail">Without call reminders</string>
+    <string name="family_type">Type a name to add someone new, or choose from your people.</string>
+    <string name="family_place">Where does %1$s belong?</string>
+    <string name="family_place_is">They are the</string>
+    <string name="family_place_of">Of</string>
+    <string name="family_place_choose">Choose a person</string>
+    <string name="family_place_save">Put in the tree</string>
+    <string name="family_place_conflict">They are already linked, or this would make someone their own ancestor.</string>
+    <string name="family_remove">Remove the link to %1$s</string>
+    <string name="family_group">Your family</string>
+    <plurals name="people_count_plain">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
+
+    <string name="kin_partner">Partner</string>
+    <string name="kin_parent">Parent</string>
+    <string name="kin_child">Child</string>
+    <string name="kin_sibling">Sibling</string>
+    <string name="kin_grandparent">Grandparent</string>
+    <string name="kin_grandchild">Grandchild</string>
+    <string name="kin_great_grandparent">Great-grandparent</string>
+    <string name="kin_great_grandchild">Great-grandchild</string>
+    <string name="kin_aunt_uncle">Aunt or uncle</string>
+    <string name="kin_niece_nephew">Niece or nephew</string>
+    <string name="kin_cousin">Cousin</string>
+    <string name="kin_parent_in_law">Parent-in-law</string>
+    <string name="kin_sibling_in_law">Sibling-in-law</string>
+    <string name="kin_child_in_law">Child-in-law</string>
+    <string name="kin_step_parent">Parent\'s partner</string>
+    <string name="kin_relative">Relative</string>
+    <string name="kin_none">Not joined to you</string>
+</resources>

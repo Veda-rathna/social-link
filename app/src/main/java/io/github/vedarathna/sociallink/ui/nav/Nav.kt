@@ -26,6 +26,8 @@ import io.github.vedarathna.sociallink.rules.Rules
     @Serializable data class EditPerson(val id: String? = null, val scan: Boolean = false) : Route
     @Serializable data class EditMemory(val personId: String, val id: String? = null) : Route
     @Serializable data class LinkPeople(val personId: String) : Route
+    /** [focus] is the person to start at. */
+    @Serializable data class FamilyTree(val focus: String? = null) : Route
     /** [id] null = a new event. [ownerId] and [circleId] are set for an event in a circle shared with this account. */
     @Serializable data class EditEvent(val id: String? = null, val date: String? = null, val people: List<String> = emptyList(), val ownerId: String? = null, val circleId: String? = null) : Route
     /** A new reminder. An existing one is opened with [EditEvent]. */

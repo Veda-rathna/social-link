@@ -7,11 +7,11 @@
 **Remember who to call, get in touch, and keep what you talked about.**<br>
 A personal contact app, fully native, built with Kotlin and Jetpack Compose.
 
-[![Version](https://img.shields.io/badge/version-0.7.1-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link-android/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.8.0-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link-android/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=12271d)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=12271d)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=12271d)](https://developer.android.com/compose)
-[![Tests](https://img.shields.io/badge/tests-184-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
+[![Tests](https://img.shields.io/badge/tests-206-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
 
 [**Download**](#download) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Design](#design) &nbsp;·&nbsp; [Build](#build-from-source) &nbsp;·&nbsp; [Architecture](#architecture) &nbsp;·&nbsp; [Testing](#testing)
 
@@ -25,7 +25,7 @@ Social Link opens on one question: who should I contact today? It shows whose bi
 for a while, and what is coming up.
 
 - **Works offline.** Everything opens from the phone. Changes are sent when there is a connection.
-- **Same data everywhere.** It uses the same account as the Social Link website.
+- **Knows your family.** A family tree shows who is who, from grandparents to cousins.
 - **Quick to use.** Call or message from the list. When you come back, the app asks if you talked and logs it.
 - **Private by design.** It never reads your call log, and names stay hidden on the lock screen unless you allow them.
 
@@ -50,6 +50,15 @@ for a while, and what is coming up.
 - **Call logs** keep the day, the time and a note
 - **Import from contacts** brings in several people at once, with photos and birthdays
 - **Search** covers names, cities, work, tags, notes and more, with ready-made searches
+
+### See your family tree
+
+<img src="docs/screenshots/family.webp" alt="The family tree, adding a relative, the family as a list, and the tree in the dark Ocean theme" width="100%">
+
+- **Add from the tree:** tap anyone to add their parent, partner, sibling or child
+- **The right word for everyone,** such as grandparent, cousin or aunt, worked out for you
+- **Cards fill like the name bars,** so you also see which relative to call
+- **Move and zoom** with your fingers, or read the family as a list
 
 ### Keep dates and history
 
@@ -95,7 +104,7 @@ Get the latest signed build from the [**Releases**](https://github.com/Veda-rath
 
 | File | Use it to |
 | :-- | :-- |
-| `SocialLink-0.7.1.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
+| `SocialLink-0.8.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
 
 Every version is signed with the same key, so a new one installs as an update and keeps your data.
 
@@ -105,12 +114,13 @@ Every version is signed with the same key, so a new one installs as an update an
 
 | Version | Highlights |
 | :-- | :-- |
-| [**0.7.1**](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.7.1) | Equal buttons on Today, theme colours everywhere, + and Save within thumb reach |
+| [**0.8.0**](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.8.0) | Family tree |
+| [0.7.1](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.7.1) | Equal buttons on Today, theme colours everywhere, + and Save within thumb reach |
 | [0.7.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.7.0) | Import from contacts, photos, themes, call times and a new birthday picker |
 | [0.6.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.6.0) | Name bars, in light and dark |
 | [0.5.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.5.0) | A calm new look |
 | [0.4.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.4.0) | Smoother pages with room for long names |
-| [0.3.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.3.0) | Livelier design in the website's style |
+| [0.3.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.3.0) | Livelier design |
 | [0.2.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.2.0) | Reminders, notes, visiting card scan and a filter on Today |
 | [0.1.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.1.0) | The first version |
 
@@ -122,7 +132,7 @@ Every version is signed with the same key, so a new one installs as an update an
 | :-- | :-- |
 | Android | 8.0 (API 26) or newer, built for API 37 |
 | Screens | 320 dp phones to tablets, sideways phones, and large text (up to 200%) |
-| Account | A Social Link account, the same one as the website. You can create it in the app |
+| Account | A Social Link account. You can create it in the app |
 | Internet | Needed to sign in; after that the app works offline |
 
 ## Build from source
@@ -169,7 +179,7 @@ flowchart LR
     Repo -->|"Flow"| UI
     UI --> Rules["rules/<br>who and what is due"]
     Repo <-->|"saved first"| Db[("phone database")]
-    Repo <-->|"sent when online"| Server[("Social Link server<br>shared with the website")]
+    Repo <-->|"sent when online"| Server[("Social Link server")]
     Rules --> Work["work/<br>notifications"]
     Rules --> Widget["widget/<br>home screen"]
 ```
@@ -177,7 +187,7 @@ flowchart LR
 | Package | What lives there |
 | :-- | :-- |
 | `data/` | The records, the local database, server calls, saving and syncing |
-| `rules/` | Who and what is due: birthdays, goals, missed items. No Android code |
+| `rules/` | Who and what is due, and the family tree. No Android code |
 | `ui/` | The screens, navigation, shared parts (`ui/kit`) and the theme |
 | `work/` | Background sync, the morning summary and reminder alarms |
 | `widget/` | The home screen widget |
@@ -208,7 +218,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how saving and syncing wor
 ./gradlew :app:testDebugUnitTest
 ```
 
-The 184 tests cover the rules, saving and syncing, and the contrast of every theme.
+The 206 tests cover the rules, saving and syncing, and the contrast of every theme.
 
 ### Screenshots from the tests
 
@@ -225,12 +235,10 @@ shows how to draw them again.
 - [x] Offline use and sync
 - [x] Reminders, morning summary and widget
 - [x] Import from contacts, photos and themes
+- [x] Family tree
 - [ ] Password reset by email (needs server work)
 - [ ] Deleting the account from the app (needs server work)
 - [ ] Google Play listing
-
-> [!NOTE]
-> The website shows your own reminders as events, because the server has no separate kind for them.
 
 The app uses the Onest font under the [SIL Open Font License](licenses/Onest-OFL.txt).
 

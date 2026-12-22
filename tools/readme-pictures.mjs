@@ -19,6 +19,7 @@ const pictures = {
   hero: `<main class="hero"><div>${icon}<h1>Social Link</h1><p>Remember who to call,<br>and what you talked about.</p></div>${['light_people', 'today', 'dark_person'].map(n => `<figure>${shot(n)}</figure>`).join('')}</main>`,
   today: phones('today', 'today_end', 'filter_menu', 'reminder_edit'),
   people: phones('light_people', 'person_arun', 'log_time', 'people_ready'),
+  family: phones('family-tree', 'family-sheet', 'family-list', 'family-dark'),
   dates: phones('cal_today', 'birthday', 'history', 'circles'),
   themes: phones('looks', 'ocean_today', 'violet_people', 'lagoon_person'),
   tablet: tablets('person_tablet', 'today_tablet'),

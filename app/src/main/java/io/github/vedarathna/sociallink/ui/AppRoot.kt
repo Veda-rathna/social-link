@@ -147,6 +147,7 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
                     entry<Route.EditPerson> { EditPersonScreen(it.id, it.scan) }
                     entry<Route.EditMemory> { EditMemoryScreen(it.personId, it.id) }
                     entry<Route.LinkPeople> { LinkPeopleScreen(it.personId) }
+                    entry<Route.FamilyTree> { FamilyScreen(it.focus) }
                     entry<Route.EditEvent> { EditEventScreen(it) }
                     entry<Route.EditReminder> { EditReminderScreen(null, it.people) }
                     entry<Route.Circles> { CirclesScreen() }

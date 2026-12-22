@@ -148,7 +148,7 @@ fun HelpScreen() {
     var open by rememberSaveable { mutableStateOf(listOf<Int>()) }
     val questions = listOf(
         R.string.help_q_call to R.string.help_a_call, R.string.help_q_remind to R.string.help_a_remind, R.string.help_q_reminder to R.string.help_a_reminder, R.string.help_q_offline to R.string.help_a_offline,
-        R.string.help_q_whatsapp to R.string.help_a_whatsapp, R.string.help_q_web to R.string.help_a_web, R.string.help_q_widget to R.string.help_a_widget,
+        R.string.help_q_whatsapp to R.string.help_a_whatsapp, R.string.help_q_family to R.string.help_a_family, R.string.help_q_widget to R.string.help_a_widget,
         R.string.help_q_private to R.string.help_a_private,
     )
     ListScreen(stringResource(R.string.help_title), onBack = { nav.back() }) {
@@ -172,14 +172,11 @@ fun HelpScreen() {
 @Composable
 fun AboutScreen() {
     val nav = LocalNav.current
-    val context = LocalContext.current
-    val noApp = stringResource(R.string.no_app)
     ListScreen(stringResource(R.string.about_title), onBack = { nav.back() }) {
         item { Panel(Modifier.padding(bottom = CardGap), PaddingValues(vertical = 4.dp)) { ItemRow(stringResource(R.string.app_name), detail = stringResource(R.string.about_version, BuildConfig.VERSION_NAME)) } }
         item {
             TitledPanel(stringResource(R.string.about_server)) {
-                Text(stringResource(R.string.about_server_text), CardPadding, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                SoftButton(stringResource(R.string.about_source), { if (!openWeb(context, "https://github.com/Veda-rathna/social-link")) nav.say(noApp) }, CardPadding.padding(top = 16.dp, bottom = 8.dp).fillMaxWidth())
+                Text(stringResource(R.string.about_server_text), CardPadding.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
