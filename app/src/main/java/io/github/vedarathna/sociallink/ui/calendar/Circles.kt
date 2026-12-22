@@ -38,8 +38,8 @@ fun CirclesScreen() {
     ListScreen(stringResource(R.string.ci_title), onBack = { nav.back() }) {
         if (data.circles.isEmpty() && data.sharedIn.isEmpty()) item {
             EmptyState(Icons.Rounded.Workspaces, stringResource(R.string.ci_empty), stringResource(R.string.ci_empty_text), action = stringResource(R.string.ci_new), onAction = { nav.open(Route.EditCircle()) })
-        } else item { MainButton(stringResource(R.string.ci_new), { nav.open(Route.EditCircle()) }, Modifier.fillMaxWidth().padding(vertical = 8.dp)) }
-        items(data.circles, key = { it.id }) { g ->
+        } else item { MainButton(stringResource(R.string.ci_new), { nav.open(Route.EditCircle()) }, Modifier.fillMaxWidth().padding(bottom = CardGap)) }
+        cardItems("own", data.circles, { it.id }) { g ->
             val people = g.members.count { data.contact(it) != null }
             val shared = data.sharedOut.count { it.groupId == g.id }
             var detail = pluralStringResource(R.plurals.ci_people, people, people)
@@ -47,8 +47,7 @@ fun CirclesScreen() {
             ItemRow(g.name, detail = detail, onClick = { nav.open(Route.CircleDetail(g.id)) }, leading = { ColorDot(g.color) })
         }
         if (data.sharedIn.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.ci_shared_with_you)) }
-            items(data.sharedIn, key = { it.ownerId + "/" + it.group.id }) { s ->
+            cardItems("in", data.sharedIn, { it.ownerId + "/" + it.group.id }, title = { CardTitle(stringResource(R.string.ci_shared_with_you)) }) { s ->
                 ItemRow(s.group.name, detail = stringResource(R.string.ci_shared_by, s.ownerName), onClick = { nav.open(Route.SharedCircleDetail(s.ownerId, s.group.id)) }, leading = { ColorDot(s.group.color) })
             }
         }
@@ -77,17 +76,15 @@ fun CircleScreen(id: String) {
         )
     }) {
         if (g.desc.isNotEmpty()) item { Text(g.desc, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        item { MainButton(stringResource(R.string.cal_add_event), { nav.open(Route.EditEvent(people = g.members, circleId = id)) }, Modifier.fillMaxWidth().padding(top = 12.dp)) }
+        item { MainButton(stringResource(R.string.cal_add_event), { nav.open(Route.EditEvent(people = g.members, circleId = id)) }, Modifier.fillMaxWidth().padding(top = 4.dp, bottom = CardGap)) }
         if (events.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.ci_events), action = if (events.size > 3 && !allEvents) seeAll else null, onAction = { allEvents = true }) }
-            items(if (allEvents) events else events.take(3), key = { "e" + it.id }) { EventRow(it, showDate = true) }
+            cardItems("events", if (allEvents) events else events.take(3), { it.id }, title = { CardTitle(stringResource(R.string.ci_events), action = if (events.size > 3 && !allEvents) seeAll else null, onAction = { allEvents = true }) }) { EventRow(it, showDate = true) }
         }
-        item { SectionTitle(stringResource(R.string.ci_members), action = if (members.size > 8 && !allMembers) seeAll else null, onAction = { allMembers = true }) }
-        if (members.isEmpty()) item { Text(stringResource(R.string.ci_no_members), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        items(if (allMembers) members else members.take(8), key = { it.id }) { c ->
+        cardItems("members", if (allMembers) members else members.take(8), { it.id }, title = { CardTitle(stringResource(R.string.ci_members), action = if (members.size > 8 && !allMembers) seeAll else null, onAction = { allMembers = true }) },
+            end = if (members.isNotEmpty()) null else { { Text(stringResource(R.string.ci_no_members), CardPadding.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) } }) { c ->
             val last = data.lastTalked(c.id)
             ItemRow(c.name, detail = if (last == null) stringResource(R.string.ci_no_talk) else stringResource(R.string.ci_last_talk, relativeDay(last).lowercase()),
-                onClick = { nav.open(Route.Person(c.id)) }, leading = { Avatar(c) })
+                onClick = { nav.open(Route.Person(c.id)) }, leading = photoOf(c))
         }
     }
     if (sharing) SharingSheet(g) { sharing = false }
@@ -148,15 +145,13 @@ fun SharedCircleScreen(ownerId: String, id: String) {
     val offline = stringResource(R.string.ci_leave_offline)
     val leave = stringResource(R.string.ci_leave)
     ListScreen(s.group.name, subtitle = stringResource(R.string.ci_shared_by, s.ownerName), onBack = { nav.back() }, actions = { Overflow(leave to { leaving = true }) }) {
-        item { MainButton(stringResource(R.string.cal_add_event), { nav.open(Route.EditEvent(ownerId = ownerId, circleId = id)) }, Modifier.fillMaxWidth().padding(top = 8.dp)) }
+        item { MainButton(stringResource(R.string.cal_add_event), { nav.open(Route.EditEvent(ownerId = ownerId, circleId = id)) }, Modifier.fillMaxWidth().padding(bottom = CardGap)) }
         if (events.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.ci_all_events), action = if (events.size > 5 && !allEvents) seeAll else null, onAction = { allEvents = true }) }
-            items(if (allEvents) events else events.take(5), key = { "e" + it.id }) { EventRow(it, showDate = true, inShared = true) }
+            cardItems("events", if (allEvents) events else events.take(5), { it.id }, title = { CardTitle(stringResource(R.string.ci_all_events), action = if (events.size > 5 && !allEvents) seeAll else null, onAction = { allEvents = true }) }) { EventRow(it, showDate = true, inShared = true) }
         }
         if (people.isNotEmpty()) {
-            item { SectionTitle(stringResource(R.string.ci_members), action = if (people.size > 8 && !allPeople) seeAll else null, onAction = { allPeople = true }) }
-            items(if (allPeople) people else people.take(8), key = { it.id }) { c ->
-                ItemRow(c.name, detail = c.birthday?.let { stringResource(R.string.cal_birthday) + ", " + longDate(it) }, leading = { Avatar(c) })
+            cardItems("people", if (allPeople) people else people.take(8), { it.id }, title = { CardTitle(stringResource(R.string.ci_members), action = if (people.size > 8 && !allPeople) seeAll else null, onAction = { allPeople = true }) }) { c ->
+                ItemRow(c.name, detail = c.birthday?.let { stringResource(R.string.cal_birthday) + ", " + longDate(it) }, leading = photoOf(c))
             }
         }
     }

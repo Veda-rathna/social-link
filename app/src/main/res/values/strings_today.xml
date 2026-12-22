@@ -41,10 +41,6 @@
     <string name="wish_birthday">Happy birthday, %1$s</string>
     <string name="wish_anniversary">Happy anniversary, %1$s</string>
     <string name="wish_day">Thinking of you today, %1$s</string>
-    <plurals name="coming_up"><item quantity="one">Coming up: %1$d in the next 14 days</item><item quantity="other">Coming up: %1$d in the next 14 days</item></plurals>
-    <string name="show_coming_up">Show what is coming up</string>
-    <string name="hide_coming_up">Hide what is coming up</string>
-    <plurals name="see_all_waiting"><item quantity="one">See all %1$d waiting</item><item quantity="other">See all %1$d waiting</item></plurals>
     <string name="nothing_title">Nothing to do today</string>
     <string name="nothing_next">Next: %1$s, %2$s on %3$s.</string>
     <string name="nothing_next_event">Next: %1$s on %2$s.</string>
@@ -61,7 +57,6 @@
     <string name="only_reconnect">Reconnect</string>
     <string name="only_reminders">Reminders</string>
     <string name="show_everything">Show everything</string>
-    <string name="next_up">Next</string>
     <string name="filter_empty_title">Nothing due</string>
     <string name="filter_empty_birthdays">No birthday or special day is today.</string>
     <string name="filter_empty_events">No event is today, and none is waiting for an answer.</string>
@@ -90,4 +85,17 @@
     <string name="widget_sign_in">Sign in to see today</string>
     <string name="widget_wish">Wish</string>
     <plurals name="widget_more"><item quantity="one">%1$d more</item><item quantity="other">%1$d more</item></plurals>
+
+    <!-- Name bars -->
+    <string name="time_to_call">Time to call</string>
+    <string name="next_in_line">Next in line</string>
+    <string name="bar_time_to_call">Time to call</string>
+    <string name="bar_fine">Still has time</string>
+    <plurals name="things"><item quantity="one">%1$d thing</item><item quantity="other">%1$d things</item></plurals>
+    <plurals name="more_calls"><item quantity="one">%1$d more to call</item><item quantity="other">%1$d more to call</item></plurals>
+    <plurals name="more_missed"><item quantity="one">%1$d more missed</item><item quantity="other">%1$d more missed</item></plurals>
+    <plurals name="more_coming"><item quantity="one">%1$d more in the next 14 days</item><item quantity="other">%1$d more in the next 14 days</item></plurals>
+    <string name="show_less">Show less</string>
+    <string name="nobody_waiting">Nobody is waiting for a call.</string>
+    <plurals name="talked_week"><item quantity="one">You talked to %1$d person this week.</item><item quantity="other">You talked to %1$d people this week.</item></plurals>
 </resources>

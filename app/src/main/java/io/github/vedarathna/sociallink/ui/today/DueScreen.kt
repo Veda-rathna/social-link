@@ -33,11 +33,10 @@ fun DueScreen(filter: String) {
         }.map { it.first to it.second() }.filter { it.second.isNotEmpty() }
     }
     ListScreen(stringResource(R.string.due_title), onBack = { nav.back() }) {
-        item(key = "filters") { Choices(filters.map { it.first }, chosen, { k -> stringResource(filters.first { it.first == k }.second) }, { chosen = it }) }
+        item(key = "filters") { Choices(filters.map { it.first }, chosen, { k -> stringResource(filters.first { it.first == k }.second) }, { chosen = it }, Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) }
         if (groups.isEmpty()) item(key = "empty") { EmptyState(Icons.Rounded.CheckCircle, stringResource(R.string.due_empty_title), stringResource(R.string.due_empty_text)) }
         groups.forEach { (title, list) ->
-            if (groups.size > 1) item(key = "h$title") { SectionTitle(stringResource(title), Modifier.animateItem()) }
-            items(list, key = { chosen + "|" + it.key }) { TodayCard(it, Modifier.animateItem().padding(top = 8.dp), buttons = chosen != "up") }
+            cardItems("due$chosen$title", list, { it.key }, title = { CardTitle(stringResource(title), list.size.toString()) }, divider = title != R.string.filter_call) { TodayRow(it, buttons = chosen != "up") }
         }
     }
 }

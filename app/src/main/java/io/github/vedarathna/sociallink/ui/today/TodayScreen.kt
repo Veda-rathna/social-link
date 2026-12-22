@@ -1,9 +1,8 @@
 package io.github.vedarathna.sociallink.ui.today
 
-import androidx.compose.animation.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -12,10 +11,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -37,17 +38,22 @@ fun TodayScreen() {
     val context = LocalContext.current
     var filter by rememberSaveable { mutableStateOf(TodayFilter.ALL) }
     val everything = filter == TodayFilter.ALL
-    val list = remember(rules, filter) { if (everything) rules.todayList() else rules.dueNow(filter) }
+    val list = remember(rules, filter) { if (everything) rules.todayList(CALLS) else rules.dueNow(filter) }
     val coming = remember(rules, filter) { rules.ahead(filter) }
-    val total = remember(rules, filter) { if (everything) rules.waiting() else list.size }
+    val next = remember(rules, filter) { if (everything || filter == TodayFilter.RECONNECT) rules.nextInLine().take(3) else emptyList() }
+    val calls = remember(rules, filter) { if (everything) rules.callList() else list.filterIsInstance<TodayItem.CatchUp>() }
+    val things = list.filter { it !is TodayItem.CatchUp }
+    // Only the first few missed ones are on this screen.
+    val hidden = if (everything) (rules.missed().size - list.count { it is TodayItem.MissedCall || it is TodayItem.MissedEvent }).coerceAtLeast(0) else 0
     val clearable = remember(rules, filter) { rules.dueNow(filter) }
     var clearing by rememberSaveable { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var expanded by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenBar(stringResource(R.string.tab_today), dayName(rules.today)) {
+        ScreenBar(dayName(rules.today)) {
             FilterMenu(filter, { filter = it }, canClear = clearable.isNotEmpty()) { clearing = true }
+            AddAction()
         }
         PullToRefreshBox(
             refreshing,
@@ -56,55 +62,59 @@ fun TodayScreen() {
         ) {
             LazyColumn(
                 Modifier.widthIn(max = MaxContentWidth).fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = FabSpace),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace),
             ) {
                 if (!everything) item(key = "filter") {
-                    InputChip(true, { filter = TodayFilter.ALL }, { Text(stringResource(filter.label)) }, Modifier.heightIn(min = 40.dp).animateItem(),
+                    InputChip(true, { filter = TodayFilter.ALL }, { Text(stringResource(filter.label)) }, Modifier.padding(start = 4.dp, bottom = 8.dp).heightIn(min = 40.dp).animateItem(),
                         leadingIcon = { Icon(filter.icon, null, Modifier.size(18.dp)) }, trailingIcon = { Icon(Icons.Rounded.Close, stringResource(R.string.show_everything), Modifier.size(18.dp)) })
                 }
                 if (list.isEmpty()) item(key = "empty") {
                     if (data.contacts.isEmpty()) EmptyState(Icons.Rounded.PersonAdd, stringResource(R.string.no_people_title), stringResource(R.string.no_people_text),
                         action = stringResource(R.string.add_first_person), onAction = { nav.open(Route.EditPerson()) })
                     else if (!everything) EmptyState(filter.icon, stringResource(R.string.filter_empty_title), stringResource(filter.emptyText), Modifier.animateItem())
-                    else EmptyState(Icons.Rounded.WbSunny, stringResource(R.string.nothing_title), nextText(rules), Modifier.animateItem())
-                } else item(key = "summary") {
-                    Text(summaryText(context, counts(list)), Modifier.animateItem().padding(horizontal = 4.dp, vertical = 2.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else QuietDay(rules, Modifier.animateItem())
                 }
-                val groups = list.groupBy { it.group }
-                groups.forEach { (group, items) ->
-                    if (groups.size > 1) item(key = "h$group") { SectionTitle(stringResource(group), Modifier.animateItem().padding(horizontal = 4.dp)) }
-                    items(items, key = { it.key }) { TodayCard(it, Modifier.animateItem()) }
+                if (things.isNotEmpty()) cardItems(
+                    "things", things, { it.key }, title = { CardTitle(stringResource(if (everything) R.string.tab_today else filter.label), pluralStringResource(R.plurals.things, things.size, things.size)) },
+                    end = if (hidden == 0) null else { { MoreRow(pluralStringResource(R.plurals.more_missed, hidden, hidden), { nav.open(Route.Due("missed")) }, forward = true) } },
+                ) { TodayRow(it) }
+                if (calls.isNotEmpty()) {
+                    val shown = if (everything) calls.take(CALLS) else calls
+                    cardItems(
+                        "calls", shown, { it.key }, title = { CardTitle(stringResource(R.string.time_to_call), pluralStringResource(R.plurals.people_count, calls.size, calls.size), urgent = true) },
+                        end = if (shown.size == calls.size) null else { { MoreRow(pluralStringResource(R.plurals.more_calls, calls.size - shown.size, calls.size - shown.size), { nav.open(Route.Due("call")) }, forward = true) } },
+                        divider = false,
+                    ) { TodayRow(it) }
                 }
-                if (list.isNotEmpty() && total > list.size) item(key = "all") {
-                    Box(Modifier.fillMaxWidth().animateItem(), contentAlignment = Alignment.Center) {
-                        TextButton({ nav.open(Route.Due()) }, Modifier.heightIn(min = 48.dp)) { Text(pluralStringResource(R.plurals.see_all_waiting, total, total)) }
-                    }
+                if (next.isNotEmpty()) cardItems("next", next, { it.id }, title = { CardTitle(stringResource(R.string.next_in_line)) }, divider = false) { c -> PersonBar(c) { nav.open(Route.Person(c.id)) } }
+                if (coming.isNotEmpty()) {
+                    val shown = if (expanded || !everything) coming else coming.take(3)
+                    cardItems(
+                        "coming", shown, { it.key }, title = { CardTitle(stringResource(R.string.filter_up)) },
+                        end = if (!everything || coming.size <= 3) null else { { MoreRow(if (expanded) stringResource(R.string.show_less) else pluralStringResource(R.plurals.more_coming, coming.size - 3, coming.size - 3), { expanded = !expanded }, open = expanded) } },
+                    ) { ComingRow(it) }
                 }
-                if (!everything && coming.isNotEmpty()) item(key = "next") { SectionTitle(stringResource(R.string.next_up), Modifier.animateItem()) }
-                if (everything && coming.isNotEmpty()) item(key = "coming") {
-                    Column(Modifier.animateItem()) {
-                        ItemRow(
-                            pluralStringResource(R.plurals.coming_up, coming.size, coming.size).substringBefore(':'),
-                            detail = pluralStringResource(R.plurals.coming_up, coming.size, coming.size).substringAfter(": "),
-                            onClick = { expanded = !expanded },
-                            trailing = { Icon(if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, stringResource(if (expanded) R.string.hide_coming_up else R.string.show_coming_up)) },
-                        )
-                    }
-                }
-                if (expanded || !everything) items(coming, key = { "up|" + it.key }) { ComingRow(it, Modifier.animateItem()) }
             }
         }
     }
     if (clearing) ClearDialog(clearable, { clearing = false }) { clearing = false; app.run({ nav.say(it) }) { clearAll(clearable) } }
 }
 
-/** The heading a card is under. */
-private val TodayItem.group get() = when (this) {
-    is TodayItem.MissedCall, is TodayItem.MissedEvent -> R.string.filter_missed
-    is TodayItem.CatchUp -> R.string.filter_call
-    else -> R.string.filter_dates
+/** How many people to call are on Today itself. */
+private const val CALLS = 4
+
+/** Shown instead of the cards when nothing needs an answer. */
+@Composable
+private fun QuietDay(rules: Rules, modifier: Modifier) {
+    val talked = remember(rules) { rules.talkedThisWeek() }
+    val ink = MaterialTheme.colorScheme.onPrimary
+    Column(modifier.fillMaxWidth().padding(bottom = CardGap).clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.primary).padding(horizontal = 18.dp, vertical = 20.dp)) {
+        Text(stringResource(R.string.nothing_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium, color = ink)
+        Text(stringResource(R.string.nobody_waiting) + if (talked > 0) " " + pluralStringResource(R.plurals.talked_week, talked, talked) else "", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyLarge, color = ink)
+        if (rules.comingUp().isEmpty()) Text(nextText(rules), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyLarge, color = ink)
+    }
 }
+
 private val TodayFilter.label get() = when (this) {
     TodayFilter.ALL -> R.string.filter_all; TodayFilter.BIRTHDAYS -> R.string.only_birthdays; TodayFilter.EVENTS -> R.string.only_events
     TodayFilter.RECONNECT -> R.string.only_reconnect; TodayFilter.REMINDERS -> R.string.only_reminders
@@ -150,7 +160,7 @@ private fun ClearDialog(items: List<TodayItem>, onDismiss: () -> Unit, onClear: 
 }
 
 @Composable
-private fun ComingRow(item: TodayItem, modifier: Modifier) {
+private fun ComingRow(item: TodayItem) {
     val data = LocalData.current
     val nav = LocalNav.current
     val context = LocalContext.current
@@ -161,7 +171,7 @@ private fun ComingRow(item: TodayItem, modifier: Modifier) {
         is TodayItem.Upcoming -> listOf(dayMonth(item.event.date!!), if (item.event.time.isEmpty()) "" else timeText(context, item.event.time), item.event.place)
         else -> emptyList()
     }.filter { it.isNotEmpty() }.joinToString(" · ")
-    ItemRow(itemTitle(context, data, item), modifier, detail = detail, onClick = openRoute(item, person)?.let { r -> { nav.open(r) } }, leading = { Leading(person, itemIcon(item)) })
+    ItemRow(itemTitle(context, data, item), detail = detail, onClick = openRoute(item, person)?.let { r -> { nav.open(r) } })
 }
 
 /** What comes next, for a day with nothing to do. */

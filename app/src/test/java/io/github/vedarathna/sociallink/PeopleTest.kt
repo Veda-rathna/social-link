@@ -1,6 +1,7 @@
 package io.github.vedarathna.sociallink
 
 import androidx.compose.ui.test.*
+import io.github.vedarathna.sociallink.data.edit
 import io.github.vedarathna.sociallink.ui.nav.Route
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,11 +25,11 @@ class PeopleTest : ScreenTest() {
 
     @Test fun searchAndRecent() {
         open(Route.People)
-        rule.onNodeWithTag("search").performClick(); settle()
+        tapIcon("Search")
         shot("people_search")
         rule.onNodeWithTag("search").performTextInput("madurai"); settle()
         tap("Meena Lakshmi")
-        until { rule.onAllNodesWithText("Keep in touch", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        until { rule.onAllNodesWithText("since you talked", substring = true).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithContentDescription("Back").performClick(); settle()
         rule.onNodeWithTag("search").performTextClearance(); rule.onNodeWithTag("search").performClick(); settle()
         shot("people_search_recent")
@@ -36,7 +37,7 @@ class PeopleTest : ScreenTest() {
 
     @Test fun readySearch() {
         open(Route.People)
-        rule.onNodeWithTag("search").performClick(); settle()
+        tapIcon("Search")
         tap("No birthday saved")
         rule.onNodeWithText("Ravi Shankar").assertExists()
         rule.onNodeWithText("Arun Kumar").assertDoesNotExist()
@@ -50,6 +51,16 @@ class PeopleTest : ScreenTest() {
         tap("College"); tap("Longest since you talked"); tap("Show people")
         rule.onNodeWithText("Meena Lakshmi").assertDoesNotExist()
         shot("people_filtered")
+    }
+
+    /** Everyone is reachable when a group is longer than what it first shows. */
+    @Test fun longGroupOpens() {
+        val many = LinkedHashMap(Sample.items()); (1..19).forEach { n -> many["x$n"] = kotlinx.serialization.json.JsonObject(emptyMap()).edit("id" to "x$n", "kind" to "contact", "name" to "Friend number $n", "cats" to listOf("friend"), "added" to java.time.Instant.parse("2026-12-20T00:00:00Z").toEpochMilli()) }
+        open(Route.People, container = testContainer(FakeApi(many))); shot("people_many")
+        rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText("more, all fine", substring = true))
+        rule.onNodeWithText("16 more, all fine").performClick(); settle()
+        rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText("Show less"))
+        rule.onNodeWithText("Friend number 9").assertExists(); shot("people_many_open")
     }
 
     @Test fun empty() { open(Route.People, container = testContainer(FakeApi())); shot("people_empty") }

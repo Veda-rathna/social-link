@@ -67,6 +67,15 @@ class Rules(val s: Snapshot, val today: LocalDate) {
     private fun since(c: Contact) = daysSince(c) ?: 999
     fun isLate(c: Contact): Boolean = keepDays(c).let { it > 0 && since(c) > it }
 
+    /** How full a person's bar is: 0 just after a talk, 1 when the goal is reached. Always 0 without a goal. */
+    fun fill(c: Contact): Float = keepDays(c).let { if (it > 0) (since(c).toFloat() / it).coerceAtMost(1f) else 0f }
+
+    /** People whose time comes next: at least halfway to their goal and not over it, closest first. */
+    fun nextInLine(): List<Contact> = s.contacts.filter { !it.archived && !isLate(it) && fill(it) >= 0.5f }.sortedWith(compareByDescending<Contact> { fill(it) }.thenBy { it.name.lowercase() })
+
+    /** How many different people were talked to in the last seven days. */
+    fun talkedThisWeek(): Int = s.interactions.filter { !it.missed && it.date != null && daysBetween(it.date, today) in 0..6 }.flatMap { it.people }.distinct().count { s.contact(it) != null }
+
     /** Birthdays and other dates in the next [days] days, soonest first. */
     fun upcomingDates(days: Int): List<DateItem> = s.contacts.flatMap { c ->
         c.dates.mapNotNull { d -> nextOccurrence(d.date, today).let { on -> daysBetween(today, on).takeIf { it <= days }?.let { DateItem(c, d, on, it) } } }
@@ -141,6 +150,9 @@ class Rules(val s: Snapshot, val today: LocalDate) {
 
     /** People to name in the morning notification: not those whose birthday today it already mentions. */
     fun toCall(): List<TodayItem.CatchUp> = catchUpBesides(dueDates())
+
+    /** Everyone to call, besides those a card for today or a missed call already asks for. */
+    fun callList(): List<TodayItem.CatchUp> = catchUpBesides(dueDates() + missed())
 
     /** How many things are waiting in total, more than [todayList] shows. */
     fun waiting(): Int {

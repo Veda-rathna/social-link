@@ -10,6 +10,10 @@ import io.github.vedarathna.sociallink.ui.kit.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.People
+import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
@@ -17,11 +21,14 @@ import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
@@ -46,10 +53,10 @@ import io.github.vedarathna.sociallink.ui.nav.*
 import io.github.vedarathna.sociallink.ui.people.*
 import io.github.vedarathna.sociallink.ui.today.*
 
-private class Tab(val route: Route, val label: Int, val icon: ImageVector)
+private class Tab(val route: Route, val label: Int, val icon: ImageVector, val plain: ImageVector)
 private val tabs = listOf(
-    Tab(Route.Today, R.string.tab_today, Icons.Rounded.WbSunny), Tab(Route.People, R.string.tab_people, Icons.Rounded.People),
-    Tab(Route.Calendar, R.string.tab_calendar, Icons.Rounded.CalendarMonth), Tab(Route.More, R.string.tab_more, Icons.Rounded.Menu),
+    Tab(Route.Today, R.string.tab_today, Icons.Rounded.WbSunny, Icons.Outlined.WbSunny), Tab(Route.People, R.string.tab_people, Icons.Rounded.People, Icons.Outlined.People),
+    Tab(Route.Calendar, R.string.tab_calendar, Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth), Tab(Route.More, R.string.tab_more, Icons.Rounded.Menu, Icons.Outlined.Menu),
 )
 
 /** Chooses between the first-use steps and the app itself, and gives every screen the current data. */
@@ -97,20 +104,16 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     val top = stack.last()
     val tab = tabs.lastOrNull { it.route in stack } ?: tabs[0]
     val isTab = tabs.any { it.route == top }
-    // Out of the way while typing, so it never covers the button inside a text box.
-    val showFab = !WindowInsets.isImeVisible && (top == Route.Today || top == Route.People || top == Route.Calendar || top is Route.Person)
     val due = LocalRules.current.let { remember(it) { it.dueNow(TodayFilter.ALL).size } }
-    val fab: @Composable () -> Unit = { AddButton { nav.addMenuOpen = true } }
     val listDetail = rememberListDetailSceneStrategy<NavKey>()
     Row(Modifier.fillMaxSize()) {
-        if (wide) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, header = { Box(Modifier.padding(top = 12.dp)) { fab() } }) {
+        if (wide) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, header = { Box(Modifier.padding(top = 12.dp)) { AddButton { nav.addMenuOpen = true } } }) {
             Spacer(Modifier.height(12.dp))
-            tabs.forEach { t -> NavigationRailItem(tab == t, { nav.tab(t.route) }, { Icon(t.icon, null) }, label = { Text(stringResource(t.label)) }) }
+            tabs.forEach { t -> NavigationRailItem(tab == t, { nav.tab(t.route) }, { Icon(if (tab == t) t.icon else t.plain, null) }, label = { Text(stringResource(t.label)) }) }
         }
         Scaffold(
             Modifier.weight(1f), containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets(0),
             snackbarHost = { SnackbarHost(snack) },
-            floatingActionButton = { if (!wide && showFab) Box(if (isTab) Modifier else Modifier.navigationBarsPadding()) { fab() } },
             bottomBar = {
                 if (!wide) AnimatedVisibility(isTab, enter = fadeIn(tween(200)) + expandVertically(tween(200)), exit = fadeOut(tween(120)) + shrinkVertically(tween(160))) { TabBar(tab, due) { nav.tab(it.route) } }
             },
@@ -168,15 +171,16 @@ private fun AddButton(onClick: () -> Unit) = FloatingActionButton(onClick, conta
 
 /** The four tabs, with the number of things waiting beside Today. */
 @Composable
-private fun TabBar(chosen: Tab, due: Int, onPick: (Tab) -> Unit) = Column {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+private fun TabBar(chosen: Tab, due: Int, onPick: (Tab) -> Unit) {
+    val colors = NavigationBarItemDefaults.colors(selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary, indicatorColor = Color.Transparent)
+    val big = LocalDensity.current.fontScale.coerceAtLeast(1f)
     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         tabs.forEach { t ->
             NavigationBarItem(t == chosen, { onPick(t) }, {
                 BadgedBox({
                     if (t.route == Route.Today && due > 0) Badge(Modifier.offset(6.dp, (-2).dp).clearAndSetSemantics {}, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) { Text(if (due > 99) "99+" else due.toString()) }
-                }) { Icon(t.icon, null) }
-            }, label = { Text(stringResource(t.label), maxLines = 1, softWrap = false) }, alwaysShowLabel = true)
+                }) { Icon(if (t == chosen) t.icon else t.plain, null) }
+            }, colors = colors, label = { Text(stringResource(t.label), fontSize = 12.sp * (big.coerceAtMost(1.4f) / big), maxLines = 1, softWrap = false) }, alwaysShowLabel = true)
         }
     }
 }

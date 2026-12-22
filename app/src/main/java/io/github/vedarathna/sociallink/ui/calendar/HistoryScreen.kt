@@ -38,7 +38,7 @@ private fun history(data: Snapshot, filter: Filter, today: LocalDate): List<Pair
     return (talks + events).sortedByDescending { date(it) }.groupBy { YearMonth.from(date(it)) }.toList()
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HistoryScreen() {
     val data = LocalData.current
@@ -48,20 +48,16 @@ fun HistoryScreen() {
     val months = remember(data, filter, today) { history(data, filter, today) }
     val format = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()) }
     ListScreen(stringResource(R.string.hi_title), onBack = { nav.back() }) {
-        item { Choices(Filter.entries, filter, { stringResource(it.label) }, { filter = it }) }
+        item { Choices(Filter.entries, filter, { stringResource(it.label) }, { filter = it }, Modifier.padding(horizontal = 4.dp).padding(bottom = 6.dp)) }
         if (months.isEmpty()) item { EmptyState(Icons.Rounded.History, stringResource(R.string.hi_empty), stringResource(R.string.hi_empty_text)) }
         for ((month, list) in months) {
-            stickyHeader(key = month.toString()) {
-                Text(month.format(format), Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(top = 12.dp, bottom = 6.dp).semantics { heading() },
-                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            items(list, key = { it.id }) { x -> if (x is Interaction) TalkRow(x) else PastEventRow(x as Event) }
+            cardItems("m:$month", list, { it.id }, title = { CardTitle(month.format(format)) }) { x -> if (x is Interaction) TalkRow(x) else PastEventRow(x as Event) }
         }
     }
 }
 
 @Composable
-private fun RowIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) = Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary) }
+private fun RowIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) = Icon(icon, null, tint = MaterialTheme.colorScheme.secondary)
 
 @Composable
 private fun TalkRow(x: Interaction) {

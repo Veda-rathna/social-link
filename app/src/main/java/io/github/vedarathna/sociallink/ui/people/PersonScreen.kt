@@ -52,7 +52,6 @@ import io.github.vedarathna.sociallink.rules.daysBetween
 import io.github.vedarathna.sociallink.rules.nextOccurrence
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
-import io.github.vedarathna.sociallink.ui.theme.readable
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -68,6 +67,7 @@ fun PersonScreen(id: String) {
 
     Column(Modifier.fillMaxSize()) {
         ScreenBar("", onBack = { nav.back() }) {
+            AddAction()
             var menu by remember { mutableStateOf(false) }
             Box {
                 IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_options)) }
@@ -93,7 +93,7 @@ fun PersonScreen(id: String) {
             }
         }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = FabSpace + 16.dp)) {
+            LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = EndSpace)) {
                 item("header") { Header(c) }
                 item("coming") { ComingUp(c) }
                 if (gifts.isNotEmpty() || addingGift) item("gifts") { Gifts(c, gifts, focusField = addingGift && gifts.isEmpty()) }
@@ -127,46 +127,44 @@ private fun Header(c: Contact) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Avatar(c, 96.dp)
-        Spacer(Modifier.height(12.dp))
-        // Focusable so that opening the tablet's second pane never lands on the gift field and opens the keyboard.
-        // The name shrinks before it breaks or is cut off.
-        BasicText(c.name, Modifier.focusable().semantics { heading() }, style = MaterialTheme.typography.headlineLarge.copy(color = LocalContentColor.current, textAlign = TextAlign.Center, lineHeight = 1.05.em, lineBreak = LineBreak.Heading), maxLines = if (c.name.trim().contains(' ')) 3 else 1, overflow = TextOverflow.Ellipsis,
-            autoSize = TextAutoSize.StepBased(18.sp, MaterialTheme.typography.headlineLarge.fontSize, 1.sp))
-        if (c.nick.isNotBlank()) Text(c.nick, style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Center)
-        Text(rules.ranked(c).joinToString(", ") { it.label }, style = MaterialTheme.typography.titleSmall, color = rules.topCat(c).color.readable(), textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            // Focusable so that opening the tablet's second pane never lands on the gift field and opens the keyboard.
+            // The name shrinks before it breaks or is cut off.
+            BasicText(c.name, Modifier.focusable().semantics { heading() }, style = MaterialTheme.typography.displayLarge.copy(color = LocalContentColor.current, lineHeight = 1.1.em, lineBreak = LineBreak.Heading), maxLines = if (c.name.trim().contains(' ')) 3 else 1, overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(18.sp, MaterialTheme.typography.displayLarge.fontSize, 1.sp))
+            Text((listOf(c.nick) + rules.ranked(c).map { it.label }).filter { it.isNotBlank() }.joinToString(", "), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = soft)
+        }
+        if (c.photo.isNotEmpty()) { Spacer(Modifier.width(16.dp)); Photo(c, 72.dp) }
+    }
+    Panel(Modifier.padding(bottom = CardGap)) {
         val last = data.lastTalked(c.id)
         val goal = rules.keepDays(c)
-        Text(if (last == null) stringResource(R.string.person_never) else stringResource(R.string.person_last, relativeDay(last).lowercaseFirst()), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-        Text(if (goal > 0) pluralStringResource(R.plurals.person_goal, goal, goal) else stringResource(R.string.person_goal_off), style = MaterialTheme.typography.bodyMedium, color = soft, textAlign = TextAlign.Center)
-        if (rules.isLate(c)) Text(stringResource(R.string.person_overdue), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
+        val days = rules.daysSince(c)
+        Text(when {
+            last == null || days == null -> stringResource(R.string.person_never)
+            days == 0 -> stringResource(R.string.person_talked_today)
+            else -> pluralStringResource(R.plurals.person_since, days, days)
+        }, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        if (goal > 0 && days != null) GoalBar(days, goal, Modifier.padding(top = 12.dp))
+        Text(when {
+            goal <= 0 -> stringResource(R.string.person_goal_off)
+            days != null && days > goal -> pluralStringResource(R.plurals.person_line, goal, goal)
+            else -> pluralStringResource(R.plurals.person_goal, goal, goal)
+        }, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = soft)
         Spacer(Modifier.height(16.dp))
         val hasPhone = c.phone.isNotBlank()
-        fun report(r: ContactResult) {
-            if (r == ContactResult.NO_APP) nav.say(context.getString(R.string.no_app))
-            if (r == ContactResult.UNCLEAR_NUMBER) nav.say(context.getString(R.string.unclear_number))
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val log = { nav.log(LogRequest(listOf(c.id))) }
             if (hasPhone) {
-                MainButton(stringResource(R.string.call), { report(callPerson(context, app, c)) }, icon = Icons.Rounded.Call)
-                SoftButton(stringResource(R.string.whatsapp), { scope.launch { report(whatsApp(context, app, c)) } }, icon = Icons.AutoMirrored.Rounded.Chat)
-                SoftButton(stringResource(R.string.log_talk), log, icon = Icons.Rounded.EditNote)
-            } else MainButton(stringResource(R.string.log_talk), log, icon = Icons.Rounded.EditNote)
+                MainButton(stringResource(R.string.call), { nav.report(callPerson(context, app, c), context) }, Modifier.weight(1f).heightIn(min = 54.dp))
+                SoftButton(stringResource(R.string.whatsapp), { scope.launch { nav.report(whatsApp(context, app, c), context) } }, Modifier.heightIn(min = 54.dp))
+                SoftButton(stringResource(R.string.log_talk), log, Modifier.heightIn(min = 54.dp))
+            } else MainButton(stringResource(R.string.log_talk), log, Modifier.weight(1f).heightIn(min = 54.dp))
         }
         if (!hasPhone) TextButton({ nav.open(Route.EditPerson(c.id)) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.person_add_phone)) }
     }
 }
-
-@Composable
-private fun Section(title: String, action: String? = null, onAction: () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) = Column {
-    SectionTitle(title, action = action, onAction = onAction)
-    Panel(padding = PaddingValues(vertical = 6.dp), content = content)
-}
-
-private val RowPadding = Modifier.padding(horizontal = 16.dp)
 
 @Composable
 private fun ComingUp(c: Contact) {
@@ -178,16 +176,15 @@ private fun ComingUp(c: Contact) {
     val events = data.eventsWith(c.id).filter { it.date != null && it.date >= today && it.status.isEmpty() }
     if (dates.isEmpty() && events.isEmpty()) return
     val rows: List<Pair<LocalDate, Any>> = (dates.map { it.on to it as Any } + events.map { it.date!! to it as Any }).sortedBy { it.first }
-    Section(stringResource(R.string.person_coming)) {
-        rows.forEach { (on, x) ->
+    TitledPanel(stringResource(R.string.person_coming)) {
+        rows.forEachIndexed { i, (on, x) ->
+            if (i > 0) rowDivider(CardPadding)
             val whenText = shortDate(on) + " · " + relativeDay(on)
             if (x is DateItem) {
                 val years = x.years?.let { pluralStringResource(if (x.isBirthday) R.plurals.person_turns else R.plurals.person_years, it, it) }
-                ItemRow(x.date.label + if (years == null) "" else " · $years", RowPadding, detail = whenText,
-                    leading = { Icon(if (x.isBirthday) Icons.Rounded.Cake else Icons.Rounded.Favorite, null, tint = MaterialTheme.colorScheme.secondary) })
+                ItemRow(x.date.label + if (years == null) "" else " · $years", detail = whenText)
             } else if (x is Event) {
-                ItemRow(x.title, detail = if (x.time.isEmpty()) whenText else whenText + " · " + clockTime(x.time), onClick = { nav.open(Route.EditEvent(x.id)) }, modifier = RowPadding,
-                    leading = { Icon(if (x.reminder) Icons.Rounded.Alarm else Icons.Rounded.Event, null, tint = MaterialTheme.colorScheme.secondary) })
+                ItemRow(x.title, detail = if (x.time.isEmpty()) whenText else whenText + " · " + clockTime(x.time), onClick = { nav.open(Route.EditEvent(x.id)) })
             }
         }
     }
@@ -208,7 +205,7 @@ private fun Gifts(c: Contact, gifts: List<Gift>, focusField: Boolean) {
         app.run({ nav.say(it) }) { save(newItem("gift", "g", "contact" to c.id, "text" to t, "given" to "", "created" to System.currentTimeMillis())) }
         text = ""
     }
-    Section(stringResource(R.string.person_gifts)) {
+    TitledPanel(stringResource(R.string.person_gifts)) {
         gifts.forEach { g ->
             key(g.id) {
                 val delete = { app.run({ nav.say(it) }) { delete(g) } }
@@ -252,7 +249,7 @@ private fun Gifts(c: Contact, gifts: List<Gift>, focusField: Boolean) {
 @Composable
 private fun Notes(c: Contact) {
     val nav = LocalNav.current
-    Section(stringResource(R.string.field_notes), stringResource(R.string.add), { nav.note(c.id) }) {
+    TitledPanel(stringResource(R.string.field_notes), action = stringResource(R.string.add), onAction = { nav.note(c.id) }) {
         Text(c.notes, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyLarge)
     }
 }
@@ -270,18 +267,18 @@ private fun Timeline(c: Contact) {
     val events = data.eventsWith(c.id).filter { e -> !e.reminder && e.date != null && e.date < today && !(e.status == "met" && talks.any { it.date == e.date && it.note == e.title }) }
     val list = (talks.map { Past(it.date!!, it, null) } + events.map { Past(it.date!!, null, it) }).sortedByDescending { it.date }
     if (list.isEmpty()) return
-    Section(stringResource(R.string.person_timeline), if (list.size > 5 && !all) stringResource(R.string.see_all) else null, { all = true }) {
+    TitledPanel(stringResource(R.string.person_timeline), action = if (list.size > 5 && !all) stringResource(R.string.see_all) else null, onAction = { all = true }) {
         (if (all) list else list.take(5)).forEach { p ->
             val x = p.talk
             if (x != null) {
                 val what = typeName(x.type) + if (x.missed) " · " + stringResource(R.string.person_no_answer) else ""
-                ItemRow(what, RowPadding, detail = listOf(shortDate(p.date), x.note).filter { it.isNotBlank() }.joinToString(" · "),
+                ItemRow(what, detail = listOf(shortDate(p.date), x.note).filter { it.isNotBlank() }.joinToString(" · "),
                     onClick = { nav.log(LogRequest(x.people, x.type, x.missed, x.id)) },
                     leading = { Icon(if (x.missed) Icons.AutoMirrored.Rounded.PhoneMissed else typeIcon(x.type), null, tint = MaterialTheme.colorScheme.secondary) })
             } else {
                 val e = p.event!!
                 val state = when (e.status) { "met" -> ""; "missed" -> stringResource(R.string.person_missed_event); "skipped" -> stringResource(R.string.person_skipped_event); else -> stringResource(R.string.person_open_event) }
-                ItemRow(e.title, RowPadding, detail = listOf(shortDate(p.date), state).filter { it.isNotBlank() }.joinToString(" · "), onClick = { nav.open(Route.EditEvent(e.id)) },
+                ItemRow(e.title, detail = listOf(shortDate(p.date), state).filter { it.isNotBlank() }.joinToString(" · "), onClick = { nav.open(Route.EditEvent(e.id)) },
                     leading = { Icon(Icons.Rounded.Event, null, tint = MaterialTheme.colorScheme.secondary) })
             }
         }
@@ -299,7 +296,7 @@ private fun Memories(c: Contact) {
     var all by rememberSaveable(c.id) { mutableStateOf(false) }
     val list = data.memoriesOf(c.id)
     if (list.isEmpty()) return
-    Section(stringResource(R.string.person_memories), if (list.size > 3 && !all) stringResource(R.string.see_all) else null, { all = true }) {
+    TitledPanel(stringResource(R.string.person_memories), action = if (list.size > 3 && !all) stringResource(R.string.see_all) else null, onAction = { all = true }) {
         (if (all) list else list.take(3)).forEach { m ->
             Row(Modifier.fillMaxWidth().clickable { nav.open(Route.EditMemory(c.id, m.id)) }.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val photo = rememberPhoto(m.photo)
@@ -330,10 +327,10 @@ private fun Closed(c: Contact) {
     ).filter { it.second.isNotBlank() }
     val links = data.relationsOf(c.id).mapNotNull { r -> data.contact(if (r.a == c.id) r.b else r.a)?.let { r to it } }
     val circles = data.circlesOf(c.id)
-    Column(Modifier.padding(top = 16.dp)) {
+    Column {
         if (details.isNotEmpty()) Expandable(c.id, stringResource(R.string.person_details)) {
             details.forEach { (label, value) ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(value, style = MaterialTheme.typography.bodyLarge)
                 }
@@ -343,7 +340,7 @@ private fun Closed(c: Contact) {
             links.forEach { (r, other) ->
                 var menu by remember { mutableStateOf(false) }
                 ItemRow(other.name, Modifier.combinedClickable(onLongClick = { menu = true }) { nav.open(Route.Person(other.id)) }, detail = relationName(r.type),
-                    leading = { Avatar(other) },
+                    leading = photoOf(other),
                     trailing = {
                         Box {
                             IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.person_link_options, other.name)) }
@@ -367,9 +364,9 @@ private fun Closed(c: Contact) {
 private fun Expandable(personId: String, title: String, content: @Composable ColumnScope.() -> Unit) {
     var open by rememberSaveable(personId, title) { mutableStateOf(false) }
     val state = stringResource(if (open) R.string.person_hide else R.string.person_show)
-    Panel(Modifier.padding(vertical = 4.dp), padding = PaddingValues(horizontal = 16.dp)) {
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = state) { open = !open }.semantics { stateDescription = state }.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    Panel(Modifier.padding(bottom = CardGap), PaddingValues(0.dp)) {
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel = state) { open = !open }.semantics { stateDescription = state }.padding(horizontal = 16.dp).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             val turn by animateFloatAsState(if (open) 180f else 0f, label = "arrow")
             Icon(Icons.Rounded.ExpandMore, null, Modifier.rotate(turn))
         }

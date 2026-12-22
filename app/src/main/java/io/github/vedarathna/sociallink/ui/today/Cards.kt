@@ -1,22 +1,18 @@
 package io.github.vedarathna.sociallink.ui.today
 
-import android.content.Context
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PhoneMissed
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.AppContainer
 import io.github.vedarathna.sociallink.R
@@ -39,50 +35,20 @@ fun openRoute(item: TodayItem, person: Contact?): Route? = when (item) {
     else -> person?.let { Route.Person(it.id) }
 }
 
-fun itemIcon(item: TodayItem): ImageVector = when (item) {
-    is TodayItem.MissedCall -> Icons.AutoMirrored.Rounded.PhoneMissed
-    is TodayItem.Reminder -> Icons.Rounded.Alarm
-    else -> Icons.Rounded.Event
-}
-
-/** The round picture at the start of a card: the person, or an icon for an event. */
-@Composable
-fun Leading(person: Contact?, icon: ImageVector, size: Dp = 44.dp) {
-    if (person != null) Avatar(person, size)
-    else Box(Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
-        Icon(icon, null, Modifier.size(size / 2), tint = MaterialTheme.colorScheme.secondary)
-    }
-}
-
 private class Choice(val label: String, val run: () -> Unit)
 
-private fun show(result: ContactResult, context: Context, nav: Nav) = when (result) {
-    ContactResult.OPENED -> Unit
-    ContactResult.NO_APP -> nav.say(context.getString(R.string.no_app))
-    ContactResult.UNCLEAR_NUMBER -> nav.say(context.getString(R.string.unclear_number))
-}
+/** The actions for one thing: the button, and what is behind ⋮. */
+private class Acts(val main: Choice?, val menu: List<Choice>, val soft: Boolean = false)
 
-/**
- * One thing to answer: who or what, one line of detail, at most two buttons and a menu.
- * [buttons] = false gives a plain card for things that are still ahead.
- */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TodayCard(item: TodayItem, modifier: Modifier = Modifier, buttons: Boolean = true) {
-    val data = LocalData.current
-    val today = LocalRules.current.today
+private fun actsFor(item: TodayItem, person: Contact?): Acts {
     val nav = LocalNav.current
     val app: AppContainer = LocalApp.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val person = personOf(data, item)
-    val title = itemTitle(context, data, item)
-    val detail = itemDetail(context, today, item)
-    val extra = itemExtra(context, data, item)
-
     fun act(block: suspend Actions.() -> Done) = app.run({ nav.say(it) }, block)
-    fun call(c: Contact) = show(callPerson(context, app, c), context, nav)
-    fun message(c: Contact, text: String) { scope.launch { show(whatsApp(context, app, c, text), context, nav) } }
+    fun call(c: Contact) = nav.report(callPerson(context, app, c), context)
+    fun message(c: Contact, text: String) { scope.launch { nav.report(whatsApp(context, app, c, text), context) } }
 
     var main: Choice? = null
     var other: Choice? = null
@@ -128,24 +94,43 @@ fun TodayCard(item: TodayItem, modifier: Modifier = Modifier, buttons: Boolean =
         }
     }
 
-    val only = other.takeIf { main == null && menu.isEmpty() }
-    Panel(modifier, onClick = openRoute(item, person)?.let { r -> { nav.open(r) } }, padding = PaddingValues(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Leading(person, itemIcon(item))
-            Spacer(Modifier.width(12.dp))
+    // The second action leads the menu. One that stands alone is a quiet button.
+    val second = other
+    return if (main == null) Acts(second, menu, soft = true) else Acts(main, listOfNotNull(second) + menu)
+}
+
+/** One thing to answer, as a row of a card: a person to call is a bar, anything else is text with one button. */
+@Composable
+fun TodayRow(item: TodayItem, buttons: Boolean = true) {
+    val data = LocalData.current
+    val nav = LocalNav.current
+    val person = personOf(data, item)
+    val open = openRoute(item, person)?.let { r -> { nav.open(r) } }
+    if (item is TodayItem.CatchUp) {
+        val acts = actsFor(item, person)
+        val choices = if (person?.phone.isNullOrBlank()) listOfNotNull(acts.main) + acts.menu.filterNot { it.label == acts.main?.label } else acts.menu
+        PersonBar(item.contact, menu = { Menu(item.contact.name, choices) }) { nav.open(Route.Person(item.contact.id)) }
+        return
+    }
+    val context = LocalContext.current
+    val today = LocalRules.current.today
+    val title = itemTitle(context, data, item)
+    val extra = itemExtra(context, data, item)
+    val acts = if (buttons) actsFor(item, person) else Acts(null, emptyList())
+    // With large text or on a narrow phone the button goes under the words.
+    val under = LocalDensity.current.fontScale > 1.3f || LocalConfiguration.current.screenWidthDp < 340
+    val button: @Composable () -> Unit = { acts.main?.let { if (acts.soft) SoftButton(it.label, it.run) else MainButton(it.label, it.run) } }
+    Column((if (open == null) Modifier else Modifier.clickable(onClick = open)).fillMaxWidth().padding(start = 16.dp, end = if (acts.menu.isEmpty()) 16.dp else 4.dp, top = 8.dp, bottom = 8.dp)) {
+        Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = if (item is TodayItem.Reminder) 3 else 2, overflow = TextOverflow.Ellipsis)
-                Text(detail, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(itemDetail(context, today, item), style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (extra.isNotEmpty()) Text(extra, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            if (buttons && menu.isNotEmpty()) Menu(title, menu)
-            // A single action fits beside the text, so the card stays one row high.
-            if (buttons) only?.let { TextButton(it.run, Modifier.heightIn(min = 48.dp)) { Text(it.label) } }
+            if (!under) button()
+            if (acts.menu.isNotEmpty()) Menu(title, acts.menu)
         }
-        if (buttons && only == null && (main != null || other != null)) FlowRow(Modifier.fillMaxWidth().padding(start = 56.dp, top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            main?.let { CardButton(it.label, it.run) }
-            other?.let { TextButton(it.run, Modifier.heightIn(min = 48.dp)) { Text(it.label) } }
-        }
+        if (under && acts.main != null) Box(Modifier.padding(top = 6.dp)) { button() }
     }
 }
 

@@ -69,14 +69,22 @@ fun ReminderSettingsScreen() {
 
     ListScreen(stringResource(R.string.more_reminders), onBack = { nav.back() }) {
         item {
-            SwitchRow(stringResource(R.string.set_summary), phone.remindersOn, { on ->
-                if (on && Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-                    permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                else change { it.copy(remindersOn = on) }
-            }, stringResource(R.string.set_summary_detail))
+            Panel(Modifier.padding(bottom = CardGap), PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+                SwitchRow(stringResource(R.string.set_summary), phone.remindersOn, { on ->
+                    if (on && Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    else change { it.copy(remindersOn = on) }
+                }, stringResource(R.string.set_summary_detail))
+                if (phone.remindersOn) TimeBox("%02d:%02d".format(java.util.Locale.ROOT, phone.summaryMinute / 60, phone.summaryMinute % 60), { v ->
+                    val (h, m) = v.split(':').map { it.toInt() }
+                    change { it.copy(summaryMinute = h * 60 + m) }
+                }, stringResource(R.string.set_time), Modifier.padding(vertical = 8.dp), canClear = false)
+                SwitchRow(stringResource(R.string.set_names), phone.namesOnLockScreen, { on -> change { it.copy(namesOnLockScreen = on) } }, stringResource(R.string.set_names_detail))
+                SwitchRow(stringResource(R.string.set_digest), settings.digest, { share("digest" to it) }, stringResource(R.string.set_digest_detail))
+            }
         }
         if (denied || (phone.remindersOn && !allowed)) item {
-            Panel {
+            Panel(Modifier.padding(bottom = CardGap)) {
                 Text(stringResource(R.string.set_blocked), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(8.dp))
                 SoftButton(stringResource(R.string.set_open_notifications), {
@@ -84,21 +92,10 @@ fun ReminderSettingsScreen() {
                 })
             }
         }
-        if (phone.remindersOn) item {
-            TimeBox("%02d:%02d".format(java.util.Locale.ROOT, phone.summaryMinute / 60, phone.summaryMinute % 60), { v ->
-                val (h, m) = v.split(':').map { it.toInt() }
-                change { it.copy(summaryMinute = h * 60 + m) }
-            }, stringResource(R.string.set_time), Modifier.padding(vertical = 8.dp), canClear = false)
-        }
-        item { SwitchRow(stringResource(R.string.set_names), phone.namesOnLockScreen, { on -> change { it.copy(namesOnLockScreen = on) } }, stringResource(R.string.set_names_detail)) }
-        item { SwitchRow(stringResource(R.string.set_digest), settings.digest, { share("digest" to it) }, stringResource(R.string.set_digest_detail)) }
+        item { TitledPanel(stringResource(R.string.set_birthdays)) { DayChips(listOf(0, 1, 3, 7, 14, 30), settings.offsets) { share("offsets" to it) } } }
+        item { TitledPanel(stringResource(R.string.set_events)) { DayChips(listOf(0, 1, 3, 7), settings.eventOffsets) { share("eventOffsets" to it) } } }
 
-        item { SectionTitle(stringResource(R.string.set_birthdays)) }
-        item { DayChips(listOf(0, 1, 3, 7, 14, 30), settings.offsets) { share("offsets" to it) } }
-        item { SectionTitle(stringResource(R.string.set_events)) }
-        item { DayChips(listOf(0, 1, 3, 7), settings.eventOffsets) { share("eventOffsets" to it) } }
-
-        item { SoftButton(stringResource(R.string.set_test), { Background.sendTest(context.applicationContext); nav.say(testSent) }, Modifier.padding(top = 24.dp).fillMaxWidth()) }
+        item { SoftButton(stringResource(R.string.set_test), { Background.sendTest(context.applicationContext); nav.say(testSent) }, Modifier.padding(top = 4.dp).fillMaxWidth()) }
         item {
             Panel(Modifier.padding(top = 16.dp)) {
                 Text(stringResource(R.string.set_battery_title), style = MaterialTheme.typography.titleMedium)
@@ -117,7 +114,7 @@ fun ReminderSettingsScreen() {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DayChips(options: List<Int>, chosen: List<Int>, onChange: (List<Int>) -> Unit) =
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(CardPadding, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         // Days set elsewhere (on the website) stay visible so they can be removed.
         (options + chosen).distinct().sorted().forEach { d ->
             val on = d in chosen
@@ -147,18 +144,16 @@ fun CategorySettingsScreen() {
     }
 
     ListScreen(stringResource(R.string.cat_title), onBack = { nav.back() }) {
-        item { Text(stringResource(R.string.cat_explain), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        order.forEachIndexed { i, c ->
-            item(key = c.key) {
-                ItemRow(c.label, Modifier.animateItem(), detail = keepText(settings.keepDays(c)), onClick = { editing = c.key },
-                    leading = { Box(Modifier.size(14.dp).background(c.color, CircleShape)) },
-                    trailing = {
-                        Row {
-                            IconButton({ move(i, i - 1) }, enabled = i > 0) { Icon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.cat_up, c.label)) }
-                            IconButton({ move(i, i + 1) }, enabled = i < order.lastIndex) { Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.cat_down, c.label)) }
-                        }
-                    })
-            }
+        item { Text(stringResource(R.string.cat_explain), Modifier.padding(horizontal = 8.dp).padding(bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        cardItems("cat", order, { it.key }) { c ->
+            val i = order.indexOf(c)
+            ItemRow(c.label, detail = keepText(settings.keepDays(c)), onClick = { editing = c.key },
+                trailing = {
+                    Row {
+                        IconButton({ move(i, i - 1) }, enabled = i > 0) { Icon(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.cat_up, c.label)) }
+                        IconButton({ move(i, i + 1) }, enabled = i < order.lastIndex) { Icon(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.cat_down, c.label)) }
+                    }
+                })
         }
         item {
             TextButton({ app.run { save(settings.with("catOrder" to Cat.entries.map { it.key }, "keepDays" to keepWith(Cat.entries.associate { it.key to it.defaultKeep }))) } }, Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {

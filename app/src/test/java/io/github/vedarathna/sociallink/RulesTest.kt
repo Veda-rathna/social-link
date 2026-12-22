@@ -234,6 +234,20 @@ class RulesTest {
         assertEquals(listOf("mi|m1", "me|unk", "me|e120"), r.missed().map { it.key })
     }
 
+    // ---- Name bars ----
+
+    @Test fun barsFillTowardsTheGoal() {
+        val r = rules(
+            person("a", "Arun", "keep" to "10", "added" to addedDaysAgo(9)), person("b", "Bala", "keep" to "10", "added" to addedDaysAgo(5)), person("c", "Chitra", "keep" to "10", "added" to addedDaysAgo(4)),
+            person("d", "Divya", "keep" to "10", "added" to addedDaysAgo(11)), person("e", "Ezhil", "keep" to "0", "added" to addedDaysAgo(90)), person("f", "Farida", "keep" to "10", "added" to addedDaysAgo(10)),
+            rec("i1", "inter", "type" to "call", "date" to on(-9), "people" to listOf("a")), rec("i2", "inter", "type" to "call", "date" to on(-5), "people" to listOf("b")),
+            rec("i3", "inter", "type" to "call", "date" to on(-2), "status" to "missed", "people" to listOf("c")),
+        )
+        assertEquals(listOf(0.9f, 0.5f, 0.4f, 1f, 0f, 1f), listOf("a", "b", "c", "d", "e", "f").map { r.fill(r.contactOf(it)) })
+        assertEquals("Not those over their goal, nor those far from it", listOf("f", "a", "b"), r.nextInLine().map { it.id })
+        assertEquals("Only real talks in the last seven days", 1, r.talkedThisWeek())
+    }
+
     // ---- Today and Coming up ----
 
     @Test fun todayListAllowsThreePeopleToCall() {

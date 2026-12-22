@@ -9,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -17,7 +16,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -35,12 +35,17 @@ import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
 import kotlinx.coroutines.launch
 
-private enum class Sort(val label: Int) { NAME(R.string.people_sort_name), LONGEST(R.string.people_sort_longest), DATE(R.string.people_sort_date) }
+private enum class Sort(val label: Int) { GROUP(R.string.people_sort_group), NAME(R.string.people_sort_name), LONGEST(R.string.people_sort_longest), DATE(R.string.people_sort_date) }
 
 private const val BDAY = "bday"
 private const val QUIET = "quiet"
 private const val NOBDAY = "nobday"
 private const val CITY = "city:"
+
+/** How many people a group shows before it is opened. */
+private const val FIRST = 5
+
+private class Group(val cat: Cat, val people: List<Contact>, val late: Int)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -54,26 +59,37 @@ fun PeopleScreen() {
 
     var query by rememberSaveable { mutableStateOf("") }
     var ready by rememberSaveable { mutableStateOf("") }
-    var focused by remember { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var openGroups by rememberSaveable { mutableStateOf(listOf<String>()) }
     var cats by rememberSaveable { mutableStateOf(listOf<String>()) }
     var lateOnly by rememberSaveable { mutableStateOf(false) }
-    var sort by rememberSaveable { mutableStateOf(Sort.NAME) }
+    var sort by rememberSaveable { mutableStateOf(Sort.GROUP) }
     var filterOpen by rememberSaveable { mutableStateOf(false) }
     var citiesOpen by rememberSaveable { mutableStateOf(false) }
 
-    fun leaveSearch() { query = ""; ready = ""; focus.clearFocus() }
-    BackHandler(focused || query.isNotEmpty() || ready.isNotEmpty()) { leaveSearch() }
+    fun leaveSearch() { query = ""; ready = ""; searching = false; focus.clearFocus() }
+    BackHandler(searching || query.isNotEmpty() || ready.isNotEmpty()) { leaveSearch() }
 
-    val suggesting = focused && query.isBlank() && ready.isEmpty()
+    val suggesting = searching && query.isBlank() && ready.isEmpty()
     val results = remember(data, rules, query, ready, cats, lateOnly, sort) {
         val list = data.contacts.filter { c ->
             matches(data, c, query) && readyMatches(rules, c, ready) &&
                 (cats.isEmpty() || c.cats.any { it.key in cats }) && (!lateOnly || rules.isLate(c))
         }
         when (sort) {
-            Sort.NAME -> list
+            Sort.GROUP, Sort.NAME -> list
             Sort.LONGEST -> list.sortedByDescending { rules.daysSince(it) ?: Int.MAX_VALUE }
             Sort.DATE -> list.sortedBy { rules.nextDate(it)?.daysLeft ?: Int.MAX_VALUE }
+        }
+    }
+    val groups = remember(results, sort, query, ready) {
+        if (sort != Sort.GROUP || query.isNotBlank() || ready.isNotEmpty()) emptyList()
+        else {
+            // The fullest bars come first: whoever is over their goal by the most, then whoever is closest to it.
+            fun late(c: Contact) = rules.isLate(c) && !c.archived
+            val fullness = results.associateWith { c -> if (late(c)) (rules.daysSince(c) ?: 999).toFloat() / rules.keepDays(c) else rules.fill(c).coerceAtMost(1f) }
+            val byCat = results.sortedWith(compareByDescending<Contact> { late(it) }.thenByDescending { fullness.getValue(it) }).groupBy { rules.topCat(it) }
+            rules.settings.catOrder.mapNotNull { cat -> byCat[cat]?.let { Group(cat, it, it.count(::late)) } }
         }
     }
     fun openPerson(c: Contact) {
@@ -85,8 +101,12 @@ fun PeopleScreen() {
 
     Column(Modifier.fillMaxSize()) {
         val count = data.contacts.size
-        ScreenBar(stringResource(R.string.tab_people), if (count > 0) pluralStringResource(R.plurals.people_count, count, count) else null) {
-            if (count > 0) IconButton({ focus.clearFocus(); filterOpen = true }) { Icon(Icons.Rounded.Tune, stringResource(R.string.people_filter)) }
+        ScreenBar(if (count > 0) pluralStringResource(R.plurals.people_count, count, count) else stringResource(R.string.tab_people)) {
+            if (count > 0) {
+                if (!searching) IconButton({ searching = true }) { Icon(Icons.Rounded.Search, stringResource(R.string.people_search)) }
+                IconButton({ focus.clearFocus(); filterOpen = true }) { Icon(Icons.Rounded.Tune, stringResource(R.string.people_filter)) }
+            }
+            AddAction()
         }
         if (count == 0) {
             Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
@@ -94,52 +114,64 @@ fun PeopleScreen() {
             }
             return@Column
         }
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (searching) Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            val field = remember { FocusRequester() }
+            LaunchedEffect(Unit) { if (query.isEmpty() && ready.isEmpty()) field.requestFocus() }
             TextField(
                 query, { query = it.take(100) },
-                Modifier.widthIn(max = MaxContentWidth).fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).onFocusChanged { focused = it.isFocused }.testTag("search"),
+                Modifier.widthIn(max = MaxContentWidth).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 10.dp).focusRequester(field).testTag("search"),
                 placeholder = { Text(stringResource(R.string.people_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                trailingIcon = if (query.isEmpty()) null else { { IconButton({ query = "" }) { Icon(Icons.Rounded.Close, stringResource(R.string.people_search_clear)) } } },
-                singleLine = true, shape = CircleShape,
+                trailingIcon = { IconButton({ if (query.isEmpty()) leaveSearch() else query = "" }) { Icon(Icons.Rounded.Close, stringResource(if (query.isEmpty()) R.string.close else R.string.people_search_clear)) } },
+                singleLine = true, shape = MaterialTheme.shapes.medium,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                 ),
             )
         }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = FabSpace)) {
+            LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace)) {
                 if (suggesting) {
                     item("ready") {
-                        SectionTitle(stringResource(R.string.people_ready))
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(BDAY, QUIET, NOBDAY).forEach { r -> SuggestionChip({ ready = r; focus.clearFocus() }, { Text(readyLabel(r)) }, Modifier.heightIn(min = 40.dp)) }
-                            SuggestionChip({ citiesOpen = true }, { Text(stringResource(R.string.people_ready_city)) }, Modifier.heightIn(min = 40.dp))
-                        }
-                    }
-                    if (phone.recentSearches.isNotEmpty()) {
-                        item("recentTitle") {
-                            SectionTitle(stringResource(R.string.people_recent), action = stringResource(R.string.people_clear)) {
-                                app.scope.launch { app.repo.prefs.update { it.copy(recentSearches = emptyList()) } }
+                        TitledPanel(stringResource(R.string.people_ready)) {
+                            FlowRow(CardPadding, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(BDAY, QUIET, NOBDAY).forEach { r -> SuggestionChip({ ready = r; focus.clearFocus() }, { Text(readyLabel(r)) }, Modifier.heightIn(min = 40.dp)) }
+                                SuggestionChip({ citiesOpen = true }, { Text(stringResource(R.string.people_ready_city)) }, Modifier.heightIn(min = 40.dp))
                             }
                         }
-                        items(phone.recentSearches, key = { "r:$it" }) { r ->
-                            ItemRow(r, onClick = { query = r }, leading = { Icon(Icons.Rounded.History, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
-                        }
                     }
+                    if (phone.recentSearches.isNotEmpty()) cardItems("recent", phone.recentSearches, { it }, title = {
+                        CardTitle(stringResource(R.string.people_recent), action = stringResource(R.string.people_clear)) {
+                            app.scope.launch { app.repo.prefs.update { it.copy(recentSearches = emptyList()) } }
+                        }
+                    }, divider = false) { r -> ItemRow(r, onClick = { query = r }, leading = { Icon(Icons.Rounded.History, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }) }
                 } else {
-                    if (ready.isNotEmpty() || cats.isNotEmpty() || lateOnly || sort != Sort.NAME) item("filters") {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (ready.isNotEmpty() || cats.isNotEmpty() || lateOnly || sort != Sort.GROUP) item("filters") {
+                        FlowRow(Modifier.padding(horizontal = 4.dp).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (ready.isNotEmpty()) RemovableChip(readyLabel(ready)) { ready = "" }
                             cats.mapNotNull(Cat::of).forEach { c -> RemovableChip(c.label) { cats = cats - c.key } }
                             if (lateOnly) RemovableChip(stringResource(R.string.people_late_only)) { lateOnly = false }
-                            if (sort != Sort.NAME) RemovableChip(stringResource(R.string.people_sort_chip, stringResource(sort.label))) { sort = Sort.NAME }
+                            if (sort != Sort.GROUP) RemovableChip(stringResource(R.string.people_sort_chip, stringResource(sort.label))) { sort = Sort.GROUP }
                         }
                     }
-                    items(results, key = { it.id }) { c -> PersonRow(c) { openPerson(c) } }
+                    groups.forEach { g ->
+                        val open = g.cat.key in openGroups
+                        // One more is shown rather than a row that says "1 more".
+                        val shown = if (open || g.people.size <= FIRST + 1) g.people else g.people.take(FIRST)
+                        val rest = g.people.size - FIRST
+                        cardItems(
+                            "g:" + g.cat.key, shown, { it.id },
+                            title = { CardTitle(stringResource(R.string.people_group, g.cat.label, g.people.size), if (g.late > 0) pluralStringResource(R.plurals.people_to_call, g.late, g.late) else stringResource(R.string.people_all_fine), urgent = g.late > 0) },
+                            end = if (g.people.size <= FIRST + 1) null else { {
+                                MoreRow(if (open) stringResource(R.string.show_less) else pluralStringResource(if (g.late <= FIRST) R.plurals.people_more_fine else R.plurals.people_more, rest, rest), { openGroups = if (open) openGroups - g.cat.key else openGroups + g.cat.key }, open = open)
+                            } },
+                            divider = false,
+                        ) { c -> PersonBar(c) { openPerson(c) } }
+                    }
+                    if (groups.isEmpty() && results.isNotEmpty()) cardItems("list", results, { it.id }, title = { Spacer(Modifier.height(5.dp)) }, divider = false) { c -> PersonBar(c, detail = flatDetail(c, sort)) { openPerson(c) } }
                     if (results.isEmpty()) item("none") {
                         Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(stringResource(R.string.people_none_found), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -216,16 +248,12 @@ private fun RemovableChip(label: String, onRemove: () -> Unit) {
     InputChip(true, onRemove, { Text(label) }, Modifier.heightIn(min = 40.dp), trailingIcon = { Icon(Icons.Rounded.Close, remove, Modifier.size(18.dp)) })
 }
 
+/** In a list without groups each bar also says the group, or the date it is sorted by. */
 @Composable
-private fun PersonRow(c: Contact, onClick: () -> Unit) {
-    val data = LocalData.current
+private fun flatDetail(c: Contact, sort: Sort): String {
     val rules = LocalRules.current
-    val last = data.lastTalked(c.id)
-    val since = if (last == null) stringResource(R.string.people_not_logged) else relativeDay(last).lowercaseFirst()
-    var detail = stringResource(R.string.people_detail, rules.topCat(c).label, since)
-    val late = rules.isLate(c)
-    if (late) detail = stringResource(R.string.people_overdue, detail)
-    ItemRow(c.name, detail = detail, detailColor = if (late) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant, onClick = onClick, leading = { Avatar(c) })
+    val date = if (sort == Sort.DATE) rules.nextDate(c) else null
+    return if (date != null) stringResource(R.string.people_detail, date.date.label, shortDate(date.on)) else stringResource(R.string.people_detail, rules.topCat(c).label, sinceTalk(c).lowercaseFirst())
 }
 
 /** "Yesterday" to "yesterday", for use in the middle of a sentence. */

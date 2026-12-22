@@ -169,7 +169,7 @@
     <string name="about_server">Who can see your data</string>
     <string name="about_server_text">Your data is saved on your Social Link server. It is not encrypted field by field there, so the person who runs the server can read it.</string>
     <string name="about_source">View the source code</string>
-    <string name="more_theme">Appearance</string>
+    <string name="more_theme">Light and dark</string>
     <string name="theme_system">Same as phone</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>

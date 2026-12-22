@@ -7,8 +7,6 @@ import androidx.compose.ui.test.performScrollToNode
 import io.github.vedarathna.sociallink.data.edit
 import io.github.vedarathna.sociallink.ui.nav.Route
 import kotlinx.serialization.json.JsonObject
-import io.github.vedarathna.sociallink.ui.kit.initials
-import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -34,10 +32,6 @@ class WorstCaseTest : ScreenTest() {
         open(*route, container = testContainer(api()))
         if (scrollTo != null) rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText(scrollTo))
         shot("worst_$name")
-    }
-
-    @Test fun initialsOfUnusualNames() {
-        assertEquals(listOf("VB", "J", "R", "NT", "செ", "D", "?"), listOf("Venkata Balasubramaniam Iyer", "J", "😀 Ravi", "Dr. Nguyễn Thị Minh Khai", "செல்வி இராமன்", "Dr", "😀").map(::initials))
     }
 
     @Test @Config(qualifiers = NARROW) fun today() = look("today")

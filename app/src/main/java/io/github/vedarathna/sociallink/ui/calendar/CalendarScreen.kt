@@ -89,8 +89,10 @@ fun CalendarScreen() {
             onMove = { scope.launch { pager.animateScrollToPage(pager.currentPage + it) } })
     }
     val grid: @Composable () -> Unit = {
-        HorizontalPager(pager, Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) { page ->
-            MonthGrid(monthOf(page), selected) { picked = it.toString() }
+        Panel(Modifier.padding(bottom = CardGap), PaddingValues(vertical = 12.dp)) {
+            HorizontalPager(pager, Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp), pageSpacing = 16.dp, verticalAlignment = Alignment.Top) { page ->
+                MonthGrid(monthOf(page), selected) { picked = it.toString() }
+            }
         }
     }
     val data = LocalData.current
@@ -103,8 +105,8 @@ fun CalendarScreen() {
     val inset = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)
     if (side) Row(inset.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         LazyColumn(Modifier.weight(1f).fillMaxHeight()) { item { header() }; item { grid() } }
-        LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(top = 12.dp, bottom = FabSpace), content = day)
-    } else LazyColumn(inset, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = FabSpace)) {
+        LazyColumn(Modifier.weight(1f).fillMaxHeight(), contentPadding = PaddingValues(top = 12.dp, bottom = EndSpace), content = day)
+    } else LazyColumn(inset, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = EndSpace)) {
         item { header() }
         item { grid() }
         day()
@@ -118,12 +120,13 @@ private fun MonthHeader(month: YearMonth, away: Boolean, onToday: () -> Unit, on
     FlowRow(Modifier.fillMaxWidth().padding(start = 8.dp, top = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
         val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault())
         Row(Modifier.semantics(mergeDescendants = true) { heading(); contentDescription = name + " " + month.year }, verticalAlignment = Alignment.CenterVertically) {
-            Text(name + " " + month.year, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.headlineMedium)
+            Text(name + " " + month.year, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.displaySmall)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (away) TextButton(onToday, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.today_word)) }
             IconButton({ onMove(-1) }) { Icon(Icons.Rounded.ChevronLeft, stringResource(R.string.cal_previous)) }
             IconButton({ onMove(1) }) { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.cal_next)) }
+            AddAction()
         }
     }
 
@@ -181,24 +184,24 @@ private fun DayCell(day: LocalDate, mark: Mark?, selected: Boolean, today: Boole
 private fun Dot(color: androidx.compose.ui.graphics.Color) = Box(Modifier.size(6.dp).clip(CircleShape).background(color))
 
 private fun LazyListScope.dayItems(day: LocalDate, dates: List<DateItem>, events: List<io.github.vedarathna.sociallink.data.Event>) {
-    item { SectionTitle(dayName(day), Modifier.padding(horizontal = 4.dp)) }
-    items(dates, key = { "d" + it.key }) { d ->
+    val list: List<Any> = dates + events
+    cardItems("day", list, { if (it is DateItem) "d" + it.key else "e" + (it as io.github.vedarathna.sociallink.data.Event).id }, title = { CardTitle(dayName(day)) }, end = if (list.isNotEmpty()) null else { {
         val nav = LocalNav.current
+        Column {
+            Text(stringResource(R.string.cal_empty_day), CardPadding, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton({ nav.open(Route.EditEvent(date = day.toString())) }, Modifier.padding(start = 4.dp).heightIn(min = 48.dp)) { Text(stringResource(R.string.cal_add_event)) }
+        }
+    } }) { d ->
+        val nav = LocalNav.current
+        if (d is io.github.vedarathna.sociallink.data.Event) return@cardItems EventRow(d)
+        d as DateItem
         val years = d.years
         val detail = when {
             d.isBirthday -> if (years != null) pluralStringResource(R.plurals.cal_turns, years, years) else stringResource(R.string.cal_birthday)
             years != null -> pluralStringResource(R.plurals.cal_years, years, d.date.label, years)
             else -> d.date.label
         }
-        ItemRow(d.contact.name, Modifier.padding(horizontal = 4.dp), detail, onClick = { nav.open(Route.Person(d.contact.id)) }, leading = { Avatar(d.contact) })
-    }
-    items(events, key = { "e" + it.id }) { EventRow(it) }
-    if (dates.isEmpty() && events.isEmpty()) item {
-        val nav = LocalNav.current
-        Column(Modifier.padding(horizontal = 4.dp)) {
-            Text(stringResource(R.string.cal_empty_day), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton({ nav.open(Route.EditEvent(date = day.toString())) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cal_add_event)) }
-        }
+        ItemRow(d.contact.name, detail = detail, onClick = { nav.open(Route.Person(d.contact.id)) }, leading = photoOf(d.contact))
     }
 }
 
@@ -217,14 +220,13 @@ internal fun EventRow(e: io.github.vedarathna.sociallink.data.Event, showDate: B
     }
     val line = listOfNotNull(if (showDate) e.date?.let { shortDate(it) } else null, e.time.takeIf { it.isNotEmpty() }?.let { clockTime(it) }, e.place.ifEmpty { null }, status).joinToString(" · ")
     val who = e.share?.let { if (inShared) "" else stringResource(R.string.cal_shared_circle, it.group.name) } ?: data.names(e.people)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+    Column(Modifier.fillMaxWidth()) {
         ItemRow(
             e.title, detail = line.ifEmpty { who }, more = if (line.isEmpty()) "" else who, onClick = { nav.open(Route.EditEvent(e.id, ownerId = e.share?.ownerId, circleId = e.share?.group?.id)) },
-            leading = { Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { Icon(eventIcon(e), null, tint = MaterialTheme.colorScheme.primary) } },
         )
-        if (unanswered) FlowRow(Modifier.fillMaxWidth().padding(start = 58.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.cal_did_it_happen), Modifier.fillMaxWidth().padding(bottom = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
-            SoftButton(stringResource(R.string.cal_happened), { app.run({ nav.say(it) }) { eventHappened(e) } })
+        if (unanswered) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.cal_did_it_happen), Modifier.fillMaxWidth().padding(bottom = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.tertiary)
+            MainButton(stringResource(R.string.cal_happened), { app.run({ nav.say(it) }) { eventHappened(e) } })
             TextButton({ app.run({ nav.say(it) }) { eventDismiss(e) } }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cal_dismiss)) }
         }
     }

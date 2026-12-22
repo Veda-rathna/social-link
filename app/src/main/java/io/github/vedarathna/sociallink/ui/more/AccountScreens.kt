@@ -62,7 +62,7 @@ fun AccountScreen() {
     }
 
     ListScreen(stringResource(R.string.acc_title), onBack = { nav.back() }) {
-        item { ItemRow(phone.userName.ifEmpty { phone.email }, detail = phone.email) }
+        item { Panel(Modifier.padding(bottom = 12.dp), PaddingValues(vertical = 4.dp)) { ItemRow(phone.userName.ifEmpty { phone.email }, detail = phone.email) } }
         item {
             TextBox(code, { v ->
                 code = v.filter { it.isDigit() }
@@ -147,14 +147,13 @@ fun HelpScreen() {
         questions.forEachIndexed { i, (q, a) ->
             item {
                 val shown = i in open
-                Column {
-                    Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { open = if (shown) open - i else open + i }.heightIn(min = 56.dp).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Panel(Modifier.padding(bottom = CardGap), PaddingValues(0.dp)) {
+                    Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { open = if (shown) open - i else open + i }.heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(q), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.width(12.dp))
                         Icon(if (shown) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
                     }
-                    if (shown) Text(stringResource(a), Modifier.padding(bottom = 16.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    rowDivider()
+                    if (shown) Text(stringResource(a), Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

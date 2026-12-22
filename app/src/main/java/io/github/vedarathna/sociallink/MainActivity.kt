@@ -21,6 +21,8 @@ class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // The tab bar and lists draw behind the phone's own buttons, so no extra shade is needed there.
+        if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         val app = container
         splash.setKeepOnScreenCondition { app.repo.snapshot.value == null }
         if (savedInstanceState == null) target = intent.getStringExtra(TARGET)

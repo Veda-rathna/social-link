@@ -122,7 +122,7 @@ internal fun PasswordBox(value: String, onChange: (String) -> Unit, label: Strin
         trailingIcon = { IconButton({ show = !show }) { Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, stringResource(if (show) R.string.auth_hide else R.string.auth_show)) } },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = if (onDone == null) ImeAction.Next else ImeAction.Done, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onDone = onDone?.let { done -> { done() } }),
-        shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.medium, colors = boxColors(),
     )
 }
 

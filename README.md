@@ -57,11 +57,13 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 
 ## Look
 
-- Calm and plain: quiet surfaces, one green for what can be tapped, the phone's own font, and light and dark versions that follow the phone (or a choice under More). Everything is in `ui/theme/Theme.kt` and `ui/kit/Kit.kt`.
-- Lists are plain rows. A card (`Panel`) is only for things that belong together.
-- Movement is limited to short fades and small slides that show where a screen came from.
+- "Name bars": every person is a bar with their name on it. The bar fills as days pass, and is full and orange when it is time to call. `PersonBar` and `GoalBar` are in `ui/kit/Bars.kt`, and the fill comes from `Rules.fill`.
+- Everything sits on cards (`Panel`, `TitledPanel`, and `cardItems` for long lists). Colours, type and shapes are in `ui/theme/Theme.kt`.
+- Light and dark versions follow the phone, or the choice under More. Both use the same roles, so a screen never names a colour itself.
+- No screen needs a photo of a person. One is shown only when it was added.
+- The font is Onest (SIL Open Font License, `licenses/Onest-OFL.txt`). Scripts it does not have, such as Tamil, use the phone's own font.
 - Names wrap or shrink instead of being cut off. `WorstCaseTest` draws the screens with long names, large text and a narrow phone.
-- Earlier versions had a different, livelier look. The last one is 0.4.0, commit `8fef429`.
+- Earlier looks: plain and calm in 0.5.0 (`02315b9`), livelier in 0.4.0 (`8fef429`).
 
 ## Reminders, notes and visiting cards
 

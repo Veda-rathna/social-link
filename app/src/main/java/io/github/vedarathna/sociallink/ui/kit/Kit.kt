@@ -1,21 +1,29 @@
 package io.github.vedarathna.sociallink.ui.kit
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,26 +31,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.vedarathna.sociallink.R
 import io.github.vedarathna.sociallink.data.Cat
 import io.github.vedarathna.sociallink.data.Contact
-import io.github.vedarathna.sociallink.ui.nav.LocalRules
-import io.github.vedarathna.sociallink.ui.theme.readable
-import io.github.vedarathna.sociallink.ui.theme.soft
-import java.text.BreakIterator
+import io.github.vedarathna.sociallink.ui.nav.LocalNav
 
-/** Space kept at the end of lists so the + button never covers the last row. */
-val FabSpace = 96.dp
+/** Space kept at the end of lists, clear of the phone's own buttons. */
+val EndSpace = 64.dp
+/** The space between two cards. */
+val CardGap = 10.dp
 /** Text and forms stay readable on tablets. */
 val MaxContentWidth = 640.dp
 
@@ -59,17 +65,20 @@ fun ListScreen(
 ) = Column(modifier.fillMaxSize()) {
     ScreenBar(title, subtitle, onBack, actions)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), state, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = FabSpace), content = content)
+        LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), state, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace), content = content)
     }
 }
 
 /** The bar at the top of a screen. Handles the status bar. */
 @Composable
 fun ScreenBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) =
-    Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = if (onBack == null) 20.dp else 4.dp, end = 4.dp).heightIn(min = if (onBack == null) 76.dp else 64.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = if (onBack == null) 20.dp else 4.dp, end = 4.dp).heightIn(min = if (onBack == null) 72.dp else 64.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
         Column(Modifier.weight(1f).padding(vertical = 8.dp, horizontal = if (onBack == null) 0.dp else 4.dp)) {
-            Text(title, Modifier.semantics { heading() }, style = if (onBack == null) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineSmall, maxLines = if (onBack == null) 1 else 2, overflow = TextOverflow.Ellipsis)
+            // The title of a tab gets smaller before it is cut off.
+            if (onBack == null) BasicText(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall.copy(color = MaterialTheme.colorScheme.onBackground), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(12.sp, MaterialTheme.typography.displaySmall.fontSize, 1.sp))
+            else Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         actions()
@@ -91,7 +100,7 @@ fun FormScreen(title: String, onClose: () -> Unit, onSave: () -> Unit, saveEnabl
 /** Small heading above a group of rows, with an optional action such as "See all". */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) =
-    Row(modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (action != null) TextButton(onAction, Modifier.heightIn(min = 48.dp)) { Text(action) }
     }
@@ -101,19 +110,14 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = 
 fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) =
     PlainButton(text, onClick, modifier, icon, enabled, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
 
-/** The main action on one card in a list of cards. */
-@Composable
-fun CardButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
-    PlainButton(text, onClick, modifier, null, true, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-
 /** Any other action. */
 @Composable
 fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, danger: Boolean = false, enabled: Boolean = true) =
-    PlainButton(text, onClick, modifier, icon, enabled, if (danger) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh, if (danger) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface)
+    PlainButton(text, onClick, modifier, icon, enabled, if (danger) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHighest, if (danger) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface)
 
 @Composable
 private fun PlainButton(text: String, onClick: () -> Unit, modifier: Modifier, icon: ImageVector?, enabled: Boolean, fill: Color, ink: Color) =
-    Button(onClick, modifier.heightIn(min = 48.dp), enabled, colors = ButtonDefaults.buttonColors(fill, ink), elevation = null, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp)) {
+    Button(onClick, modifier.heightIn(min = 48.dp), enabled, shape = MaterialTheme.shapes.small, colors = ButtonDefaults.buttonColors(fill, ink), elevation = null, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
         Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -123,10 +127,62 @@ private val LocalInCard = compositionLocalOf { false }
 
 /** A plain card that holds things that belong together. */
 @Composable
-fun Panel(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: PaddingValues = PaddingValues(16.dp), content: @Composable ColumnScope.() -> Unit) = Column(
-    modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerLow)
-        .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)).padding(padding),
+fun Panel(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(16.dp), content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(padding),
 ) { CompositionLocalProvider(LocalInCard provides true) { content() } }
+
+/** A card with its heading inside. Rows reach the edges of the card, so anything else needs [CardPadding]. */
+@Composable
+fun TitledPanel(title: String, modifier: Modifier = Modifier, note: String? = null, urgent: Boolean = false, action: String? = null, onAction: () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) =
+    Panel(modifier.padding(bottom = CardGap), PaddingValues(bottom = 8.dp)) { CardTitle(title, note, urgent, action, onAction); content() }
+
+val CardPadding = Modifier.padding(horizontal = 16.dp)
+
+/** The heading of a card, with a short count or one action on the right. */
+@Composable
+fun CardTitle(title: String, note: String? = null, urgent: Boolean = false, action: String? = null, onAction: () -> Unit = {}) =
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = if (action == null) 16.dp else 4.dp, top = 6.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+        if (note != null) Text(note, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.labelLarge, color = if (urgent) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant)
+        if (action != null) TextButton(onAction, Modifier.heightIn(min = 48.dp)) { Text(action) }
+    }
+
+/** One card made of many list items, so a long card still scrolls smoothly. [title] and [end] are optional first and last parts. */
+fun <T> LazyListScope.cardItems(
+    name: String, list: List<T>, key: (T) -> String, title: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null,
+    divider: Boolean = true, row: @Composable (T) -> Unit,
+) {
+    if (title != null) item("$name:title", "title") { CardPart(true, list.isEmpty() && end == null, Modifier.animateItem()) { title() } }
+    itemsIndexed(list, { _, it -> name + ":" + key(it) }, { _, _ -> name.substringBefore(':') }) { i, it ->
+        CardPart(i == 0 && title == null, i == list.lastIndex && end == null, Modifier.animateItem()) { if (divider && i > 0) rowDivider(CardPadding); row(it) }
+    }
+    if (end != null) item("$name:end", "end") { CardPart(title == null && list.isEmpty(), true, Modifier.animateItem()) { end() } }
+}
+
+@Composable
+private fun CardPart(first: Boolean, last: Boolean, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val round = MaterialTheme.shapes.large
+    val none = CornerSize(0)
+    val shape = round.copy(if (first) round.topStart else none, if (first) round.topEnd else none, if (last) round.bottomEnd else none, if (last) round.bottomStart else none)
+    Column(modifier.fillMaxWidth().padding(bottom = if (last) CardGap else 0.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(top = if (first) 4.dp else 0.dp, bottom = if (last) 8.dp else 0.dp)) {
+        CompositionLocalProvider(LocalInCard provides true) { content() }
+    }
+}
+
+/** The last row of a card that leads to the rest: "14 more, all fine". */
+@Composable
+fun MoreRow(text: String, onClick: () -> Unit, open: Boolean = false, forward: Boolean = false) =
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        Icon(if (forward) Icons.AutoMirrored.Rounded.KeyboardArrowRight else if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = MaterialTheme.colorScheme.primary)
+    }
+
+/** The + at the top of a screen. On a tablet the same button is beside the tabs. */
+@Composable
+fun AddAction() {
+    val nav = LocalNav.current
+    if (LocalConfiguration.current.screenWidthDp < 600) IconButton({ nav.addMenuOpen = true }) { Icon(Icons.Rounded.Add, stringResource(R.string.add), Modifier.size(28.dp)) }
+}
 
 /** Makes something wider than its place by [by] on both sides, so the touch colour of a row has room around the text. */
 private fun Modifier.bleed(by: Dp) = layout { measurable, limits ->
@@ -142,7 +198,7 @@ fun ItemRow(
     onClick: (() -> Unit)? = null, leading: (@Composable () -> Unit)? = null, trailing: (@Composable () -> Unit)? = null, more: String = "",
 ) {
     val tap = if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)
-    val look = if (LocalInCard.current) tap.then(modifier) else modifier.bleed(8.dp).clip(MaterialTheme.shapes.medium).then(tap).padding(horizontal = 8.dp)
+    val look = if (LocalInCard.current) tap.then(modifier).padding(horizontal = 16.dp) else modifier.bleed(8.dp).clip(MaterialTheme.shapes.medium).then(tap).padding(horizontal = 8.dp)
     Row(look.fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) { Box(Modifier.widthIn(min = 32.dp), contentAlignment = Alignment.CenterStart) { leading() }; Spacer(Modifier.width(12.dp)) }
         Column(Modifier.weight(1f)) {
@@ -154,28 +210,14 @@ fun ItemRow(
     }
 }
 
-/** A person's photo, or their initials in the colour of their top category. */
+/** The person's photo for the start of a row, or nothing when there is none. The app never needs one. */
 @Composable
-fun Avatar(c: Contact, size: Dp = 44.dp) {
-    val color = LocalRules.current.topCat(c).color
-    val photo = rememberPhoto(c.photo)
-    Box(Modifier.size(size).clip(CircleShape).background(color.soft()).clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-        if (photo != null) androidx.compose.foundation.Image(photo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Text(remember(c.name) { initials(c.name) }, color = color.readable(), fontWeight = FontWeight.SemiBold, fontSize = with(LocalDensity.current) { (size * 0.36f).toSp() }, maxLines = 1, softWrap = false)
-    }
-}
+fun photoOf(c: Contact): (@Composable () -> Unit)? = if (c.photo.isEmpty()) null else { { Photo(c) } }
 
-private val titles = setOf("dr", "mr", "mrs", "ms", "miss", "prof", "er", "sri", "shri", "smt", "sir")
-
-/** The first letter of the first two words that start with a letter. Titles are skipped, and a letter keeps its vowel sign in scripts such as Tamil. */
-fun initials(name: String): String {
-    val words = name.split(' ').map { w -> w.dropWhile { !it.isLetterOrDigit() } }.filter { it.isNotEmpty() }
-    val names = words.filterNot { it.trimEnd('.').lowercase() in titles }.ifEmpty { words }
-    // One letter is enough in scripts with wide letters.
-    return names.take(if (names.any { it[0].code > 0x52F }) 1 else 2).joinToString("") { w ->
-        val letters = BreakIterator.getCharacterInstance().apply { setText(w) }
-        w.substring(0, letters.next().coerceAtLeast(1)).uppercase()
-    }.ifEmpty { "?" }
+@Composable
+fun Photo(c: Contact, size: Dp = 44.dp) {
+    val photo = rememberPhoto(c.photo) ?: return
+    Image(photo, null, Modifier.size(size).clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
 }
 
 /** Shown when a list has nothing in it: what belongs here and one way to start. */
@@ -198,4 +240,4 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onConfirm: () ->
     dismissButton = { TextButton(onDismiss, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.cancel)) } },
 )
 
-@Composable fun rowDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+@Composable fun rowDivider(modifier: Modifier = Modifier) = HorizontalDivider(modifier, color = MaterialTheme.colorScheme.outlineVariant)

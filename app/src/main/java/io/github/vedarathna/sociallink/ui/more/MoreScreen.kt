@@ -40,49 +40,38 @@ fun MoreScreen() {
     val sync by app.repo.sync.collectAsState()
     val noApp = stringResource(R.string.no_app)
     ListScreen(stringResource(R.string.more_title)) {
-        item { Text(syncText(sync), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text(syncText(sync), Modifier.padding(start = 8.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (sync.refused > 0) item { Refused(sync.refused) }
 
-        item { SectionTitle(stringResource(R.string.more_people)) }
         item {
-            val n = data.circles.size + data.sharedIn.size
-            Entry(Icons.Rounded.Groups, R.string.more_circles, pluralStringResource(R.plurals.more_circle_count, n, n)) { nav.open(Route.Circles) }
+            TitledPanel(stringResource(R.string.more_theme)) {
+                val names = listOf("system" to R.string.theme_system, "light" to R.string.theme_light, "dark" to R.string.theme_dark)
+                Choices(names, names.find { it.first == phone.theme } ?: names[0], { stringResource(it.second) }, { (key, _) -> app.scope.launch { app.repo.prefs.update { it.copy(theme = key) } } }, CardPadding)
+            }
         }
-        item { Entry(Icons.Rounded.History, R.string.more_history, data.interactions.size.let { pluralStringResource(R.plurals.more_talk_count, it, it) }) { nav.open(Route.History) } }
-
-        item { SectionTitle(stringResource(R.string.more_settings)) }
         item {
-            val value = if (phone.remindersOn) clockTime(LocalTime.of(phone.summaryMinute / 60, phone.summaryMinute % 60)) else stringResource(R.string.more_off)
-            Entry(Icons.Rounded.Notifications, R.string.more_reminders, value) { nav.open(Route.ReminderSettings) }
+            TitledPanel(stringResource(R.string.more_people)) {
+                val n = data.circles.size + data.sharedIn.size
+                Entry(Icons.Rounded.Groups, R.string.more_circles, pluralStringResource(R.plurals.more_circle_count, n, n)) { nav.open(Route.Circles) }
+                Entry(Icons.Rounded.History, R.string.more_history, data.interactions.size.let { pluralStringResource(R.plurals.more_talk_count, it, it) }) { nav.open(Route.History) }
+            }
         }
-        item { Entry(Icons.Rounded.Label, R.string.more_categories, stringResource(R.string.more_categories_detail)) { nav.open(Route.CategorySettings) } }
-
         item {
-            var choosing by rememberSaveable { mutableStateOf(false) }
-            val names = listOf("system" to R.string.theme_system, "light" to R.string.theme_light, "dark" to R.string.theme_dark)
-            val chosen = names.find { it.first == phone.theme } ?: names[0]
-            Entry(Icons.Rounded.DarkMode, R.string.more_theme, stringResource(chosen.second)) { choosing = true }
-            if (choosing) AlertDialog({ choosing = false }, title = { Text(stringResource(R.string.more_theme)) }, confirmButton = { TextButton({ choosing = false }) { Text(stringResource(R.string.cancel)) } }, text = {
-                Column(Modifier.selectableGroup()) {
-                    names.forEach { (key, name) ->
-                        Row(Modifier.fillMaxWidth().selectable(key == chosen.first, role = Role.RadioButton) { choosing = false; app.scope.launch { app.repo.prefs.update { it.copy(theme = key) } } }.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(key == chosen.first, null); Spacer(Modifier.width(12.dp)); Text(stringResource(name), style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
+            TitledPanel(stringResource(R.string.more_settings)) {
+                val value = if (phone.remindersOn) clockTime(LocalTime.of(phone.summaryMinute / 60, phone.summaryMinute % 60)) else stringResource(R.string.more_off)
+                Entry(Icons.Rounded.Notifications, R.string.more_reminders, value) { nav.open(Route.ReminderSettings) }
+                Entry(Icons.Rounded.Label, R.string.more_categories, stringResource(R.string.more_categories_detail)) { nav.open(Route.CategorySettings) }
+            }
+        }
+        item {
+            TitledPanel(stringResource(R.string.more_account_help)) {
+                Entry(Icons.Rounded.Person, R.string.more_account, phone.email) { nav.open(Route.Account) }
+                Entry(Icons.Rounded.Save, R.string.more_backup, stringResource(R.string.more_backup_detail)) { nav.open(Route.Backup) }
+                Entry(Icons.AutoMirrored.Rounded.HelpOutline, R.string.more_help, null) { nav.open(Route.Help) }
+                Entry(Icons.Rounded.Info, R.string.more_about, null) { nav.open(Route.About) }
+                Entry(Icons.Rounded.Language, R.string.more_website, stringResource(R.string.more_website_detail), external = true) {
+                    if (!openWeb(context, BuildConfig.SERVER_URL)) nav.say(noApp)
                 }
-            })
-        }
-
-        item { SectionTitle(stringResource(R.string.more_account_help)) }
-        item { Entry(Icons.Rounded.Person, R.string.more_account, phone.email) { nav.open(Route.Account) } }
-        item { Entry(Icons.Rounded.Save, R.string.more_backup, stringResource(R.string.more_backup_detail)) { nav.open(Route.Backup) } }
-        item { Entry(Icons.AutoMirrored.Rounded.HelpOutline, R.string.more_help, null) { nav.open(Route.Help) } }
-        item { Entry(Icons.Rounded.Info, R.string.more_about, null) { nav.open(Route.About) } }
-
-        item { rowDivider() }
-        item {
-            Entry(Icons.Rounded.Language, R.string.more_website, stringResource(R.string.more_website_detail), external = true) {
-                if (!openWeb(context, BuildConfig.SERVER_URL)) nav.say(noApp)
             }
         }
     }
@@ -107,7 +96,7 @@ private fun syncText(s: SyncState): String = when {
 private fun Refused(count: Int) {
     val app = LocalApp.current
     var asking by rememberSaveable { mutableStateOf(false) }
-    Panel(Modifier.padding(top = 12.dp)) {
+    Panel(Modifier.padding(bottom = CardGap)) {
         Text(pluralStringResource(R.plurals.more_refused, count, count), style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

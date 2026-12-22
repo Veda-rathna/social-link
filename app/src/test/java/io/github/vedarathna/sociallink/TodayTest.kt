@@ -2,8 +2,10 @@ package io.github.vedarathna.sociallink
 
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -22,12 +24,12 @@ class TodayTest : ScreenTest() {
 
     @Test fun today() {
         open(); shot("today")
-        scrollTo("See all"); shot("today_end")
+        scrollTo("Coming up"); shot("today_end")
     }
 
     @Test fun comingUp() {
-        open(); scrollTo("Coming up"); rule.onNodeWithContentDescription("Show what is coming up").performClick()
-        scrollTo("Anniversary"); settle(); shot("today_coming_up")
+        open(); scrollTo("more in the next 14 days"); rule.onNodeWithText("more in the next 14 days", substring = true).performClick(); settle()
+        scrollTo("Show less"); settle(); shot("today_coming_up")
     }
 
     @Test fun noPeople() { open(container = testContainer(FakeApi())); shot("today_empty") }
@@ -52,7 +54,8 @@ class TodayTest : ScreenTest() {
 
     @Test fun laterHidesAPerson() {
         open(Route.Due("call"))
-        rule.onAllNodesWithText("Later").onFirst().performClick()
+        rule.onAllNodesWithContentDescription("More options for", substring = true).onFirst().performClick(); settle()
+        rule.onNodeWithText("Later").performClick()
         settle()
         assertTrue(data().contacts.any { data().catchUpState(it.id)?.snooze != null })
     }
@@ -67,7 +70,7 @@ class TodayTest : ScreenTest() {
 
     @Test fun doneHidesABirthday() {
         open()
-        rule.onAllNodesWithText("Done").onFirst().performClick()
+        rule.onNodeWithContentDescription("More options for Selvi Raman").performClick(); rule.waitForIdle(); rule.onAllNodesWithText("Done").onLast().performClick()
         settle()
         assertTrue(data().reminderState("selvi|bday|2026")!!.done)
         rule.onNodeWithText("Birthday today", substring = true).assertDoesNotExist()

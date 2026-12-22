@@ -17,6 +17,7 @@
     <string name="people_category">Category</string>
     <string name="people_late_only">Past their time to talk</string>
     <string name="people_sort">Sort by</string>
+    <string name="people_sort_group">Group</string>
     <string name="people_sort_name">Name</string>
     <string name="people_sort_longest">Longest since you talked</string>
     <string name="people_sort_date">Next date</string>
@@ -24,19 +25,15 @@
     <string name="people_remove_filter">Remove %1$s</string>
     <string name="people_show">Show people</string>
     <string name="people_detail">%1$s, %2$s</string>
-    <string name="people_not_logged">not logged yet</string>
-    <string name="people_overdue">%1$s, overdue</string>
     <string name="people_empty_title">No people yet</string>
     <string name="people_empty_text">Add the people you want to keep in touch with.</string>
     <string name="people_add">Add a person</string>
     <string name="people_none_found">Nobody matches.</string>
     <string name="people_clear_search">Clear search</string>
     <!-- Person -->
-    <string name="person_last">Last talked %1$s</string>
     <string name="person_never">No talk logged yet</string>
     <plurals name="person_goal"><item quantity="one">Keep in touch every %1$d day</item><item quantity="other">Keep in touch every %1$d days</item></plurals>
     <string name="person_goal_off">Keep in touch reminders off</string>
-    <string name="person_overdue">Overdue</string>
     <string name="person_add_phone">Add a phone number</string>
     <string name="person_add_event">Add event</string>
     <string name="person_add_memory">Add memory</string>
@@ -191,4 +188,15 @@
     <string name="scan_nothing">No name, number or email was found. Try again in good light, with the card filling the picture.</string>
     <string name="scan_done">Check the details, then save</string>
     <string name="scan_from_card">From the card: %1$s</string>
+
+    <!-- Name bars -->
+    <string name="people_search">Search</string>
+    <string name="people_group">%1$s %2$d</string>
+    <plurals name="people_to_call"><item quantity="one">%1$d to call</item><item quantity="other">%1$d to call</item></plurals>
+    <string name="people_all_fine">All fine</string>
+    <plurals name="people_more_fine"><item quantity="one">%1$d more, all fine</item><item quantity="other">%1$d more, all fine</item></plurals>
+    <plurals name="people_more"><item quantity="one">%1$d more</item><item quantity="other">%1$d more</item></plurals>
+    <plurals name="person_since"><item quantity="one">%1$d day since you talked</item><item quantity="other">%1$d days since you talked</item></plurals>
+    <string name="person_talked_today">You talked today</string>
+    <plurals name="person_line"><item quantity="one">The line is your goal, every day</item><item quantity="other">The line is your goal, every %1$d days</item></plurals>
 </resources>
