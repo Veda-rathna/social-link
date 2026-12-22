@@ -14,7 +14,6 @@ import io.github.vedarathna.sociallink.data.*
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 /** The values of the form, in the order of [KEYS]. People are joined with commas so the list can be saved and compared. */
 private val KEYS = listOf("title", "date", "time", "people", "place", "group", "remind", "repeat", "notes")

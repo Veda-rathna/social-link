@@ -125,7 +125,7 @@ private fun DayChips(options: List<Int>, chosen: List<Int>, onChange: (List<Int>
                 val next = if (on) chosen - d else chosen + d
                 if (next.isNotEmpty()) onChange(next.distinct().sortedDescending())
             }, { Text(if (d == 0) stringResource(R.string.set_same_day) else pluralStringResource(R.plurals.set_days, d, d)) },
-                Modifier.heightIn(min = 40.dp), colors = chipColors(), leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null)
+                Modifier.heightIn(min = 40.dp), leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null)
         }
     }
 

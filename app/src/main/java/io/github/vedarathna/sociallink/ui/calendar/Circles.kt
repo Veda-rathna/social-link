@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -86,7 +87,7 @@ fun CircleScreen(id: String) {
         items(if (allMembers) members else members.take(8), key = { it.id }) { c ->
             val last = data.lastTalked(c.id)
             ItemRow(c.name, detail = if (last == null) stringResource(R.string.ci_no_talk) else stringResource(R.string.ci_last_talk, relativeDay(last).lowercase()),
-                onClick = { nav.open(Route.Person(c.id), "circle|" + c.id) }, leading = { Avatar(c, flight = "circle|" + c.id) })
+                onClick = { nav.open(Route.Person(c.id)) }, leading = { Avatar(c) })
         }
     }
     if (sharing) SharingSheet(g) { sharing = false }
@@ -207,7 +208,7 @@ fun EditCircleScreen(id: String?) {
                 val fill = circleColor(hex, MaterialTheme.colorScheme.primary)
                 val said = stringResource(label)
                 Box(Modifier.size(48.dp).clip(CircleShape).background(fill).selectable(on, role = Role.RadioButton) { color = hex }.semantics { contentDescription = said }, contentAlignment = Alignment.Center) {
-                    if (on) Icon(Icons.Rounded.Check, null, tint = if (fill.luminance() > 0.4f) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onBackground)
+                    if (on) Icon(Icons.Rounded.Check, null, tint = if (fill.luminance() > 0.4f) Color.Black else Color.White)
                 }
             }
         }

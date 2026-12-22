@@ -34,7 +34,7 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
+import androidx.glance.color.ColorProvider
 import io.github.vedarathna.sociallink.MainActivity
 import io.github.vedarathna.sociallink.R
 import io.github.vedarathna.sociallink.data.PhoneSettings
@@ -87,9 +87,8 @@ class TodayWidgetReceiver : GlanceAppWidgetReceiver() {
 
 @Composable
 private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings, today: LocalDate, @Suppress("UNUSED_PARAMETER") tick: Int) {
-    fun color(id: Int) = ColorProvider(Color(context.getColor(id)))
-    val text = color(R.color.widget_text)
-    val soft = color(R.color.widget_text_soft)
+    val text = ColorProvider(Color(0xFF1A211E), Color(0xFFE4E9E6))
+    val soft = ColorProvider(Color(0xFF56615C), Color(0xFFA9B5B0))
     val size = LocalSize.current
     // A row is about 52 dp; the header and the "more" line need about 64 dp.
     val rows = ((size.height.value - 64) / 52).toInt().coerceIn(1, 6)
@@ -97,7 +96,7 @@ private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings
     val open = actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.TARGET, "today").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
 
     Column(
-        GlanceModifier.fillMaxSize().appWidgetBackground().background(color(R.color.widget_background)).cornerRadius(20.dp)
+        GlanceModifier.fillMaxSize().appWidgetBackground().background(ColorProvider(Color.White, Color(0xFF1B211F))).cornerRadius(20.dp)
             .padding(horizontal = 14.dp, vertical = 10.dp).clickable(open),
     ) {
         Row(GlanceModifier.fillMaxWidth()) {
@@ -133,7 +132,7 @@ private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings
                                 context.getString(if (row.wish) R.string.widget_wish else R.string.call),
                                 actionStartActivity(if (row.wish) ContactActivity.wish(context, c.id, (row.item as TodayItem.Date).item.date.key) else ContactActivity.call(context, c.id)),
                                 GlanceModifier.height(48.dp),
-                                colors = ButtonDefaults.buttonColors(color(R.color.widget_button), color(R.color.widget_button_text)),
+                                colors = ButtonDefaults.buttonColors(ColorProvider(Color(0xFFD5EAE3), Color(0xFF214D42)), ColorProvider(Color(0xFF0B3B31), Color(0xFFCDECE2))),
                                 maxLines = 1,
                             )
                         }
@@ -146,7 +145,7 @@ private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings
 }
 
 @Composable
-private fun Message(title: String, detail: String?, text: ColorProvider, soft: ColorProvider) {
+private fun Message(title: String, detail: String?, text: androidx.glance.unit.ColorProvider, soft: androidx.glance.unit.ColorProvider) {
     Spacer(GlanceModifier.height(12.dp))
     Text(title, style = TextStyle(text, 15.sp, FontWeight.Medium), maxLines = 2)
     if (detail != null) Text(detail, GlanceModifier.padding(top = 4.dp), TextStyle(soft, 13.sp), maxLines = 3)

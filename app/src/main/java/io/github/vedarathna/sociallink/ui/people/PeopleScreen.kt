@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -79,7 +80,7 @@ fun PeopleScreen() {
         val q = query.trim()
         if (q.isNotEmpty()) app.scope.launch { app.repo.prefs.update { p -> p.copy(recentSearches = (listOf(q) + p.recentSearches.filterNot { it.equals(q, true) }).take(6)) } }
         focus.clearFocus()
-        nav.open(Route.Person(c.id), "people|" + c.id)
+        nav.open(Route.Person(c.id))
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -100,11 +101,11 @@ fun PeopleScreen() {
                 placeholder = { Text(stringResource(R.string.people_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 trailingIcon = if (query.isEmpty()) null else { { IconButton({ query = "" }) { Icon(Icons.Rounded.Close, stringResource(R.string.people_search_clear)) } } },
-                singleLine = true, shape = Slant(12.dp),
+                singleLine = true, shape = CircleShape,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
                 ),
             )
@@ -157,7 +158,7 @@ fun PeopleScreen() {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 used.forEach { c ->
                     val on = c.key in cats
-                    FilterChip(on, { cats = if (on) cats - c.key else cats + c.key }, { Text(c.label) }, Modifier.heightIn(min = 40.dp), colors = chipColors(), leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null)
+                    FilterChip(on, { cats = if (on) cats - c.key else cats + c.key }, { Text(c.label) }, Modifier.heightIn(min = 40.dp), leadingIcon = if (on) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null)
                 }
             }
             SwitchRow(stringResource(R.string.people_late_only), lateOnly, { lateOnly = it })
@@ -224,7 +225,7 @@ private fun PersonRow(c: Contact, onClick: () -> Unit) {
     var detail = stringResource(R.string.people_detail, rules.topCat(c).label, since)
     val late = rules.isLate(c)
     if (late) detail = stringResource(R.string.people_overdue, detail)
-    ItemRow(c.name, detail = detail, detailColor = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, onClick = onClick, edge = rules.topCat(c).color, leading = { Avatar(c, flight = "people|" + c.id) })
+    ItemRow(c.name, detail = detail, detailColor = if (late) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant, onClick = onClick, leading = { Avatar(c) })
 }
 
 /** "Yesterday" to "yesterday", for use in the middle of a sentence. */

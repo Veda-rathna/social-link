@@ -25,6 +25,10 @@ import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
 import java.time.LocalTime
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
 
 @Composable
 fun MoreScreen() {
@@ -53,7 +57,21 @@ fun MoreScreen() {
         }
         item { Entry(Icons.Rounded.Label, R.string.more_categories, stringResource(R.string.more_categories_detail)) { nav.open(Route.CategorySettings) } }
 
-        item { Panel(Modifier.padding(vertical = 4.dp), padding = PaddingValues(start = 28.dp, end = 26.dp)) { SwitchRow(stringResource(R.string.more_lively), phone.livelyBackground, { on -> app.scope.launch { app.repo.prefs.update { it.copy(livelyBackground = on) } } }, stringResource(R.string.more_lively_detail)) } }
+        item {
+            var choosing by rememberSaveable { mutableStateOf(false) }
+            val names = listOf("system" to R.string.theme_system, "light" to R.string.theme_light, "dark" to R.string.theme_dark)
+            val chosen = names.find { it.first == phone.theme } ?: names[0]
+            Entry(Icons.Rounded.DarkMode, R.string.more_theme, stringResource(chosen.second)) { choosing = true }
+            if (choosing) AlertDialog({ choosing = false }, title = { Text(stringResource(R.string.more_theme)) }, confirmButton = { TextButton({ choosing = false }) { Text(stringResource(R.string.cancel)) } }, text = {
+                Column(Modifier.selectableGroup()) {
+                    names.forEach { (key, name) ->
+                        Row(Modifier.fillMaxWidth().selectable(key == chosen.first, role = Role.RadioButton) { choosing = false; app.scope.launch { app.repo.prefs.update { it.copy(theme = key) } } }.heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(key == chosen.first, null); Spacer(Modifier.width(12.dp)); Text(stringResource(name), style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            })
+        }
 
         item { SectionTitle(stringResource(R.string.more_account_help)) }
         item { Entry(Icons.Rounded.Person, R.string.more_account, phone.email) { nav.open(Route.Account) } }

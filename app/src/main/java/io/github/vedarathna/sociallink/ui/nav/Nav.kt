@@ -58,12 +58,8 @@ class Nav(private val stack: MutableList<NavKey>) {
     var message by mutableStateOf<Any?>(null)
         private set
 
-    /** The picture that was tapped to open a person. It flies into the profile, and back again. */
-    var flight by mutableStateOf<String?>(null)
-        private set
-
     val top: NavKey? get() = stack.lastOrNull()
-    fun open(r: Route, flight: String? = null) { if (stack.lastOrNull() == r) return; if (r is Route.Person) this.flight = flight; stack.add(r) }
+    fun open(r: Route) { if (stack.lastOrNull() != r) stack.add(r) }
     /** Replaces the current screen, for example after saving a new person. */
     fun replace(r: Route) { stack.removeAt(stack.lastIndex); stack.add(r) }
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }

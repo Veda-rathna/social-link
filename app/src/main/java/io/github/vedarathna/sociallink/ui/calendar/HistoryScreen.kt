@@ -18,8 +18,6 @@ import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.R
 import io.github.vedarathna.sociallink.data.*
 import io.github.vedarathna.sociallink.ui.kit.*
-import io.github.vedarathna.sociallink.ui.theme.Water
-import androidx.compose.ui.draw.clip
 import io.github.vedarathna.sociallink.ui.nav.*
 import java.time.LocalDate
 import java.time.YearMonth
@@ -54,8 +52,8 @@ fun HistoryScreen() {
         if (months.isEmpty()) item { EmptyState(Icons.Rounded.History, stringResource(R.string.hi_empty), stringResource(R.string.hi_empty_text)) }
         for ((month, list) in months) {
             stickyHeader(key = month.toString()) {
-                Text(month.format(format), Modifier.padding(top = 10.dp, bottom = 4.dp).clip(Slant(10.dp)).background(Water.Paper).padding(horizontal = 22.dp, vertical = 4.dp).semantics { heading() },
-                    style = MaterialTheme.typography.titleSmall, color = Water.Ink)
+                Text(month.format(format), Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(top = 12.dp, bottom = 6.dp).semantics { heading() },
+                    style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             items(list, key = { it.id }) { x -> if (x is Interaction) TalkRow(x) else PastEventRow(x as Event) }
         }

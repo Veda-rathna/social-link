@@ -49,7 +49,7 @@ fun TextBox(
     value, { onChange(it.take(maxLength)) }, modifier.fillMaxWidth(), label = { Text(label) }, isError = error != null,
     supportingText = (error ?: helper)?.let { { Text(it) } }, singleLine = lines == 1, minLines = lines, maxLines = if (lines == 1) 1 else 8,
     keyboardOptions = KeyboardOptions(capitalization = if (keyboard == KeyboardType.Text) capitalize else KeyboardCapitalization.None, keyboardType = keyboard, imeAction = if (lines == 1) ImeAction.Next else ImeAction.Default),
-    colors = boxColors(), shape = MaterialTheme.shapes.medium,
+    shape = MaterialTheme.shapes.medium,
 )
 
 @Composable
@@ -57,7 +57,7 @@ private fun PickBox(text: String, label: String, onOpen: () -> Unit, modifier: M
     val taps = remember { MutableInteractionSource() }
     val open by rememberUpdatedState(onOpen)
     LaunchedEffect(taps) { taps.interactions.collect { if (it is PressInteraction.Release) open() } }
-    OutlinedTextField(text, {}, modifier.fillMaxWidth(), readOnly = true, label = { Text(label) }, isError = error != null, supportingText = error?.let { { Text(it) } }, singleLine = true, trailingIcon = trailing, interactionSource = taps, colors = boxColors(), shape = MaterialTheme.shapes.medium)
+    OutlinedTextField(text, {}, modifier.fillMaxWidth(), readOnly = true, label = { Text(label) }, isError = error != null, supportingText = error?.let { { Text(it) } }, singleLine = true, trailingIcon = trailing, interactionSource = taps, shape = MaterialTheme.shapes.medium)
 }
 
 /** A date box that opens the Android calendar. With [canClear] the date can be removed again. */
@@ -98,7 +98,7 @@ fun TimeBox(value: String, onChange: (String) -> Unit, label: String, modifier: 
 @Composable
 fun <T> Choices(options: List<T>, selected: T?, label: @Composable (T) -> String, onPick: (T) -> Unit, modifier: Modifier = Modifier) =
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { o -> FilterChip(o == selected, { onPick(o) }, { Text(label(o)) }, Modifier.heightIn(min = 40.dp), colors = chipColors(), leadingIcon = if (o == selected) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null) }
+        options.forEach { o -> FilterChip(o == selected, { onPick(o) }, { Text(label(o)) }, Modifier.heightIn(min = 40.dp), leadingIcon = if (o == selected) { { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) } } else null) }
     }
 
 /** A row that shows who is chosen and opens a searchable list to change it. [only] limits the list to some people. */

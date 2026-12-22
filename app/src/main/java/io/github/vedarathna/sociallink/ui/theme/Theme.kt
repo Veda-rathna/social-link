@@ -1,75 +1,74 @@
 package io.github.vedarathna.sociallink.ui.theme
 
-import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.vedarathna.sociallink.R
 
-val Barlow = FontFamily(Font(R.font.barlow_regular), Font(R.font.barlow_medium, FontWeight.Medium), Font(R.font.barlow_semibold, FontWeight.SemiBold), Font(R.font.barlow_bold, FontWeight.Bold))
-val BarlowCondensed = FontFamily(
-    Font(R.font.barlowcondensed_semibold, FontWeight.SemiBold), Font(R.font.barlowcondensed_bold, FontWeight.Bold),
-    Font(R.font.barlowcondensed_bolditalic, FontWeight.Bold, FontStyle.Italic), Font(R.font.barlowcondensed_blackitalic, FontWeight.Black, FontStyle.Italic),
+/*
+ * Quiet surfaces and one green for what can be tapped. Cards use surfaceContainerLow.
+ * Tertiary (a soft amber) marks what is overdue, and error is kept for mistakes and deleting.
+ */
+private val Light = lightColorScheme(
+    primary = Color(0xFF256B5B), onPrimary = Color.White, primaryContainer = Color(0xFFD5EAE3), onPrimaryContainer = Color(0xFF0B3B31),
+    secondary = Color(0xFF52635D), onSecondary = Color.White, secondaryContainer = Color(0xFFD5EAE3), onSecondaryContainer = Color(0xFF0B3B31),
+    tertiary = Color(0xFF8A5613), onTertiary = Color.White, tertiaryContainer = Color(0xFFF8E6CC), onTertiaryContainer = Color(0xFF4A2C05),
+    error = Color(0xFFA83632), onError = Color.White, errorContainer = Color(0xFFF9DEDB), onErrorContainer = Color(0xFF5F1512),
+    background = Color(0xFFF4F6F5), onBackground = Color(0xFF1A211E), surface = Color(0xFFF4F6F5), onSurface = Color(0xFF1A211E),
+    surfaceVariant = Color(0xFFE3E8E5), onSurfaceVariant = Color(0xFF56615C),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White, surfaceContainer = Color(0xFFFBFCFB), surfaceContainerHigh = Color(0xFFE9EDEB), surfaceContainerHighest = Color(0xFFE0E6E3),
+    outline = Color(0xFF7A8680), outlineVariant = Color(0xFFDCE2DF),
+    inverseSurface = Color(0xFF2C3431), inverseOnSurface = Color(0xFFEFF3F1), inversePrimary = Color(0xFF93D3C1),
 )
 
-/** The "Deep Water" colours, shared with the website. Ink cards on night water, cyan to act, paper and red for what is chosen. */
-object Water {
-    val Abyss = Color(0xFF040A2C)
-    val Deep = Color(0xFF0B2A9E)
-    val Ocean = Color(0xFF1752E8)
-    val Cyan = Color(0xFF3FD8FF)
-    val Foam = Color(0xFFC9F4FF)
-    val Ink = Color(0xFF07070D)
-    val Paper = Color(0xFFF4F8FF)
-    val Red = Color(0xFFD3103A)
-    val Pink = Color(0xFFFF2E8A)
-}
-
-private val DeepWater = darkColorScheme(
-    primary = Color(0xFF5CDDFF), onPrimary = Water.Ink,
-    primaryContainer = Color(0xFF0E4A66), onPrimaryContainer = Water.Foam,
-    secondary = Color(0xFFA9B8E8), onSecondary = Color(0xFF12204F),
-    // Chosen chips and tabs: red on paper.
-    secondaryContainer = Water.Paper, onSecondaryContainer = Water.Red,
-    tertiary = Color(0xFFF5C842), onTertiary = Color(0xFF3A2D00),
-    tertiaryContainer = Color(0xFF574500), onTertiaryContainer = Color(0xFFFFE28A),
-    error = Color(0xFFFF7A93), onError = Color(0xFF5C0015), errorContainer = Water.Red, onErrorContainer = Color.White,
-    background = Water.Abyss, onBackground = Water.Paper,
-    surface = Water.Abyss, onSurface = Water.Paper,
-    surfaceVariant = Color(0xFF1A2657), onSurfaceVariant = Color(0xFFBECAF0),
-    surfaceContainerLowest = Water.Ink, surfaceContainerLow = Color(0xFF081040), surfaceContainer = Color(0xFF0B1550),
-    surfaceContainerHigh = Color(0xFF0E1A5E), surfaceContainerHighest = Color(0xFF17277A),
-    outline = Color(0xFF7F92D6), outlineVariant = Color(0xFF2B3D8C),
-    inverseSurface = Water.Paper, inverseOnSurface = Water.Ink, inversePrimary = Water.Red,
+private val Dark = darkColorScheme(
+    primary = Color(0xFF93D3C1), onPrimary = Color(0xFF07372D), primaryContainer = Color(0xFF214D42), onPrimaryContainer = Color(0xFFCDECE2),
+    secondary = Color(0xFFB2C4BD), onSecondary = Color(0xFF1D2E28), secondaryContainer = Color(0xFF214D42), onSecondaryContainer = Color(0xFFCDECE2),
+    tertiary = Color(0xFFE7BC82), onTertiary = Color(0xFF452B05), tertiaryContainer = Color(0xFF5B3E13), onTertiaryContainer = Color(0xFFFBE3C2),
+    error = Color(0xFFF2AFA9), onError = Color(0xFF5F1512), errorContainer = Color(0xFF7A2A26), onErrorContainer = Color(0xFFFBDDDA),
+    background = Color(0xFF111614), onBackground = Color(0xFFE4E9E6), surface = Color(0xFF111614), onSurface = Color(0xFFE4E9E6),
+    surfaceVariant = Color(0xFF313A36), onSurfaceVariant = Color(0xFFA9B5B0),
+    surfaceContainerLowest = Color(0xFF0C100E), surfaceContainerLow = Color(0xFF1B211F), surfaceContainer = Color(0xFF202725), surfaceContainerHigh = Color(0xFF29312E), surfaceContainerHighest = Color(0xFF333C39),
+    outline = Color(0xFF84918B), outlineVariant = Color(0xFF323B37),
+    inverseSurface = Color(0xFFE4E9E6), inverseOnSurface = Color(0xFF2C3431), inversePrimary = Color(0xFF256B5B),
 )
 
-private fun body(size: Int, line: Int, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = Barlow, fontWeight = w, fontSize = size.sp, lineHeight = line.sp)
-private fun title(size: Int, line: Int, w: FontWeight = FontWeight.Black) = TextStyle(fontFamily = BarlowCondensed, fontWeight = w, fontStyle = FontStyle.Italic, fontSize = size.sp, lineHeight = line.sp)
+/** The phone's own font, so every language and text size looks at home. */
+private fun type(size: Int, line: Int, w: FontWeight = FontWeight.Normal) = TextStyle(fontWeight = w, fontSize = size.sp, lineHeight = line.sp)
 
 private val Type = Typography(
-    displayLarge = title(84, 80), displayMedium = title(60, 58), displaySmall = title(46, 46),
-    headlineLarge = title(42, 42), headlineMedium = title(34, 36), headlineSmall = title(28, 30),
-    titleLarge = title(26, 28), titleMedium = title(21, 25, FontWeight.Bold), titleSmall = title(18, 22, FontWeight.Bold),
-    bodyLarge = body(17, 24), bodyMedium = body(15, 21), bodySmall = body(13, 18),
-    labelLarge = title(18, 22, FontWeight.Bold), labelMedium = body(13, 16, FontWeight.Medium), labelSmall = body(12, 16, FontWeight.Medium),
+    displayLarge = type(40, 48, FontWeight.SemiBold), displayMedium = type(34, 42, FontWeight.SemiBold), displaySmall = type(30, 38, FontWeight.SemiBold),
+    headlineLarge = type(28, 36, FontWeight.SemiBold), headlineMedium = type(24, 32, FontWeight.SemiBold), headlineSmall = type(21, 28, FontWeight.SemiBold),
+    titleLarge = type(19, 26, FontWeight.SemiBold), titleMedium = type(16, 22, FontWeight.Medium), titleSmall = type(14, 20, FontWeight.Medium),
+    bodyLarge = type(16, 24), bodyMedium = type(14, 20), bodySmall = type(13, 18),
+    labelLarge = type(15, 20, FontWeight.Medium), labelMedium = type(12, 16, FontWeight.Medium), labelSmall = type(12, 16, FontWeight.Medium),
 )
 
-/** Two opposite corners cut off, so menus, dialogs, boxes and chips share the slanted look. */
-private fun cut(dp: Int) = CutCornerShape(topStart = 0.dp, topEnd = dp.dp, bottomEnd = 0.dp, bottomStart = dp.dp)
+private val Rounded = Shapes(extraSmall = RoundedCornerShape(10.dp), small = RoundedCornerShape(10.dp), medium = RoundedCornerShape(14.dp), large = RoundedCornerShape(18.dp), extraLarge = RoundedCornerShape(26.dp))
 
+/** [dark] follows the phone unless the person chose one under More. */
 @Composable
-fun SocialLinkTheme(content: @Composable () -> Unit) = MaterialTheme(
-    colorScheme = DeepWater, typography = Type,
-    shapes = Shapes(extraSmall = cut(8), small = cut(8), medium = cut(12), large = cut(18), extraLarge = cut(28)),
-    content = content,
-)
+fun SocialLinkTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) =
+    MaterialTheme(colorScheme = if (dark) Dark else Light, typography = Type, shapes = Rounded, content = content)
+
+private val isDark: Boolean @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+/** A category or circle colour, softened to sit behind text. */
+@Composable @ReadOnlyComposable
+fun Color.soft(): Color = lerp(MaterialTheme.colorScheme.surfaceContainerLow, this, if (isDark) 0.24f else 0.2f)
+
+/** The same colour, deep or light enough to be read on [soft] and on cards. */
+@Composable @ReadOnlyComposable
+fun Color.readable(): Color = if (isDark) lerp(this, Color.White, 0.45f) else lerp(this, Color.Black, 0.56f)

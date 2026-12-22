@@ -55,11 +55,13 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 - `work/`: background work.
 - `widget/`: the Home Screen widget.
 
-## Look and movement
+## Look
 
-- The style matches the website: night water, leaning ink cards, red on paper for what is chosen. All shapes are drawn in code (`ui/kit/Sea.kt`, `ui/kit/Style.kt`, `ui/theme/Theme.kt`); there is no artwork from any game.
-- Rows arrive one after another inside a `Stage`. Changing tabs sweeps bands across the screen (`Wipe`), and finishing something sprays shards (`Splash`).
-- The background stands still when Android's animations are off, when the battery saver is on, or when "Moving background" is turned off under More.
+- Calm and plain: quiet surfaces, one green for what can be tapped, the phone's own font, and light and dark versions that follow the phone (or a choice under More). Everything is in `ui/theme/Theme.kt` and `ui/kit/Kit.kt`.
+- Lists are plain rows. A card (`Panel`) is only for things that belong together.
+- Movement is limited to short fades and small slides that show where a screen came from.
+- Names wrap or shrink instead of being cut off. `WorstCaseTest` draws the screens with long names, large text and a narrow phone.
+- Earlier versions had a different, livelier look. The last one is 0.4.0, commit `8fef429`.
 
 ## Reminders, notes and visiting cards
 

@@ -1,14 +1,8 @@
 package io.github.vedarathna.sociallink.ui.calendar
 
-import io.github.vedarathna.sociallink.ui.theme.Water
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -117,21 +111,14 @@ fun CalendarScreen() {
     }
 }
 
-/** The large month number is the signature of this tab. */
+/** The month in words, and the way to the months around it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MonthHeader(month: YearMonth, away: Boolean, onToday: () -> Unit, onMove: (Int) -> Unit) =
-    FlowRow(Modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+    FlowRow(Modifier.fillMaxWidth().padding(start = 8.dp, top = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
         val name = month.month.getDisplayName(TextStyle.FULL_STANDALONE, Locale.getDefault())
         Row(Modifier.semantics(mergeDescendants = true) { heading(); contentDescription = name + " " + month.year }, verticalAlignment = Alignment.CenterVertically) {
-            AnimatedContent(month, Modifier.clearAndSetSemantics {}.padding(end = 4.dp), label = "month", transitionSpec = {
-                val up = if (targetState > initialState) 1 else -1
-                (slideInVertically(spring(Spring.DampingRatioMediumBouncy)) { it * up } + fadeIn()) togetherWith (slideOutVertically { -it * up } + fadeOut())
-            }) { Text(it.monthValue.toString(), style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary) }
-            Column(Modifier.padding(start = 8.dp).clearAndSetSemantics {}) {
-                Text(name, style = MaterialTheme.typography.headlineSmall)
-                Text(month.year.toString(), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Text(name + " " + month.year, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.headlineMedium)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (away) TextButton(onToday, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.today_word)) }
@@ -173,21 +160,18 @@ private fun DayCell(day: LocalDate, mark: Mark?, selected: Boolean, today: Boole
         if (count > 0) add(pluralStringResource(R.plurals.cal_day_items, count, count))
         if (mark != null && mark.open > 0) add(pluralStringResource(R.plurals.cal_day_open, mark.open, mark.open))
     }.joinToString(", ")
-    val shape = Slant(9.dp)
-    val chosen by animateFloatAsState(if (selected) 1f else 0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow), label = "day")
-    val fill = if (selected) Water.Paper else if (today) Water.Red else Color.Transparent
+    val fill = if (selected) colors.primary else if (today) colors.primaryContainer else Color.Transparent
+    val ink = if (selected) colors.onPrimary else if (today) colors.onPrimaryContainer else colors.onBackground
     Column(
-        modifier.padding(2.dp).graphicsLayer { scaleX = 1 + chosen * .08f; scaleY = scaleX }.then(if (selected) Modifier.slab(Water.Pink, 9.dp, 3.dp, 3.dp) else Modifier).clip(shape).background(fill)
-            .selectable(selected, onClick = onClick).heightIn(min = 48.dp).padding(vertical = 4.dp)
-            .semantics { contentDescription = said },
+        modifier.padding(2.dp).clip(MaterialTheme.shapes.medium).background(fill).selectable(selected, onClick = onClick).heightIn(min = 48.dp).padding(vertical = 4.dp).semantics { contentDescription = said },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Text(day.dayOfMonth.toString(), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium, color = if (selected) Water.Red else colors.onBackground, maxLines = 1, softWrap = false)
+        Text(day.dayOfMonth.toString(), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1, softWrap = false)
         Row(Modifier.height(6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             if (mark != null) {
-                if (mark.dates > 0) Dot(if (selected) Water.Ink else if (today) Water.Paper else colors.tertiary)
-                if (mark.events > 0) Dot(if (selected) Water.Ink else if (today) Water.Paper else colors.primary)
-                if (mark.open > 0) Dot(if (selected) Water.Ink else if (today) Water.Paper else colors.error)
+                if (mark.dates > 0) Dot(if (selected || today) ink else colors.tertiary)
+                if (mark.events > 0) Dot(if (selected || today) ink else colors.primary)
+                if (mark.open > 0) Dot(if (selected || today) ink else colors.error)
             }
         }
     }
@@ -201,13 +185,12 @@ private fun LazyListScope.dayItems(day: LocalDate, dates: List<DateItem>, events
     items(dates, key = { "d" + it.key }) { d ->
         val nav = LocalNav.current
         val years = d.years
-        val flight = "date|" + d.key
         val detail = when {
             d.isBirthday -> if (years != null) pluralStringResource(R.plurals.cal_turns, years, years) else stringResource(R.string.cal_birthday)
             years != null -> pluralStringResource(R.plurals.cal_years, years, d.date.label, years)
             else -> d.date.label
         }
-        ItemRow(d.contact.name, Modifier.padding(horizontal = 4.dp), detail, onClick = { nav.open(Route.Person(d.contact.id), flight) }, leading = { Avatar(d.contact, flight = flight) })
+        ItemRow(d.contact.name, Modifier.padding(horizontal = 4.dp), detail, onClick = { nav.open(Route.Person(d.contact.id)) }, leading = { Avatar(d.contact) })
     }
     items(events, key = { "e" + it.id }) { EventRow(it) }
     if (dates.isEmpty() && events.isEmpty()) item {

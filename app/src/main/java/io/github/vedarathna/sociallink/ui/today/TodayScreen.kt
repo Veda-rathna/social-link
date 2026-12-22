@@ -1,15 +1,8 @@
 package io.github.vedarathna.sociallink.ui.today
 
-import io.github.vedarathna.sociallink.ui.theme.Water
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -63,8 +56,8 @@ fun TodayScreen() {
         ) {
             LazyColumn(
                 Modifier.widthIn(max = MaxContentWidth).fillMaxSize(),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = FabSpace),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = FabSpace),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (!everything) item(key = "filter") {
                     InputChip(true, { filter = TodayFilter.ALL }, { Text(stringResource(filter.label)) }, Modifier.heightIn(min = 40.dp).animateItem(),
@@ -76,9 +69,13 @@ fun TodayScreen() {
                     else if (!everything) EmptyState(filter.icon, stringResource(R.string.filter_empty_title), stringResource(filter.emptyText), Modifier.animateItem())
                     else EmptyState(Icons.Rounded.WbSunny, stringResource(R.string.nothing_title), nextText(rules), Modifier.animateItem())
                 } else item(key = "summary") {
-                    Summary(total, summaryText(context, counts(list)), Modifier.animateItem())
+                    Text(summaryText(context, counts(list)), Modifier.animateItem().padding(horizontal = 4.dp, vertical = 2.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                itemsIndexed(list, key = { _, it -> it.key }) { i, it -> TodayCard(it, Modifier.animateItem(placementSpec = spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow, IntOffset.VisibilityThreshold)), lead = i == 0) }
+                val groups = list.groupBy { it.group }
+                groups.forEach { (group, items) ->
+                    if (groups.size > 1) item(key = "h$group") { SectionTitle(stringResource(group), Modifier.animateItem().padding(horizontal = 4.dp)) }
+                    items(items, key = { it.key }) { TodayCard(it, Modifier.animateItem()) }
+                }
                 if (list.isNotEmpty() && total > list.size) item(key = "all") {
                     Box(Modifier.fillMaxWidth().animateItem(), contentAlignment = Alignment.Center) {
                         TextButton({ nav.open(Route.Due()) }, Modifier.heightIn(min = 48.dp)) { Text(pluralStringResource(R.plurals.see_all_waiting, total, total)) }
@@ -102,6 +99,12 @@ fun TodayScreen() {
     if (clearing) ClearDialog(clearable, { clearing = false }) { clearing = false; app.run({ nav.say(it) }) { clearAll(clearable) } }
 }
 
+/** The heading a card is under. */
+private val TodayItem.group get() = when (this) {
+    is TodayItem.MissedCall, is TodayItem.MissedEvent -> R.string.filter_missed
+    is TodayItem.CatchUp -> R.string.filter_call
+    else -> R.string.filter_dates
+}
 private val TodayFilter.label get() = when (this) {
     TodayFilter.ALL -> R.string.filter_all; TodayFilter.BIRTHDAYS -> R.string.only_birthdays; TodayFilter.EVENTS -> R.string.only_events
     TodayFilter.RECONNECT -> R.string.only_reconnect; TodayFilter.REMINDERS -> R.string.only_reminders
@@ -146,17 +149,6 @@ private fun ClearDialog(items: List<TodayItem>, onDismiss: () -> Unit, onClear: 
     ConfirmDialog(pluralStringResource(R.plurals.clear_title, items.size, items.size), lines.joinToString("\n\n"), stringResource(R.string.clear_all), onClear, onDismiss)
 }
 
-/** How much there is today: a large number that rolls when it changes, and the same in words. */
-@Composable
-private fun Summary(count: Int, words: String, modifier: Modifier) = Row(modifier.fillMaxWidth().entrance().padding(start = 6.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-    AnimatedContent(count, Modifier.clearAndSetSemantics {}, label = "count", transitionSpec = {
-        val up = if (targetState > initialState) 1 else -1
-        (slideInVertically(spring(Spring.DampingRatioMediumBouncy)) { it * up } + fadeIn()) togetherWith (slideOutVertically { -it * up } + fadeOut())
-    }) { Text(it.toString(), style = MaterialTheme.typography.displayLarge, color = MaterialTheme.colorScheme.primary) }
-    Spacer(Modifier.width(16.dp))
-    Text(words, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Water.Foam)
-}
-
 @Composable
 private fun ComingRow(item: TodayItem, modifier: Modifier) {
     val data = LocalData.current
@@ -169,7 +161,7 @@ private fun ComingRow(item: TodayItem, modifier: Modifier) {
         is TodayItem.Upcoming -> listOf(dayMonth(item.event.date!!), if (item.event.time.isEmpty()) "" else timeText(context, item.event.time), item.event.place)
         else -> emptyList()
     }.filter { it.isNotEmpty() }.joinToString(" · ")
-    ItemRow(itemTitle(context, data, item), modifier, detail = detail, onClick = openRoute(item, person)?.let { r -> { nav.open(r, "up|" + item.key) } }, leading = { Leading(person, itemIcon(item), flight = "up|" + item.key) })
+    ItemRow(itemTitle(context, data, item), modifier, detail = detail, onClick = openRoute(item, person)?.let { r -> { nav.open(r) } }, leading = { Leading(person, itemIcon(item)) })
 }
 
 /** What comes next, for a day with nothing to do. */

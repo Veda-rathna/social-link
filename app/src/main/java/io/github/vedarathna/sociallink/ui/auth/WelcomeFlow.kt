@@ -1,6 +1,5 @@
 package io.github.vedarathna.sociallink.ui.auth
 
-import io.github.vedarathna.sociallink.ui.theme.Water
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.tween
@@ -22,6 +21,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -61,8 +62,8 @@ fun WelcomeFlow(phone: PhoneSettings) {
                 AccountForm(create = p == CREATE) { page = WELCOME }
             }
         }
-        !phone.hasSession -> Stage { SessionEnded(phone) }
-        else -> Stage { FirstSteps() }
+        !phone.hasSession -> SessionEnded(phone)
+        else -> FirstSteps()
     }
 }
 
@@ -71,9 +72,8 @@ fun WelcomeFlow(phone: PhoneSettings) {
 internal fun Turn(page: Int, forward: Boolean, content: @Composable (Int) -> Unit) {
     AnimatedContent(page, label = "page", transitionSpec = {
         val side = if (forward) 1 else -1
-        (slideInHorizontally(tween(360, easing = SwiftOut)) { it / 3 * side } + fadeIn(tween(220, 80))) togetherWith (slideOutHorizontally(tween(200)) { -it / 4 * side } + fadeOut(tween(120)))
-    }) { p -> Stage { content(p) } }
-    Wipe(page, LocalMotion.current, !forward)
+        (slideInHorizontally(tween(260)) { it / 10 * side } + fadeIn(tween(200, 60))) togetherWith fadeOut(tween(90))
+    }) { p -> content(p) }
 }
 
 /** A scrolling page of the welcome flow, narrow enough to read on a tablet. */
@@ -91,16 +91,19 @@ internal fun AuthPage(onBack: (() -> Unit)? = null, center: Boolean = false, con
 
 @Composable
 internal fun Headline(text: String, detail: String? = null) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text(text, Modifier.entrance((-90).dp).semantics { heading() }, style = MaterialTheme.typography.displaySmall)
+    Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall)
     if (detail != null) Text(detail, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
 private fun Welcome(onCreate: () -> Unit, onSignIn: () -> Unit) = AuthPage(center = true) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.popIn().bob().size(200.dp))
-        Text(stringResource(R.string.app_name), Modifier.entrance((-120).dp).slab(Water.Pink, 20.dp, 7.dp, 7.dp).clip(Slant(20.dp)).background(Water.Paper).padding(horizontal = 32.dp, vertical = 4.dp).semantics { heading() }, color = Water.Ink, style = MaterialTheme.typography.displayMedium, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(20.dp))
+        Box(Modifier.size(112.dp).clip(RoundedCornerShape(30.dp)).background(colorResource(R.color.icon_background)), contentAlignment = Alignment.Center) {
+            Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(168.dp))
+        }
+        Spacer(Modifier.height(24.dp))
+        Text(stringResource(R.string.app_name), Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.auth_tagline), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
     Spacer(Modifier.height(24.dp))
@@ -119,7 +122,7 @@ internal fun PasswordBox(value: String, onChange: (String) -> Unit, label: Strin
         trailingIcon = { IconButton({ show = !show }) { Icon(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, stringResource(if (show) R.string.auth_hide else R.string.auth_show)) } },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = if (onDone == null) ImeAction.Next else ImeAction.Done, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onDone = onDone?.let { done -> { done() } }),
-        colors = boxColors(), shape = MaterialTheme.shapes.medium,
+        shape = MaterialTheme.shapes.medium,
     )
 }
 
@@ -211,7 +214,7 @@ private fun SessionEnded(phone: PhoneSettings) {
     AuthPage {
         Spacer(Modifier.height(32.dp))
         Headline(stringResource(R.string.auth_again_title), stringResource(R.string.auth_again_text))
-        OutlinedTextField(phone.email, {}, Modifier.fillMaxWidth(), readOnly = true, enabled = false, label = { Text(stringResource(R.string.auth_email)) }, singleLine = true, colors = boxColors(), shape = MaterialTheme.shapes.medium)
+        OutlinedTextField(phone.email, {}, Modifier.fillMaxWidth(), readOnly = true, enabled = false, label = { Text(stringResource(R.string.auth_email)) }, singleLine = true, shape = MaterialTheme.shapes.medium)
         PasswordBox(password, { password = it }, stringResource(R.string.auth_password), false, { submit() }, error = if (tried && password.length < 8) stringResource(R.string.auth_password_rule) else null)
         errorText(error)?.let { ErrorLine(it) }
         if (busy) Busy(stringResource(R.string.auth_working))

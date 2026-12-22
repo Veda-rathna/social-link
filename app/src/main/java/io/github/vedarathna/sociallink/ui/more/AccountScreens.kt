@@ -170,8 +170,6 @@ fun AboutScreen() {
         item { ItemRow(stringResource(R.string.app_name), detail = stringResource(R.string.about_version, BuildConfig.VERSION_NAME)) }
         item { SectionTitle(stringResource(R.string.about_server)) }
         item { Text(stringResource(R.string.about_server_text), style = MaterialTheme.typography.bodyLarge) }
-        item { SectionTitle(stringResource(R.string.about_fonts)) }
-        item { Text(stringResource(R.string.about_fonts_text), style = MaterialTheme.typography.bodyLarge) }
         item {
             SoftButton(stringResource(R.string.about_source), { if (!openWeb(context, "https://github.com/Veda-rathna/social-link")) nav.say(noApp) }, Modifier.padding(top = 24.dp))
         }
