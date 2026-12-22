@@ -224,7 +224,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how saving and syncing wor
 ./gradlew :app:testDebugUnitTest
 ```
 
-The 226 tests cover the rules, saving and syncing, and the contrast of every theme.
+The 256 tests cover the rules, saving and syncing, and the contrast of every theme.
 
 ### Screenshots from the tests
 
