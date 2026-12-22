@@ -86,7 +86,7 @@ fun CircleScreen(id: String) {
         items(if (allMembers) members else members.take(8), key = { it.id }) { c ->
             val last = data.lastTalked(c.id)
             ItemRow(c.name, detail = if (last == null) stringResource(R.string.ci_no_talk) else stringResource(R.string.ci_last_talk, relativeDay(last).lowercase()),
-                onClick = { nav.open(Route.Person(c.id)) }, leading = { Avatar(c) })
+                onClick = { nav.open(Route.Person(c.id), "circle|" + c.id) }, leading = { Avatar(c, flight = "circle|" + c.id) })
         }
     }
     if (sharing) SharingSheet(g) { sharing = false }

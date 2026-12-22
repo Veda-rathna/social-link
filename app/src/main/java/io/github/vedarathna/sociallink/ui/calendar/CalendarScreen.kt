@@ -201,12 +201,13 @@ private fun LazyListScope.dayItems(day: LocalDate, dates: List<DateItem>, events
     items(dates, key = { "d" + it.key }) { d ->
         val nav = LocalNav.current
         val years = d.years
+        val flight = "date|" + d.key
         val detail = when {
             d.isBirthday -> if (years != null) pluralStringResource(R.plurals.cal_turns, years, years) else stringResource(R.string.cal_birthday)
             years != null -> pluralStringResource(R.plurals.cal_years, years, d.date.label, years)
             else -> d.date.label
         }
-        ItemRow(d.contact.name, Modifier.padding(horizontal = 4.dp), detail, onClick = { nav.open(Route.Person(d.contact.id)) }, leading = { Avatar(d.contact) })
+        ItemRow(d.contact.name, Modifier.padding(horizontal = 4.dp), detail, onClick = { nav.open(Route.Person(d.contact.id), flight) }, leading = { Avatar(d.contact, flight = flight) })
     }
     items(events, key = { "e" + it.id }) { EventRow(it) }
     if (dates.isEmpty() && events.isEmpty()) item {

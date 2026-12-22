@@ -58,8 +58,8 @@ private fun ghostOf(item: TodayItem, today: LocalDate): String = when (item) {
 
 /** The round picture at the start of a card: the person, or an icon for an event. */
 @Composable
-fun Leading(person: Contact?, icon: ImageVector, size: Dp = 44.dp) {
-    if (person != null) Avatar(person, size)
+fun Leading(person: Contact?, icon: ImageVector, size: Dp = 44.dp, flight: String? = null) {
+    if (person != null) Avatar(person, size, flight)
     else Box(Modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
         Icon(icon, null, Modifier.size(size / 2), tint = MaterialTheme.colorScheme.secondary)
     }
@@ -75,11 +75,11 @@ private fun show(result: ContactResult, context: Context, nav: Nav) = when (resu
 
 /**
  * One thing to answer: who or what, one line of detail, at most two buttons and a menu.
- * [buttons] = false gives a plain card for things that are still ahead.
+ * [buttons] = false gives a plain card for things that are still ahead. [lead] is the first one, which stands out from the rest.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TodayCard(item: TodayItem, modifier: Modifier = Modifier, buttons: Boolean = true) {
+fun TodayCard(item: TodayItem, modifier: Modifier = Modifier, buttons: Boolean = true, lead: Boolean = false) {
     val data = LocalData.current
     val today = LocalRules.current.today
     val nav = LocalNav.current
@@ -144,21 +144,22 @@ fun TodayCard(item: TodayItem, modifier: Modifier = Modifier, buttons: Boolean =
         is TodayItem.Reminder -> MaterialTheme.colorScheme.tertiary
         else -> person?.let { LocalRules.current.topCat(it).color } ?: MaterialTheme.colorScheme.primary
     }
-    Panel(modifier, onClick = openRoute(item, person)?.let { r -> { nav.open(r) } }, edge = edge, ghost = ghostOf(item, today)) {
+    val flight = "card|" + item.key
+    Panel(modifier, lead, onClick = openRoute(item, person)?.let { r -> { nav.open(r, flight) } }, edge = edge, ghost = ghostOf(item, today)) {
         Row(verticalAlignment = Alignment.Top) {
-            Leading(person, itemIcon(item))
+            Leading(person, itemIcon(item), if (lead) 60.dp else 44.dp, flight)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleLarge, maxLines = if (item is TodayItem.Reminder) 3 else 1, overflow = TextOverflow.Ellipsis)
+                Text(title, style = if (lead) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge, maxLines = if (item is TodayItem.Reminder) 3 else 2, overflow = TextOverflow.Ellipsis)
                 Text(detail, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    color = if (item is TodayItem.CatchUp) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                if (extra.isNotEmpty()) Text(extra, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    color = if (item !is TodayItem.CatchUp) softText else if (lead) Water.Red else MaterialTheme.colorScheme.error)
+                if (extra.isNotEmpty()) Text(extra, style = MaterialTheme.typography.bodyMedium, color = softText, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (buttons && menu.isNotEmpty()) Menu(title, menu)
         }
         if (buttons && (main != null || other != null)) FlowRow(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            main?.let { MainButton(it.label, it.run) }
-            other?.let { SoftButton(it.label, it.run) }
+            main?.let { MainButton(it.label, it.run, quiet = true) }
+            other?.let { if (lead && main == null) MainButton(it.label, it.run) else SoftButton(it.label, it.run) }
         }
     }
 }

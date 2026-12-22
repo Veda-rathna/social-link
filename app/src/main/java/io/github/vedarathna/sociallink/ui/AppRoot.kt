@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -117,6 +118,7 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     if (before[1] != order) { before[0] = before[1]; before[1] = order }
     val backwards = before[1] < before[0]
     val due = LocalRules.current.let { remember(it) { it.dueNow(TodayFilter.ALL).size } }
+    val seen = remember { mutableSetOf<Any>() }
     val fab: @Composable () -> Unit = { AddButton(nav.addMenuOpen) { nav.addMenuOpen = true } }
     val listDetail = rememberListDetailSceneStrategy<NavKey>()
     Row(Modifier.fillMaxSize()) {
@@ -132,36 +134,36 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
                 if (!wide) AnimatedVisibility(isTab, enter = slideInVertically(tween(300, easing = SwiftOut)) { it } + expandVertically(tween(1)), exit = slideOutVertically(tween(180)) { it } + shrinkVertically(tween(1, 180))) { TabBar(tab, due) { nav.tab(it.route) } }
             },
         ) { pad ->
-            NavDisplay(
+            SharedTransitionLayout(Modifier.fillMaxSize()) { CompositionLocalProvider(LocalFlight provides if (wide) null else this) { NavDisplay(
                 stack, Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()), onBack = { nav.back() }, sceneStrategies = listOf(listDetail),
                 transitionSpec = { slide(if (isTab) !backwards else true, isTab) },
                 popTransitionSpec = { slide(if (isTab && before[0] != before[1]) !backwards else false, isTab) },
                 predictivePopTransitionSpec = { slide(false, false) },
                 entryProvider = entryProvider {
-                    entry<Route.Today> { Stage { TodayScreen() } }
-                    entry<Route.People>(metadata = ListDetailSceneStrategy.listPane()) { Stage { PeopleScreen() } }
-                    entry<Route.Calendar> { Stage { CalendarScreen() } }
-                    entry<Route.More> { Stage { MoreScreen() } }
-                    entry<Route.Due> { Stage { DueScreen(it.filter) } }
-                    entry<Route.Person>(metadata = ListDetailSceneStrategy.detailPane()) { Stage { PersonScreen(it.id) } }
-                    entry<Route.EditPerson> { Stage { EditPersonScreen(it.id, it.scan) } }
-                    entry<Route.EditMemory> { Stage { EditMemoryScreen(it.personId, it.id) } }
-                    entry<Route.LinkPeople> { Stage { LinkPeopleScreen(it.personId) } }
-                    entry<Route.EditEvent> { Stage { EditEventScreen(it) } }
-                    entry<Route.EditReminder> { Stage { EditReminderScreen(null, it.people) } }
-                    entry<Route.Circles> { Stage { CirclesScreen() } }
-                    entry<Route.CircleDetail> { Stage { CircleScreen(it.id) } }
-                    entry<Route.SharedCircleDetail> { Stage { SharedCircleScreen(it.ownerId, it.id) } }
-                    entry<Route.EditCircle> { Stage { EditCircleScreen(it.id) } }
-                    entry<Route.History> { Stage { HistoryScreen() } }
-                    entry<Route.ReminderSettings> { Stage { ReminderSettingsScreen() } }
-                    entry<Route.CategorySettings> { Stage { CategorySettingsScreen() } }
-                    entry<Route.Account> { Stage { AccountScreen() } }
-                    entry<Route.Backup> { Stage { BackupScreen() } }
-                    entry<Route.Help> { Stage { HelpScreen() } }
-                    entry<Route.About> { Stage { AboutScreen() } }
+                    entry<Route.Today> { Scene(seen, it) { TodayScreen() } }
+                    entry<Route.People>(metadata = ListDetailSceneStrategy.listPane()) { Scene(seen, it) { PeopleScreen() } }
+                    entry<Route.Calendar> { Scene(seen, it) { CalendarScreen() } }
+                    entry<Route.More> { Scene(seen, it) { MoreScreen() } }
+                    entry<Route.Due> { Scene(seen, it) { DueScreen(it.filter) } }
+                    entry<Route.Person>(metadata = ListDetailSceneStrategy.detailPane()) { Scene(seen, it) { PersonScreen(it.id) } }
+                    entry<Route.EditPerson> { Scene(seen, it) { EditPersonScreen(it.id, it.scan) } }
+                    entry<Route.EditMemory> { Scene(seen, it) { EditMemoryScreen(it.personId, it.id) } }
+                    entry<Route.LinkPeople> { Scene(seen, it) { LinkPeopleScreen(it.personId) } }
+                    entry<Route.EditEvent> { Scene(seen, it) { EditEventScreen(it) } }
+                    entry<Route.EditReminder> { Scene(seen, it) { EditReminderScreen(null, it.people) } }
+                    entry<Route.Circles> { Scene(seen, it) { CirclesScreen() } }
+                    entry<Route.CircleDetail> { Scene(seen, it) { CircleScreen(it.id) } }
+                    entry<Route.SharedCircleDetail> { Scene(seen, it) { SharedCircleScreen(it.ownerId, it.id) } }
+                    entry<Route.EditCircle> { Scene(seen, it) { EditCircleScreen(it.id) } }
+                    entry<Route.History> { Scene(seen, it) { HistoryScreen() } }
+                    entry<Route.ReminderSettings> { Scene(seen, it) { ReminderSettingsScreen() } }
+                    entry<Route.CategorySettings> { Scene(seen, it) { CategorySettingsScreen() } }
+                    entry<Route.Account> { Scene(seen, it) { AccountScreen() } }
+                    entry<Route.Backup> { Scene(seen, it) { BackupScreen() } }
+                    entry<Route.Help> { Scene(seen, it) { HelpScreen() } }
+                    entry<Route.About> { Scene(seen, it) { AboutScreen() } }
                 },
-            )
+            ) } }
         }
     }
     Wipe(tab, motion, backwards)
@@ -172,12 +174,20 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     DidYouTalk(phone)
 }
 
+/** One screen. Its rows arrive one after another the first time it is opened. After that the slide alone brings it in, so moving around never means waiting. */
+@Composable
+private fun Scene(seen: MutableSet<Any>, route: NavKey, content: @Composable () -> Unit) {
+    val fresh = remember { seen.add(route) }
+    Stage(fresh, content)
+}
+
 /** The next screen slides in over the water while the old one leaves quickly, so the two are never read on top of each other. */
 private fun slide(forward: Boolean, tab: Boolean): ContentTransform {
     val side = if (forward) 1 else -1
-    val part = if (tab) 5 else 2
-    return (slideInHorizontally(tween(380, easing = SwiftOut)) { it / part * side } + fadeIn(tween(240, 70)) + scaleIn(tween(380, easing = SwiftOut), 0.96f)) togetherWith
-        (slideOutHorizontally(tween(200)) { -it / 5 * side } + fadeOut(tween(110)))
+    val part = if (tab) 5 else 3
+    val time = if (tab) 260 else 320
+    return (slideInHorizontally(tween(time, easing = SwiftOut)) { it / part * side } + fadeIn(tween(180, 50)) + scaleIn(tween(time, easing = SwiftOut), 0.96f)) togetherWith
+        (slideOutHorizontally(tween(180, easing = SwiftOut)) { -it / 5 * side } + fadeOut(tween(100)))
 }
 
 /** The red + button. It lands with a bounce and turns while its menu is open. */
@@ -216,7 +226,7 @@ private fun TabBar(chosen: Tab, due: Int, onPick: (Tab) -> Unit) {
             ) {
                 Box {
                     Icon(t.icon, null, Modifier.size(24.dp).scale(lift), tint = color)
-                    if (t.route == Route.Today && due > 0) Text(if (due > 99) "99+" else due.toString(), Modifier.align(Alignment.TopEnd).offset(16.dp, (-3).dp).popIn(300).clip(Slant(4.dp)).background(Water.Red).padding(horizontal = 6.dp).clearAndSetSemantics {}, color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    if (t.route == Route.Today && due > 0) Text(if (due > 99) "99+" else due.toString(), Modifier.align(Alignment.TopEnd).offset(16.dp, (-3).dp).popIn(300).clip(Slant(4.dp)).background(Water.Red).padding(horizontal = 6.dp).clearAndSetSemantics {}, color = Color.White, style = MaterialTheme.typography.labelSmall.copy(fontSize = with(LocalDensity.current) { 12.dp.toSp() }, lineHeight = with(LocalDensity.current) { 16.dp.toSp() }), fontWeight = FontWeight.Bold)
                 }
                 BasicText(stringResource(t.label), style = MaterialTheme.typography.titleSmall.copy(color = color), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(10.sp, MaterialTheme.typography.titleSmall.fontSize))
             }
@@ -233,9 +243,11 @@ private fun Messages(nav: Nav, snack: SnackbarHostState) {
     val res = LocalContext.current.resources
     val m = nav.message
     val splash = LocalSplash.current
+    val haptic = LocalHapticFeedback.current
     LaunchedEffect(m) {
         if (m == null) return@LaunchedEffect
-        if (m is Done && m.message in celebrated) splash.burst()
+        if (m is Done && m.message in celebrated) { splash.burst(); haptic.performHapticFeedback(HapticFeedbackType.Confirm) }
+        else if (m is String) haptic.performHapticFeedback(HapticFeedbackType.Reject)
         val text = when (m) {
             is Done -> when (m.message) {
                 Message.SAVED -> res.getString(R.string.msg_saved)

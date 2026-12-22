@@ -9,6 +9,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -77,7 +78,7 @@ fun TodayScreen() {
                 } else item(key = "summary") {
                     Summary(total, summaryText(context, counts(list)), Modifier.animateItem())
                 }
-                items(list, key = { it.key }) { TodayCard(it, Modifier.animateItem(placementSpec = spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow, IntOffset.VisibilityThreshold))) }
+                itemsIndexed(list, key = { _, it -> it.key }) { i, it -> TodayCard(it, Modifier.animateItem(placementSpec = spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow, IntOffset.VisibilityThreshold)), lead = i == 0) }
                 if (list.isNotEmpty() && total > list.size) item(key = "all") {
                     Box(Modifier.fillMaxWidth().animateItem(), contentAlignment = Alignment.Center) {
                         TextButton({ nav.open(Route.Due()) }, Modifier.heightIn(min = 48.dp)) { Text(pluralStringResource(R.plurals.see_all_waiting, total, total)) }
@@ -168,7 +169,7 @@ private fun ComingRow(item: TodayItem, modifier: Modifier) {
         is TodayItem.Upcoming -> listOf(dayMonth(item.event.date!!), if (item.event.time.isEmpty()) "" else timeText(context, item.event.time), item.event.place)
         else -> emptyList()
     }.filter { it.isNotEmpty() }.joinToString(" · ")
-    ItemRow(itemTitle(context, data, item), modifier, detail = detail, onClick = openRoute(item, person)?.let { r -> { nav.open(r) } }, leading = { Leading(person, itemIcon(item)) })
+    ItemRow(itemTitle(context, data, item), modifier, detail = detail, onClick = openRoute(item, person)?.let { r -> { nav.open(r, "up|" + item.key) } }, leading = { Leading(person, itemIcon(item), flight = "up|" + item.key) })
 }
 
 /** What comes next, for a day with nothing to do. */

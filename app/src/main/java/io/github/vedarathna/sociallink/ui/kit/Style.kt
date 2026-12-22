@@ -1,6 +1,14 @@
 package io.github.vedarathna.sociallink.ui.kit
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.ContentScale
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -35,6 +43,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.ui.theme.BarlowCondensed
+import kotlinx.coroutines.launch
+import kotlin.math.pow
 import io.github.vedarathna.sociallink.ui.theme.Water
 
 /** A box that leans forward: the top edge sits [lean] further right than the bottom edge, whatever the height. */
@@ -55,7 +65,7 @@ fun Modifier.slab(color: Color, lean: Dp, right: Dp = 5.dp, down: Dp = 5.dp) = d
     translate(right.toPx(), down.toPx()) { drawPath(slant(size, lean.toPx()), color) }
 }
 
-/** Large faint letters or numbers behind the content, held inside the right edge. They are decoration and are never read aloud. */
+/** Large faint letters or numbers behind the content: along the top, or in the bottom right corner where a card has buttons and not text. They are decoration and are never read aloud. */
 @Composable
 fun Modifier.ghost(text: String, color: Color, size: Dp = 96.dp, alignEnd: Boolean = true, up: Dp = 0.dp): Modifier {
     val measurer = rememberTextMeasurer()
@@ -66,7 +76,7 @@ fun Modifier.ghost(text: String, color: Color, size: Dp = 96.dp, alignEnd: Boole
         val style = TextStyle(color = color, fontFamily = BarlowCondensed, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, fontSize = size.toSp())
         val laid = measurer.measure(text, style, softWrap = false, maxLines = 1)
         val x = if (alignEnd) this.size.width - laid.size.width - 14.dp.toPx() else 0f
-        val y = if (alignEnd) (this.size.height - laid.size.height) / 2 else -up.toPx()
+        val y = if (alignEnd) this.size.height - laid.size.height + 8.dp.toPx() else -up.toPx()
         drawText(laid, topLeft = Offset(x + (1 - motion.value) * (if (alignEnd) 60 else -90).dp.toPx(), y), alpha = motion.value.coerceIn(0f, 1f))
     }
 }
@@ -81,36 +91,43 @@ fun chipColors() = FilterChipDefaults.filterChipColors(containerColor = Water.In
 val SwiftOut = CubicBezierEasing(.2f, .8f, .2f, 1f)
 
 /** Counts what has come in on one screen, so rows arrive one after another when it opens. */
-class Entrance { private val opened = System.nanoTime(); private var n = 0; internal fun delay(): Int = if (System.nanoTime() - opened > 700_000_000L) 0 else (n++).coerceAtMost(9) * 38 }
+class Entrance {
+    private val opened = System.nanoTime()
+    private var n = 0
+    /** Each gap is shorter than the one before, so the rows read as one wave: 0, 48, 86, 117 and so on, never past 240 ms. */
+    internal fun delay(): Int = if (System.nanoTime() - opened > 700_000_000L) 0 else (240 * (1 - .8f.pow(n++))).toInt()
+}
 
 val LocalEntrance = compositionLocalOf<Entrance?> { null }
 
-/** Gives a screen or sheet its own order of arrival. */
+/** Gives a screen or sheet its own order of arrival. With [play] off everything is simply there, for a screen that was already seen. */
 @Composable
-fun Stage(content: @Composable () -> Unit) = CompositionLocalProvider(LocalEntrance provides remember { Entrance() }, content = content)
+fun Stage(play: Boolean = true, content: @Composable () -> Unit) = CompositionLocalProvider(LocalEntrance provides remember { if (play) Entrance() else null }, content = content)
 
 /** Slides in from the left and fades in, once. Does nothing outside a [Stage]. */
 @Composable
 fun Modifier.entrance(from: Dp = (-46).dp): Modifier {
     val stage = LocalEntrance.current ?: return this
+    val moving = LocalMotion.current
     val at = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { at.animateTo(1f, tween(380, stage.delay(), SwiftOut)) }
-    return graphicsLayer { translationX = (1 - at.value) * from.toPx(); alpha = at.value }
+    LaunchedEffect(Unit) { at.animateTo(1f, tween(320, if (moving) stage.delay() else 0, SwiftOut)) }
+    return graphicsLayer { if (moving) translationX = (1 - at.value) * from.toPx(); alpha = at.value }
 }
 
-/** Grows into place with a little overshoot. */
+/** Appears almost full size and settles with a little overshoot. */
 @Composable
 fun Modifier.popIn(delay: Int = 0): Modifier {
-    val at = remember { Animatable(.3f) }
-    LaunchedEffect(Unit) { kotlinx.coroutines.delay(delay.toLong()); at.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
-    return graphicsLayer { scaleX = at.value; scaleY = at.value }
+    val at = remember { Animatable(.82f) }
+    val seen = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(delay.toLong()); launch { seen.animateTo(1f, tween(120)) }; at.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) }
+    return graphicsLayer { scaleX = at.value; scaleY = at.value; alpha = seen.value }
 }
 
-/** Dips while pressed and springs back. */
+/** Dips at once when pressed and springs back when let go. */
 @Composable
 fun Modifier.press(source: InteractionSource, amount: Float = .94f): Modifier {
     val down by source.collectIsPressedAsState()
-    val s by animateFloatAsState(if (down) amount else 1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "press")
+    val s by animateFloatAsState(if (down) amount else 1f, if (down) tween(90, easing = SwiftOut) else spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "press")
     return graphicsLayer { scaleX = s; scaleY = s; translationX = (1 - s) * 90.dp.toPx() }
 }
 
@@ -121,4 +138,20 @@ fun Modifier.bob(): Modifier {
     val t = rememberInfiniteTransition(label = "bob")
     val y by t.animateFloat(-5f, 5f, infiniteRepeatable(tween(1700), RepeatMode.Reverse), label = "bob")
     return graphicsLayer { translationY = y.dp.toPx(); rotationZ = y * .5f }
+}
+
+/** Where shared pictures are drawn while they fly from one screen to the next. Null where nothing flies. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+val LocalFlight = staticCompositionLocalOf<SharedTransitionScope?> { null }
+
+/** The same picture on two screens has the same [key], and moves and grows from one place to the other. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.flies(key: String?): Modifier {
+    val scope = LocalFlight.current
+    if (key == null || scope == null || !LocalMotion.current) return this
+    return with(scope) {
+        this@flies.sharedBounds(rememberSharedContentState(key), LocalNavAnimatedContentScope.current, enter = fadeIn(tween(160)), exit = fadeOut(tween(160)),
+            boundsTransform = { _, _ -> spring(.78f, Spring.StiffnessMediumLow, Rect.VisibilityThreshold) }, resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.Fit))
+    }
 }

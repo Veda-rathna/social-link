@@ -79,7 +79,7 @@ fun PeopleScreen() {
         val q = query.trim()
         if (q.isNotEmpty()) app.scope.launch { app.repo.prefs.update { p -> p.copy(recentSearches = (listOf(q) + p.recentSearches.filterNot { it.equals(q, true) }).take(6)) } }
         focus.clearFocus()
-        nav.open(Route.Person(c.id))
+        nav.open(Route.Person(c.id), "people|" + c.id)
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -224,7 +224,7 @@ private fun PersonRow(c: Contact, onClick: () -> Unit) {
     var detail = stringResource(R.string.people_detail, rules.topCat(c).label, since)
     val late = rules.isLate(c)
     if (late) detail = stringResource(R.string.people_overdue, detail)
-    ItemRow(c.name, detail = detail, detailColor = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, onClick = onClick, edge = rules.topCat(c).color, leading = { Avatar(c) })
+    ItemRow(c.name, detail = detail, detailColor = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, onClick = onClick, edge = rules.topCat(c).color, leading = { Avatar(c, flight = "people|" + c.id) })
 }
 
 /** "Yesterday" to "yesterday", for use in the middle of a sentence. */

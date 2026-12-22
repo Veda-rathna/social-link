@@ -22,6 +22,22 @@ class MotionTest : ScreenTest() {
         rule.onNode(hasText("People") and hasClickAction()).assertIsSelected()
     }
 
+    @Test fun pictureFliesIntoTheProfile() {
+        open(Route.People); rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Fathima Begum").performClick()
+        frame("motion_fly_1", 90); frame("motion_fly_2", 90); frame("motion_fly_3", 120)
+        rule.mainClock.autoAdvance = true; rule.waitForIdle(); captureScreenRoboImage("build/shots/motion_fly_4.png")
+        rule.onNodeWithContentDescription("Back").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Fathima Begum").assertIsDisplayed()
+    }
+
+    @Test fun finishingTheFirstCardBringsTheNextForward() {
+        open(); rule.onAllNodesWithText("Done")[0].performClick()
+        repeat(10) { rule.waitForIdle(); Thread.sleep(50) }
+        shot("today_next_card")
+        rule.onNodeWithText("Selvi Raman").assertDoesNotExist()
+    }
+
     @Test fun finishingSomething() {
         open(); rule.mainClock.autoAdvance = false
         rule.onAllNodesWithText("Done")[0].performClick()

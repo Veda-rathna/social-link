@@ -41,7 +41,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -130,7 +135,9 @@ private fun Header(c: Contact) {
         RingedAvatar(c)
         Spacer(Modifier.height(14.dp))
         // Focusable so that opening the tablet's second pane never lands on the gift field and opens the keyboard.
-        Text(c.name, Modifier.focusable().entrance((-120).dp).slab(Water.Pink, 18.dp, 6.dp, 6.dp).clip(Slant(18.dp)).background(Water.Paper).padding(horizontal = 30.dp, vertical = 6.dp).semantics { heading() }, color = Water.Ink, style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // The name shrinks before it breaks or is cut off.
+        BasicText(c.name, Modifier.focusable().entrance((-120).dp).slab(Water.Pink, 18.dp, 6.dp, 6.dp).clip(Slant(18.dp)).background(Water.Paper).padding(horizontal = 30.dp, vertical = 6.dp).semantics { heading() }, style = MaterialTheme.typography.headlineLarge.copy(color = Water.Ink, textAlign = TextAlign.Center, lineHeight = 1.05.em, lineBreak = LineBreak.Heading), maxLines = if (c.name.trim().contains(' ')) 3 else 1, overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(18.sp, MaterialTheme.typography.headlineLarge.fontSize, 1.sp))
         Spacer(Modifier.height(10.dp))
         if (c.nick.isNotBlank()) Text(c.nick, style = MaterialTheme.typography.bodyLarge, color = soft, textAlign = TextAlign.Center)
         Text(rules.ranked(c).joinToString(", ") { it.label }, Modifier.entrance().clip(Slant(8.dp)).background(Water.Ink).padding(horizontal = 18.dp, vertical = 3.dp), style = MaterialTheme.typography.titleSmall, color = rules.topCat(c).color, textAlign = TextAlign.Center)
@@ -163,12 +170,13 @@ private fun Header(c: Contact) {
 private fun RingedAvatar(c: Contact) {
     val color = LocalRules.current.topCat(c).color
     val turn = if (LocalMotion.current) rememberInfiniteTransition(label = "ring").animateFloat(0f, 360f, infiniteRepeatable(tween(24_000, easing = LinearEasing)), label = "ring") else remember { mutableFloatStateOf(20f) }
-    Box(Modifier.popIn().size(136.dp).drawBehind {
+    val flight = LocalNav.current.flight.takeIf { LocalFlight.current != null }
+    Box(Modifier.size(136.dp), contentAlignment = Alignment.Center) { Box(Modifier.popIn(if (flight == null) 0 else 140).fillMaxSize().drawBehind {
         val line = Stroke(4.dp.toPx())
         rotate(turn.value) { listOf(0f to 100f, 130f to 60f, 220f to 90f).forEach { (from, sweep) -> drawArc(color, from, sweep, false, style = line) } }
         val gap = 9.dp.toPx()
         rotate(-turn.value * 2) { listOf(20f to 40f, 160f to 110f).forEach { (from, sweep) -> drawArc(Water.Paper, from, sweep, false, Offset(gap, gap), Size(size.width - gap * 2, size.height - gap * 2), 0.6f, Stroke(1.5.dp.toPx())) } }
-    }, contentAlignment = Alignment.Center) { Avatar(c, 104.dp) }
+    }); Avatar(c, 104.dp, flight) }
 }
 
 @Composable

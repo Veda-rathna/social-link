@@ -148,7 +148,7 @@ private fun DrawScope.shard(s: Shard, t: Float, path: Path) {
     }
 }
 
-/** Rings where the screen is touched, and a spray of shards when something is finished. */
+/** Rings where the screen is tapped, and a spray of shards when something is finished. */
 class Splash {
     internal class Ring(val at: Offset, val life: Animatable<Float, *>)
     internal class Spark(val angle: Float, val speed: Float, val size: Float, val spin: Float)
@@ -184,9 +184,14 @@ fun SplashLayer(splash: Splash, on: Boolean, content: @Composable () -> Unit) {
     val path = remember { Path() }
     Box(Modifier.fillMaxSize().pointerInput(splash) {
         awaitPointerEventScope {
+            var tap = false
             while (true) {
                 val e = awaitPointerEvent(PointerEventPass.Initial)
-                if (e.type == PointerEventType.Press) { splash.last = e.changes.first().position; splash.touches++ }
+                val c = e.changes.first()
+                // A ring answers a tap. Scrolling and swiping leave the water alone.
+                if (e.type == PointerEventType.Press) { splash.last = c.position; tap = true }
+                else if (tap && ((c.position - splash.last).getDistance() > viewConfiguration.touchSlop || e.changes.size > 1)) tap = false
+                else if (tap && e.type == PointerEventType.Release) { tap = false; splash.touches++ }
             }
         }
     }) {
@@ -213,14 +218,15 @@ fun SplashLayer(splash: Splash, on: Boolean, content: @Composable () -> Unit) {
     }
 }
 
-/** Slanted bands of colour that sweep over the screen each time [key] changes. */
+/** Slanted bands of colour that sweep over the screen each time [key] changes: in full the first time, and quickly after that. */
 @Composable
 fun Wipe(key: Any?, on: Boolean, backwards: Boolean) {
     val at = remember { Animatable(1f) }
-    val first = remember { booleanArrayOf(true) }
+    val seen = remember { mutableSetOf<Any?>() }
     LaunchedEffect(key) {
-        if (first[0]) { first[0] = false; return@LaunchedEffect }
-        if (on) { at.snapTo(0f); at.animateTo(1f, tween(460, easing = LinearEasing)) }
+        val opening = seen.isEmpty()
+        val fresh = seen.add(key)
+        if (on && !opening) { at.snapTo(0f); at.animateTo(1f, tween(if (fresh) 440 else 260, easing = LinearEasing)) }
     }
     val path = remember { Path() }
     Canvas(Modifier.fillMaxSize()) {
