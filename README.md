@@ -7,11 +7,11 @@
 **Remember who to call, get in touch, and keep what you talked about.**<br>
 A personal contact app, fully native, built with Kotlin and Jetpack Compose.
 
-[![Version](https://img.shields.io/badge/version-0.10.0-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link-android/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.11.0-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link-android/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=12271d)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=12271d)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=12271d)](https://developer.android.com/compose)
-[![Tests](https://img.shields.io/badge/tests-279-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
+[![Tests](https://img.shields.io/badge/tests-299-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
 
 [**Download**](#download) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Design](#design) &nbsp;·&nbsp; [Build](#build-from-source) &nbsp;·&nbsp; [Architecture](#architecture) &nbsp;·&nbsp; [Testing](#testing)
 
@@ -24,7 +24,8 @@ A personal contact app, fully native, built with Kotlin and Jetpack Compose.
 Social Link opens on one question: who should I contact today? It shows whose birthday it is, who you have not talked to
 for a while, and what is coming up.
 
-- **Works offline.** Everything opens from the phone. Changes are sent when there is a connection.
+- **Your data is yours.** It stays on your phone. There is no account and no server. Connect Google to keep a copy in your own Drive.
+- **Works offline.** Everything opens from the phone.
 - **Knows your family.** A family tree shows who is who, from grandparents to cousins.
 - **Quick to use.** Call or message from the list. When you come back, the app asks if you talked and logs it.
 - **Private by design.** It never reads your call log, and names stay hidden on the lock screen unless you allow them.
@@ -70,7 +71,16 @@ for a while, and what is coming up.
 - **Calendar** shows birthdays, anniversaries and events by month
 - **Birthday picker** needs no keyboard and accepts an unknown year
 - **History** lists every call, meeting, message and event
-- **Circles** group people, each with its own colour, shape, emoji or icon, and can be shared with someone else who uses Social Link
+- **Circles** group people, each with its own colour, shape, emoji or icon
+
+### Keep your data to yourself
+
+<img src="docs/screenshots/drive.webp" alt="The start page with Continue with Google and Use without Google, the Google Drive and backup page without and with Google, and the dark theme" width="100%">
+
+- **Start at once:** no account and no password
+- **Continue with Google** keeps a copy in a hidden folder of your own Google Drive. The app cannot see your other files there
+- **Several phones** with the same Google account show the same people, and edits made on both are put together
+- **Backup file:** save everything as one file, and bring it back when you need it
 
 ### Connect your calendar and contacts
 
@@ -81,7 +91,7 @@ for a while, and what is coming up.
 - **Add to Google Calendar:** birthdays and events you save here appear in your calendar, on all your devices
 - **Contact sync:** a new number, email, name, birthday or photo in your phone's contacts is updated here too, and what you typed yourself is kept
 
-Both use what is already on the phone, so there is no second sign-in.
+Both use what is already on the phone, so they need no sign-in.
 
 ### Make it yours
 
@@ -120,7 +130,7 @@ Get the latest signed build from the [**Releases**](https://github.com/Veda-rath
 
 | File | Use it to |
 | :-- | :-- |
-| `SocialLink-0.10.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
+| `SocialLink-0.11.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
 
 Every version is signed with the same key, so a new one installs as an update and keeps your data.
 
@@ -130,7 +140,8 @@ Every version is signed with the same key, so a new one installs as an update an
 
 | Version | Highlights |
 | :-- | :-- |
-| [**0.10.0**](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.10.0) | Google Calendar, and people kept up to date from your contacts |
+| [**0.11.0**](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.11.0) | No account and no server: your data on your phone, and a copy in your own Google Drive |
+| [0.10.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.10.0) | Google Calendar, and people kept up to date from your contacts |
 | [0.9.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.9.0) | Circle badges, starred people, swipes, shortcuts, sharing into the app, and a steady family tree |
 | [0.8.1](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.8.1) | A family tree with branches and portraits, and sample data |
 | [0.8.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.8.0) | Family tree |
@@ -151,8 +162,8 @@ Every version is signed with the same key, so a new one installs as an update an
 | :-- | :-- |
 | Android | 8.0 (API 26) or newer, built for API 37 |
 | Screens | 320 dp phones to tablets, sideways phones, and large text (up to 200%) |
-| Account | A Social Link account. You can create it in the app |
-| Internet | Needed to sign in; after that the app works offline |
+| Account | None. A Google account is optional, for the copy in Google Drive |
+| Internet | Only for Google Drive |
 
 ## Build from source
 
@@ -198,20 +209,21 @@ flowchart LR
     Repo -->|"Flow"| UI
     UI --> Rules["rules/<br>who and what is due"]
     Repo <-->|"saved first"| Db[("phone database")]
-    Repo <-->|"sent when online"| Server[("Social Link server")]
+    Repo <-->|"optional copy"| Drive[("your own Google Drive")]
     Rules --> Work["work/<br>notifications"]
     Rules --> Widget["widget/<br>home screen"]
 ```
 
 | Package | What lives there |
 | :-- | :-- |
-| `data/` | The records, the local database, server calls, saving and syncing |
+| `data/` | The records, the local database, saving, and the copy in Google Drive |
 | `rules/` | Who and what is due, and the family tree. No Android code |
 | `ui/` | The screens, navigation, shared parts (`ui/kit`) and the theme |
 | `work/` | Background sync, the morning summary and reminder alarms |
 | `widget/` | The home screen widget |
 
-Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how saving and syncing work, and the rules a change should follow.
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules a change should follow, and
+[docs/GOOGLE_DRIVE.md](docs/GOOGLE_DRIVE.md) for how syncing works and the one-time Google setup.
 
 <details>
 <summary><b>Tech stack</b></summary>
@@ -222,7 +234,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how saving and syncing wor
 | Language | Kotlin 2.5.0, coroutines, kotlinx.serialization |
 | UI | Jetpack Compose (BOM 2026.12), Material 3, Navigation 3 |
 | Storage | Room 3, DataStore |
-| Networking | OkHttp 5 |
+| Google Drive | OkHttp 5, Google Play services sign-in |
 | Background work | WorkManager, AlarmManager |
 | Widget | Glance 1.2 |
 | Card scan | ML Kit text recognition, on the phone |
@@ -237,7 +249,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how saving and syncing wor
 ./gradlew :app:testDebugUnitTest
 ```
 
-The 279 tests cover the rules, the calendar and contact sync, saving and syncing, and the contrast of every theme.
+The 299 tests cover the rules, the calendar and contact sync, saving to Google Drive from up to three phones, and the contrast of every theme.
 
 ### Screenshots from the tests
 
@@ -251,13 +263,12 @@ shows how to draw them again.
 ## Status
 
 - [x] Today, People, Calendar, Circles and History
-- [x] Offline use and sync
+- [x] Offline use, with an optional copy in Google Drive
 - [x] Reminders, morning summary and widget
 - [x] Import from contacts, photos and themes
 - [x] Family tree
 - [x] Google Calendar and contact sync
-- [ ] Password reset by email (needs server work)
-- [ ] Deleting the account from the app (needs server work)
+- [ ] Google Cloud setup, so that "Continue with Google" works
 - [ ] Google Play listing
 
 The app uses the Onest font under the [SIL Open Font License](licenses/Onest-OFL.txt).

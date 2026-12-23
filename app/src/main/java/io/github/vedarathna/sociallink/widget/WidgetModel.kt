@@ -12,7 +12,7 @@ import java.time.LocalDate
 /** What the widget shows. No Android code, so it can be tested quickly. */
 sealed interface WidgetModel {
     /** No names are shown. */
-    data object SignedOut : WidgetModel
+    data object NotStarted : WidgetModel
     /** [next] is the next date or event, when there is one. */
     class Clear(val next: TodayItem?) : WidgetModel
     class Due(val counts: Counts, val rows: List<WidgetRow>, val more: Int) : WidgetModel
@@ -21,8 +21,8 @@ sealed interface WidgetModel {
 /** [call] or [wish] says which button the row has; [contact] is who it acts on. */
 class WidgetRow(val item: TodayItem, val contact: Contact?, val call: Boolean, val wish: Boolean)
 
-fun widgetModel(data: Snapshot, today: LocalDate, signedIn: Boolean, maxRows: Int): WidgetModel {
-    if (!signedIn) return WidgetModel.SignedOut
+fun widgetModel(data: Snapshot, today: LocalDate, started: Boolean, maxRows: Int): WidgetModel {
+    if (!started) return WidgetModel.NotStarted
     val rules = Rules(data, today)
     val list = rules.todayList()
     if (list.isEmpty()) return WidgetModel.Clear(rules.comingUp(366).firstOrNull())

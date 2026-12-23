@@ -56,14 +56,14 @@ class PeopleTest : ScreenTest() {
     /** Everyone is reachable when a group is longer than what it first shows. */
     @Test fun longGroupOpens() {
         val many = LinkedHashMap(Sample.items()); (1..19).forEach { n -> many["x$n"] = kotlinx.serialization.json.JsonObject(emptyMap()).edit("id" to "x$n", "kind" to "contact", "name" to "Friend number $n", "cats" to listOf("friend"), "added" to java.time.Instant.parse("2026-12-20T00:00:00Z").toEpochMilli()) }
-        open(Route.People, container = testContainer(FakeApi(many))); shot("people_many")
+        open(Route.People, container = testContainer(Start(many))); shot("people_many")
         rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText("more, all fine", substring = true))
         rule.onNodeWithText("16 more, all fine").performClick(); settle()
         rule.onAllNodes(hasScrollToNodeAction()).onLast().performScrollToNode(hasText("Show less"))
         rule.onNodeWithText("Friend number 9").assertExists(); shot("people_many_open")
     }
 
-    @Test fun empty() { open(Route.People, container = testContainer(FakeApi())); shot("people_empty") }
+    @Test fun empty() { open(Route.People, container = testContainer()); shot("people_empty") }
 
     @Test fun arun() {
         open(Route.People, Route.Person("arun"))
@@ -165,7 +165,7 @@ class PeopleTest : ScreenTest() {
     }
 
     @Test fun didYouTalk() {
-        open(Route.People, container = testContainer(FakeApi(Sample.items())) { it.copy(askAbout = "arun", askType = "call", askAt = System.currentTimeMillis() - 10_000) })
+        open(Route.People, container = testContainer(Start(Sample.items())) { it.copy(askAbout = "arun", askType = "call", askAt = System.currentTimeMillis() - 10_000) })
         until { rule.onAllNodesWithText("Did you talk to Arun?").fetchSemanticsNodes().isNotEmpty() }
         shot("did_you_talk")
         tap("Yes, log it")

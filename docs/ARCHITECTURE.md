@@ -6,7 +6,7 @@ How the app is put together, and the rules a change should follow. For building 
 
 All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 
-- `data/`: the records, the local database, saving and syncing with the server.
+- `data/`: the records, the local database, saving, and the copy in Google Drive ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md)).
 - `rules/`: the decisions about who and what is due (birthdays, keep-in-touch goals, missed items). No Android code, so it is quick to test.
 - `ui/`: the screens, navigation, shared components (`ui/kit`) and the theme.
 - `work/`: background work.
@@ -18,7 +18,7 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 - Everything sits on cards (`Panel`, `TitledPanel`, and `cardItems` for long lists). Colours, type and shapes are in `ui/theme/Theme.kt`.
 - Light and dark versions follow the phone, or the choice under More. Both use the same roles, so a screen never names a colour itself.
 - No screen needs a photo of a person. One is shown only when it was added, always at the end of a row, so names stay in line.
-- Photos are kept small (a person's is at most 10,000 characters, see `ui/kit/Photos.kt`) because the server sends every record in one reply of at most 4.5 MB.
+- Photos are kept small (a person's is at most 10,000 characters, see `ui/kit/Photos.kt`) because every save to Google Drive holds all records.
 - The colour themes are the green one with its hue moved (`Look` in `ui/theme/Theme.kt`). Each has its own colour for "time to call". A test checks the contrast of each.
 - The main button is at the bottom, where a thumb reaches: + in the tab bar, Save under a form (`BottomButton`). Spacing keeps to a 4 dp grid.
 - Dates near today use Android's calendar. Birthdays use wheels (`ui/kit/Dates.kt`). Neither opens the keyboard.
@@ -44,9 +44,9 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 
 ## Circles, stars and removing data
 
-- A circle keeps its badge in `shape` and `mark` ("" = first letter, `none`, `emoji:...`, `icon:...`). The server sends only the name, colour, text and members of a shared circle, so the other person sees the first letter.
+- A circle keeps its badge in `shape` and `mark` ("" = first letter, `none`, `emoji:...`, `icon:...`).
 - A starred person has `"star": true`.
-- "Remove everything" deletes all records of the account, also on the server. The account, settings and circles shared by others stay.
+- "Remove everything" deletes all records, also in Google Drive with its older copies, and on the other phones. The settings stay.
 
 ## Messages
 
@@ -54,11 +54,11 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 
 ## Google Calendar
 
-- It goes through Android's own calendar (`CalendarContract`), which the phone keeps the same as Google Calendar. There is no Google sign-in and no key. `data/PhoneCalendar.kt` reads and writes it; tests replace `PhoneCalendar.source`.
+- It goes through Android's own calendar (`CalendarContract`), which the phone keeps the same as Google Calendar. It needs no Google sign-in, and has nothing to do with Google Drive. `data/PhoneCalendar.kt` reads and writes it; tests replace `PhoneCalendar.source`.
 - Reading: events are shown and never saved or sent, unless the user logs a meeting. `EventPeople` finds who an event is with by a guest's email, a full name in the title, or a first name or nickname that only one person has.
 - Writing is one way, from the app to the calendar. `planCalendar` compares what should be there with what is. This phone keeps a list of what it added and removes only those. Each entry also has `sociallink:<id>` in its description, so another phone or a new installation finds it and does not add it twice.
 - An entry the user deletes in the calendar stays deleted until it changes in the app. Sample people are never written.
-- Signing out removes the entries first, because the list of them goes too.
+- "Clear this phone" removes the entries first, because the list of them goes too.
 
 ## Contact sync
 
@@ -74,13 +74,14 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 
 ## Reminders, notes and visiting cards
 
-- A reminder is saved as an `event` with `"reminder": true`, because the server has no kind of its own for it.
+- A reminder is saved as an `event` with `"reminder": true`.
 - A reminder with a time gets its own alarm (`work/ReminderAlarm.kt`). It is on time to the minute when the person allows exact alarms, and may be up to about ten minutes late otherwise, or later while the phone sleeps deeply.
 - A note is added to the person's `notes` field as a dated line.
 - A visiting card is read on the phone with Google ML Kit. `rules/VisitingCard.kt` sorts the text into fields. The part of ML Kit that reports usage statistics is removed in the manifest.
 
 ## How saving and syncing work
 
-Every change is saved on the phone first, then sent to the server when there is a connection. Screens read from the phone's copy and never wait for the network.
+Every change is saved on the phone first (`Repo.change`). Screens read from the phone and never wait for the network. There is no account and no server: with Google connected, a copy goes to the person's own Google Drive, and
+changes from their other phones come in the same way. How that works, and the setup it needs, is in [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md).
 
-When the server's records come in, fields changed on the phone that have not been sent yet are kept. Other fields take the server's value. If something was deleted on either side, the deletion stands. Changes the server refuses are kept on the phone, and the user can try them again or throw them away and take the server's version.
+A `RecordRow` keeps `data` (what the user sees) and `base` (what is in Drive), so a merge knows which side changed a field. A record with fields this version does not know keeps them.

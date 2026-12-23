@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The server already holds the data, so nothing is copied to cloud backup or a new phone. -->
+<!-- Android's own backup copies nothing. A copy goes only where the person puts it: their Google Drive or a backup file. -->
 <data-extraction-rules>
     <cloud-backup><exclude domain="root" /><exclude domain="file" /><exclude domain="database" /><exclude domain="sharedpref" /><exclude domain="external" /></cloud-backup>
     <device-transfer><exclude domain="root" /><exclude domain="file" /><exclude domain="database" /><exclude domain="sharedpref" /><exclude domain="external" /></device-transfer>

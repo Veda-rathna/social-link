@@ -32,11 +32,11 @@ class TodayTest : ScreenTest() {
         scrollTo("Show less"); settle(); shot("today_coming_up")
     }
 
-    @Test fun noPeople() { open(container = testContainer(FakeApi())); shot("today_empty") }
+    @Test fun noPeople() { open(container = testContainer()); shot("today_empty") }
 
     @Test fun nothingDue() {
         val all = Sample.items()
-        val api = FakeApi(LinkedHashMap(all.filter { it.key == "karthik" || it.key == "i8" }))
+        val api = Start(LinkedHashMap(all.filter { it.key == "karthik" || it.key == "i8" }))
         api.items["i8"] = api.items["i8"]!!.edit("date" to TODAY)
         api.items["karthik"] = api.items["karthik"]!!.edit("birthday" to TODAY.plusDays(30).withYear(1980))
         open(container = testContainer(api)); shot("today_nothing_due")

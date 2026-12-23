@@ -46,23 +46,13 @@ private fun entry(name: String, phone: String = "") = name.trim().replace('\t', 
 
 @Composable
 internal fun FirstSteps() {
-    val app = LocalApp.current
     val data = LocalData.current
-    val phone = LocalPhone.current
-    val sync by app.repo.sync.collectAsState()
-    // Which steps to show is decided once, after the first sync has shown whether the account already has people.
-    var existing by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    val ready = !sync.running && (data.contacts.isNotEmpty() || phone.lastSync > 0 || sync.error != null)
-    LaunchedEffect(ready) { if (ready && existing == null) existing = data.contacts.isNotEmpty() }
+    // Which steps to show is decided once: someone whose people came from Google Drive only chooses the reminder.
+    val has = rememberSaveable { data.contacts.isNotEmpty() }
     var step by rememberSaveable { mutableIntStateOf(1) }
     var people by rememberSaveable { mutableStateOf(listOf<String>()) }
     var keep by rememberSaveable { mutableStateOf("14") }
 
-    val has = existing
-    if (has == null) {
-        AuthPage(center = true) { Busy(stringResource(R.string.step_loading)) }
-        return
-    }
     val now = if (has) 3 else step
     val back: (() -> Unit)? = when {
         has || now == 1 -> null

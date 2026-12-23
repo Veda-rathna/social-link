@@ -24,7 +24,7 @@ import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
 import kotlinx.coroutines.launch
 
-fun eventRoute(e: Event) = Route.EditEvent(e.id, ownerId = e.share?.ownerId, circleId = e.share?.group?.id)
+fun eventRoute(e: Event) = Route.EditEvent(e.id)
 
 /** Where tapping a card goes. */
 fun openRoute(item: TodayItem, person: Contact?): Route? = when (item) {

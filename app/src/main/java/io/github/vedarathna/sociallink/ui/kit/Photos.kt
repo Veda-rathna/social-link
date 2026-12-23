@@ -34,7 +34,7 @@ private fun decode(data: String): ImageBitmap? = runCatching {
 }.getOrNull()
 
 /*
- * The server sends every record in one reply of at most 4.5 MB, so photos are kept small: a few hundred people with a photo take about 2 MB.
+ * Every save to Google Drive holds all photos, so they are kept small: a few hundred people with a photo take about 2 MB.
  */
 /** Reads a picked photo as a square of 192 px. [many] makes it a little smaller, for bringing in a whole phone book. */
 suspend fun personPhoto(context: Context, uri: Uri, many: Boolean = false): String? = shrink(context, uri, if (many) 160 else 192, square = true, maxChars = if (many) 7_000 else 10_000)
@@ -43,7 +43,7 @@ suspend fun memoryPhoto(context: Context, uri: Uri): String? = shrink(context, u
 
 /** The most that all photos together may take, in characters. */
 const val PHOTO_ROOM = 3_400_000
-/** False when one more photo could make the server's reply too large. */
+/** False when one more photo would make every save to Google Drive slow. */
 fun Snapshot.hasRoomFor(photo: String, instead: String = "") = photo.length <= instead.length || photoSize - instead.length + photo.length <= PHOTO_ROOM
 
 /** A picked or taken picture, turned the right way up and less than twice [size] px on the long side. */
@@ -61,7 +61,7 @@ private fun decodeUpright(context: Context, uri: Uri, size: Int, square: Boolean
     return if (turn == 0f) bmp else Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(turn) }, true)
 }
 
-/** About a third smaller than JPEG. The website shows it too. */
+/** About a third smaller than JPEG. */
 @Suppress("DEPRECATION") private val WEBP = if (android.os.Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
 
 private suspend fun shrink(context: Context, uri: Uri, size: Int, square: Boolean, maxChars: Int): String? = withContext(Dispatchers.IO) {

@@ -1,8 +1,6 @@
 package io.github.vedarathna.sociallink.data
 
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import android.telephony.TelephonyManager
 import android.util.Base64
 import androidx.datastore.core.DataStore
@@ -15,43 +13,39 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.security.KeyStore
 import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Encrypts the sign-in key with a key that never leaves the Android Keystore. */
-interface Vault { fun lock(s: String): String; fun open(s: String): String? }
+/** Opens the sign-in key of the old account, which was encrypted with a key that never leaves the Android Keystore. */
+interface Vault { fun open(s: String): String?; fun forget() {} }
 
 object KeystoreVault : Vault {
     private const val ALIAS = "sociallink-session"
-    private fun key(): SecretKey {
-        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
-        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
-            init(KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build())
-        }.generateKey()
-    }
-    override fun lock(s: String): String {
-        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
-        return Base64.encodeToString(c.iv, Base64.NO_WRAP) + "." + Base64.encodeToString(c.doFinal(s.toByteArray()), Base64.NO_WRAP)
-    }
+    private fun store() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
     override fun open(s: String): String? = runCatching {
         val (iv, body) = s.split('.').map { Base64.decode(it, Base64.NO_WRAP) }
-        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv)) }
+        val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, store().getKey(ALIAS, null) as SecretKey, GCMParameterSpec(128, iv)) }
         String(c.doFinal(body))
     }.getOrNull()
+    override fun forget() { runCatching { store().deleteEntry(ALIAS) } }
 }
 
-/** Settings that belong to this phone only. Settings shared with the website are in [Settings]. */
+/** What the phone knows about the copy in Google Drive. [account] = whose Drive the records were last compared with, [mark] = the copy they match. */
+class DriveState(val account: String, val mark: String, val purge: Boolean)
+
+/** Settings that belong to this phone only. Settings that go along to another phone are in [Settings]. */
 data class PhoneSettings(
-    val userId: String = "",
-    val userName: String = "",
-    val email: String = "",
-    /** False after the session ended. The data stays until the same person signs in or signs out. */
-    val hasSession: Boolean = false,
+    /** The Google account whose Drive keeps a copy, or empty. */
+    val google: String = "",
+    val googleName: String = "",
+    /** Google wants the person to agree again. Nothing goes to Drive until then. */
+    val signInAgain: Boolean = false,
+    /** The data came from the old account, and the person has not been told yet where it is now. */
+    val justMoved: Boolean = false,
     val welcomeDone: Boolean = false,
     /** Morning summary time in minutes after midnight. */
     val summaryMinute: Int = 8 * 60,
@@ -85,7 +79,7 @@ data class PhoneSettings(
     val contactsAt: Long = 0,
     val contactsChanged: Int = 0,
     val contactsChangedAt: Long = 0,
-) { val signedIn get() = userId.isNotEmpty() }
+)
 
 private val Context.store by preferencesDataStore("phone")
 
@@ -93,11 +87,15 @@ class Prefs(private val ds: DataStore<Preferences>, private val vault: Vault, pr
     constructor(context: Context, vault: Vault = KeystoreVault) : this(context.applicationContext.store, vault, guessCountryCode(context))
 
     private object K {
-        val user = stringPreferencesKey("user"); val name = stringPreferencesKey("name"); val email = stringPreferencesKey("email")
-        val token = stringPreferencesKey("token"); val welcome = booleanPreferencesKey("welcome"); val minute = intPreferencesKey("minute")
+        val google = stringPreferencesKey("google"); val googleName = stringPreferencesKey("googleName"); val again = booleanPreferencesKey("again")
+        val drive = stringPreferencesKey("drive"); val mark = stringPreferencesKey("driveMark"); val purge = booleanPreferencesKey("drivePurge"); val moved = booleanPreferencesKey("moved")
+        /** Only in data from 0.10 and earlier. */
+        val oldUser = stringPreferencesKey("user"); val oldName = stringPreferencesKey("name"); val oldEmail = stringPreferencesKey("email"); val oldKey = stringPreferencesKey("token"); val oldShares = stringPreferencesKey("shares")
+        val oldSince = longPreferencesKey("oldSince")
+        val welcome = booleanPreferencesKey("welcome"); val minute = intPreferencesKey("minute")
         val on = booleanPreferencesKey("on"); val names = booleanPreferencesKey("names"); val cc = stringPreferencesKey("cc")
         val sync = longPreferencesKey("sync"); val ask = stringPreferencesKey("ask"); val askType = stringPreferencesKey("askType"); val askAt = longPreferencesKey("askAt")
-        val recent = stringPreferencesKey("recent"); val shares = stringPreferencesKey("shares"); val theme = stringPreferencesKey("theme"); val look = stringPreferencesKey("look")
+        val recent = stringPreferencesKey("recent"); val theme = stringPreferencesKey("theme"); val look = stringPreferencesKey("look")
         val calShown = booleanPreferencesKey("calShown"); val calHidden = stringSetPreferencesKey("calHidden"); val calTo = stringPreferencesKey("calTo")
         val calDates = booleanPreferencesKey("calDates"); val calEvents = booleanPreferencesKey("calEvents"); val calSkip = stringSetPreferencesKey("calSkip")
         val conSync = booleanPreferencesKey("conSync"); val conAt = longPreferencesKey("conAt"); val conChanged = intPreferencesKey("conChanged"); val conChangedAt = longPreferencesKey("conChangedAt")
@@ -106,7 +104,7 @@ class Prefs(private val ds: DataStore<Preferences>, private val vault: Vault, pr
     val flow: Flow<PhoneSettings> = ds.data.map(::read)
 
     private fun read(p: Preferences) = PhoneSettings(
-        userId = p[K.user] ?: "", userName = p[K.name] ?: "", email = p[K.email] ?: "", hasSession = p[K.token] != null,
+        google = p[K.google] ?: "", googleName = p[K.googleName] ?: "", signInAgain = p[K.again] ?: false, justMoved = p[K.moved] ?: false,
         welcomeDone = p[K.welcome] ?: false, summaryMinute = p[K.minute] ?: 480, remindersOn = p[K.on] ?: true,
         namesOnLockScreen = p[K.names] ?: false, countryCode = p[K.cc] ?: defaultCountry, lastSync = p[K.sync] ?: 0,
         askAbout = p[K.ask] ?: "", askType = p[K.askType] ?: "call", askAt = p[K.askAt] ?: 0,
@@ -116,11 +114,11 @@ class Prefs(private val ds: DataStore<Preferences>, private val vault: Vault, pr
         contactSync = p[K.conSync] ?: false, contactsAt = p[K.conAt] ?: 0, contactsChanged = p[K.conChanged] ?: 0, contactsChangedAt = p[K.conChangedAt] ?: 0,
     )
 
-    /** Changes the user-facing settings. Account fields are set by [signIn] and [clear] only. */
+    /** Changes the user-facing settings. What belongs to Google is set by [connect], [disconnect] and [askAgain] only. */
     suspend fun update(change: (PhoneSettings) -> PhoneSettings) {
         ds.edit { p ->
             val n = change(read(p))
-            p[K.welcome] = n.welcomeDone; p[K.minute] = n.summaryMinute; p[K.on] = n.remindersOn; p[K.names] = n.namesOnLockScreen
+            p[K.welcome] = n.welcomeDone; p[K.moved] = n.justMoved; p[K.minute] = n.summaryMinute; p[K.on] = n.remindersOn; p[K.names] = n.namesOnLockScreen
             p[K.cc] = n.countryCode; p[K.sync] = n.lastSync; p[K.ask] = n.askAbout; p[K.askType] = n.askType; p[K.askAt] = n.askAt; p[K.theme] = n.theme; p[K.look] = n.look
             p[K.calShown] = n.calendarShown; p[K.calHidden] = n.calendarHidden; p[K.calTo] = n.calendarTo; p[K.calDates] = n.calendarDates; p[K.calEvents] = n.calendarEvents; p[K.calSkip] = n.calendarSkip
             p[K.conSync] = n.contactSync; p[K.conAt] = n.contactsAt; p[K.conChanged] = n.contactsChanged; p[K.conChangedAt] = n.contactsChangedAt
@@ -128,12 +126,26 @@ class Prefs(private val ds: DataStore<Preferences>, private val vault: Vault, pr
         }
     }
 
-    suspend fun signIn(s: SignIn) { ds.edit { p -> p[K.user] = s.user.id; p[K.name] = s.user.name; p[K.email] = s.user.email; p[K.token] = vault.lock(s.token) } }
-    suspend fun setToken(token: String) { ds.edit { it[K.token] = vault.lock(token) } }
-    suspend fun endSession() { ds.edit { it.remove(K.token) } }
-    suspend fun token(): String? { var t: String? = null; ds.edit { t = it[K.token] }; return t?.let(vault::open) }
-    suspend fun shares(): String? { var t: String? = null; ds.edit { t = it[K.shares] }; return t }
-    suspend fun setShares(json: String) { ds.edit { it[K.shares] = json } }
+    suspend fun drive(): DriveState = ds.data.first().let { DriveState(it[K.drive] ?: "", it[K.mark] ?: "", it[K.purge] ?: false) }
+    suspend fun attach(account: String) { ds.edit { it[K.drive] = account; it.remove(K.mark); it.remove(K.purge) } }
+    suspend fun setMark(mark: String) { ds.edit { it[K.mark] = mark } }
+    suspend fun setPurge(on: Boolean) { ds.edit { it[K.purge] = on } }
+    suspend fun connect(email: String, name: String) { ds.edit { it[K.google] = email; it[K.googleName] = name; it.remove(K.again) } }
+    suspend fun askAgain(on: Boolean) { ds.edit { it[K.again] = on } }
+    suspend fun disconnect() { ds.edit { it.remove(K.google); it.remove(K.googleName); it.remove(K.again) } }
+
+    /** When the update from the old account began, or null when there is none. */
+    suspend fun oldAccountSince(): Long? {
+        var since: Long? = null
+        ds.edit { p -> if (p[K.oldUser] != null) since = p[K.oldSince] ?: System.currentTimeMillis().also { p[K.oldSince] = it } }
+        return since
+    }
+    suspend fun oldKey(): String? = ds.data.first()[K.oldKey]?.let(vault::open)
+    suspend fun forgetOldAccount() {
+        ds.edit { p -> for (k in listOf(K.oldUser, K.oldName, K.oldEmail, K.oldKey, K.oldShares)) p.remove(k); p.remove(K.oldSince); p.remove(K.sync); p[K.moved] = true }
+        vault.forget()
+    }
+
     /** Text one part of the app keeps for itself on this phone. */
     fun note(name: String): Flow<String?> = ds.data.map { it[stringPreferencesKey("note_$name")] }
     suspend fun setNote(name: String, value: String?) { ds.edit { val k = stringPreferencesKey("note_$name"); if (value == null) it.remove(k) else it[k] = value } }

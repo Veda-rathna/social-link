@@ -14,11 +14,10 @@ android {
         applicationId = "io.github.vedarathna.sociallink"
         minSdk = 26
         targetSdk = 37
-        versionCode = 12
-        versionName = "0.10.0"
-        // The server the app talks to. Override with -PserverUrl=https://example.com
-        val server = providers.gradleProperty("serverUrl").orElse("https://social-link-multi.vercel.app").get()
-        buildConfigField("String", "SERVER_URL", "\"$server\"")
+        versionCode = 13
+        versionName = "0.11.0"
+        // Read once after an update from 0.10, see data/OldAccount.kt. The app has no server of its own any more.
+        buildConfigField("String", "OLD_SERVER", "\"https://social-link-multi.vercel.app\"")
     }
 
     // The signing key stays outside the repository: -PkeyFile=/path/key.jks -PkeyPassword=... (alias "sociallink")
@@ -82,6 +81,7 @@ dependencies {
     implementation(libs.glance)
     implementation(libs.glance.material3)
     implementation(libs.okhttp)
+    implementation(libs.play.services.auth)
     implementation(libs.mlkit.text)
     implementation(libs.serialization)
     implementation(libs.coroutines)

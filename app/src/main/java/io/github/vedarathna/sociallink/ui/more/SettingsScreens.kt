@@ -58,7 +58,7 @@ fun ReminderSettingsScreen() {
     }
 
     fun change(f: (PhoneSettings) -> PhoneSettings) { app.scope.launch { app.repo.prefs.update(f); Background.settingsChanged(context.applicationContext) } }
-    // Settings shared with the website are saved quietly: the control itself shows the new value.
+    // Settings that go along to another phone are saved quietly: the control itself shows the new value.
     fun share(vararg fields: Pair<String, Any?>) = app.run { save(settings.with(*fields)) }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
@@ -117,7 +117,7 @@ private fun DayChips(options: List<Int>, chosen: List<Int>, onChange: (List<Int>
     val nav = LocalNav.current
     val keepOne = stringResource(R.string.set_keep_one)
     FlowRow(CardPadding, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Days set elsewhere (on the website) stay visible so they can be removed.
+        // Days set elsewhere stay visible so they can be removed.
         (options + chosen).distinct().sorted().forEach { d ->
             val on = d in chosen
             PickChip(on, if (d == 0) stringResource(R.string.set_same_day) else pluralStringResource(R.plurals.set_days, d, d)) {

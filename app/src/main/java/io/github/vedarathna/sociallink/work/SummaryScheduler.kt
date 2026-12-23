@@ -45,7 +45,7 @@ internal object SummaryScheduler {
         val phone = app.repo.phone.first()
         schedule(context, phone)
         val today = app.today()
-        if (!phone.remindersOn || !phone.signedIn || !Notifications.allowed(context)) return
+        if (!phone.remindersOn || !phone.welcomeDone || !Notifications.allowed(context)) return
         if (store(context).getString("lastDay", null) == today.toString()) return
         val summary = buildSummary(Rules(data, today)) ?: return
         Notifications.post(context, summary, phone)

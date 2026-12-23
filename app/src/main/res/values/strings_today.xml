@@ -82,7 +82,6 @@
     <!-- Widget -->
     <string name="widget_name">Today</string>
     <string name="widget_description">What is due today, with one tap to call or wish</string>
-    <string name="widget_sign_in">Sign in to see today</string>
     <string name="widget_wish">Wish</string>
     <plurals name="widget_more"><item quantity="one">%1$d more</item><item quantity="other">%1$d more</item></plurals>
 
@@ -98,4 +97,5 @@
     <string name="show_less">Show less</string>
     <string name="nobody_waiting">Nobody is waiting for a call.</string>
     <plurals name="talked_week"><item quantity="one">You talked to %1$d person this week.</item><item quantity="other">You talked to %1$d people this week.</item></plurals>
+    <string name="widget_start">Open the app to start</string>
 </resources>

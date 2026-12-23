@@ -59,7 +59,6 @@
     <string name="msg_call_back">Reminder set for tomorrow</string>
     <string name="msg_undone">Undone</string>
     <string name="msg_up_to_date">Up to date</string>
-    <string name="msg_discarded">Discarded</string>
     <string name="msg_photo">Photo saved</string>
     <string name="msg_photo_removed">Photo removed</string>
     <plurals name="msg_photos"><item quantity="one">%1$d photo added</item><item quantity="other">%1$d photos added</item></plurals>

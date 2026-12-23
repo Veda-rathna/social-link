@@ -59,13 +59,13 @@ object Background {
                     .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS).build(),
             )
         }
-        // Signing out must not leave names behind.
-        scope.launch { if (!app.repo.phone.first().signedIn) Notifications.cancelAll(context); ReminderAlarm.update(context, app) }
+        // Clearing the phone must not leave names behind.
+        scope.launch { if (!app.repo.phone.first().welcomeDone) Notifications.cancelAll(context); ReminderAlarm.update(context, app) }
         updateWidget(context)
         updateCalendar(context, app)
     }
 
-    /** New data came from the server: refresh reminders and the widget. */
+    /** New data came from Google Drive: refresh reminders and the widget. */
     fun synced(context: Context) {
         val app = containerOf(context) ?: return
         scope.launch { reschedule(context, app) }

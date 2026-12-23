@@ -31,7 +31,7 @@ class FilterAndRemindersTest : ScreenTest() {
     private fun choose(name: String) { rule.onNodeWithContentDescription("Choose what to show").performClick(); settle(); rule.onNode(hasText(name) and hasClickAction() and hasAnyAncestor(isPopup())).performClick(); settle() }
 
     @Test fun menuAndEachFilter() {
-        open(container = testContainer(FakeApi(withReminders()))); shot("today_reminder")
+        open(container = testContainer(Start(withReminders()))); shot("today_reminder")
         rule.onNodeWithContentDescription("Choose what to show").performClick(); settle(); shot("filter_menu")
         rule.onNode(hasText("Birthdays and dates") and hasAnyAncestor(isPopup())).performClick(); settle(); shot("filter_birthdays")
         rule.onNodeWithText("Selvi Raman").assertExists(); rule.onNodeWithText("Dinner with friends").assertDoesNotExist()
@@ -44,7 +44,7 @@ class FilterAndRemindersTest : ScreenTest() {
     }
 
     @Test fun clearAllAndUndo() {
-        open(container = testContainer(FakeApi(withReminders())))
+        open(container = testContainer(Start(withReminders())))
         choose("Clear all"); shot("clear_all")
         rule.onNode(hasText("Clear all") and hasClickAction()).performClick(); settle()
         rule.onNodeWithText("Nothing to do today").assertExists(); shot("cleared")
@@ -55,7 +55,7 @@ class FilterAndRemindersTest : ScreenTest() {
     }
 
     @Test fun clearOnlyTouchesTheChosenKind() {
-        open(container = testContainer(FakeApi(withReminders())))
+        open(container = testContainer(Start(withReminders())))
         choose("Reminders"); choose("Clear all"); rule.onNode(hasText("Clear all") and hasClickAction()).performClick(); settle()
         assertEquals("met", data().event("n2")!!.status)
         assertEquals("", data().event("n3")!!.status)
@@ -88,11 +88,11 @@ class FilterAndRemindersTest : ScreenTest() {
         assertEquals("Book the hall", r.title); assertEquals(LocalDate.of(2026, 12, 28), r.date)
     }
 
-    @Test fun editReminder() { open(Route.EditEvent("n1"), container = testContainer(FakeApi(withReminders()))); shot("reminder_edit"); rule.onNodeWithText("Mark as done").performClick(); settle(); assertEquals("met", data().event("n1")!!.status) }
+    @Test fun editReminder() { open(Route.EditEvent("n1"), container = testContainer(Start(withReminders()))); shot("reminder_edit"); rule.onNodeWithText("Mark as done").performClick(); settle(); assertEquals("met", data().event("n1")!!.status) }
 
     @Test fun newPersonHasScan() { open(Route.EditPerson()); shot("person_new_scan") }
-    @Test fun largeFont() { RuntimeEnvironment.setFontScale(2f); open(container = testContainer(FakeApi(withReminders()))); shot("reminder_large"); rule.onNodeWithContentDescription("Add").performClick(); settle(); shot("add_menu_large") }
-    @Config(qualifiers = "w1000dp-h700dp") @Test fun tablet() { open(container = testContainer(FakeApi(withReminders()))); rule.onNodeWithContentDescription("Choose what to show").performClick(); settle(); shot("filter_tablet") }
+    @Test fun largeFont() { RuntimeEnvironment.setFontScale(2f); open(container = testContainer(Start(withReminders()))); shot("reminder_large"); rule.onNodeWithContentDescription("Add").performClick(); settle(); shot("add_menu_large") }
+    @Config(qualifiers = "w1000dp-h700dp") @Test fun tablet() { open(container = testContainer(Start(withReminders()))); rule.onNodeWithContentDescription("Choose what to show").performClick(); settle(); shot("filter_tablet") }
 
     @Test fun remindersAreNotEvents() {
         val r = Rules(Snapshot(withReminders().values), TODAY)

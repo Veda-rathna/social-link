@@ -15,8 +15,9 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 
 /**
  * One record on the phone.
- * [data] is what the user sees. [base] is the last version the server confirmed (null = never uploaded).
- * [dirty] = there is a change to upload. [error] = the server refused the last upload.
+ * [data] is what the user sees. [base] is the version that is in Google Drive (null = not there yet).
+ * [dirty] = there is a change that is not in Drive. [error] marks a deleted record that may never have reached Drive;
+ * the name is from the time when a server could refuse a change.
  */
 @Entity(tableName = "records", indices = [Index("dirty")])
 data class RecordRow(

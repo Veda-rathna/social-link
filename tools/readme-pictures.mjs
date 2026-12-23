@@ -21,6 +21,7 @@ const pictures = {
   people: phones('show_people', 'show_person', 'log_time', 'people_ready'),
   family: phones('show_tree', 'show_tree_sheet', 'show_tree_list', 'show_tree_ocean'),
   dates: phones('show_calendar', 'show_history', 'show_circles', 'show_badge'),
+  drive: phones('welcome', 'data_off', 'data_on_clean', 'data_dark'),
   sync: phones('show_gcal', 'show_met2', 'gcal_on', 'show_csync'),
   themes: phones('looks', 'ocean_today', 'violet_people', 'lagoon_person'),
   tablet: tablets('show_tablet', 'show_tree_tablet'),

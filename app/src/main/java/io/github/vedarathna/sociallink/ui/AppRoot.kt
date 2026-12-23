@@ -96,7 +96,7 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
         val stack = rememberNavBackStack(*start.toTypedArray())
         val nav = remember(stack) { Nav(stack) }
         CompositionLocalProvider(LocalApp provides app, LocalData provides data, LocalRules provides rules, LocalPhone provides phone, LocalNav provides nav) {
-            if (!phone.signedIn || !phone.hasSession || !phone.welcomeDone) WelcomeFlow(phone)
+            if (!phone.welcomeDone) WelcomeFlow()
             else {
                 LaunchedEffect(target) {
                     when { target == null -> {}; target.startsWith("person/") -> { nav.tab(Route.People); nav.open(Route.Person(target.substringAfter('/'))) }
@@ -106,6 +106,7 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
                 }
                 Shell(nav, stack, phone)
                 KeepContacts(phone)
+                if (phone.justMoved) MovedSheet()
                 shared?.let { OpenShared(it, sharedUsed) }
             }
         }
@@ -187,7 +188,6 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
                     entry<Route.EditReminder> { EditReminderScreen(null, it.people) }
                     entry<Route.Circles> { CirclesScreen() }
                     entry<Route.CircleDetail> { CircleScreen(it.id) }
-                    entry<Route.SharedCircleDetail> { SharedCircleScreen(it.ownerId, it.id) }
                     entry<Route.EditCircle> { EditCircleScreen(it.id) }
                     entry<Route.History> { HistoryScreen() }
                     entry<Route.ImportContacts> { ImportContactsScreen() }
@@ -196,8 +196,7 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
                     entry<Route.CategorySettings> { CategorySettingsScreen() }
                     entry<Route.CalendarSettings> { CalendarSettingsScreen() }
                     entry<Route.ContactSettings> { ContactSettingsScreen() }
-                    entry<Route.Account> { AccountScreen() }
-                    entry<Route.Backup> { BackupScreen() }
+                    entry<Route.YourData> { YourDataScreen() }
                     entry<Route.Help> { HelpScreen() }
                     entry<Route.About> { AboutScreen() }
                 },
@@ -248,7 +247,7 @@ private fun TabBar(chosen: Tab, due: Int, onAdd: () -> Unit, onPick: (Tab) -> Un
 }
 
 /** What the phone answers with a short buzz. */
-private val finished = setOf(Message.MISSED_LOGGED, Message.IMPORTED, Message.PHOTO_SAVED, Message.PHOTOS_SAVED, Message.SAVED, Message.SAMPLE_ADDED, Message.LOGGED, Message.DONE, Message.CONFIRMED, Message.NOTE_SAVED, Message.CLEARED, Message.STARRED, Message.ALL_REMOVED)
+private val finished = setOf(Message.MISSED_LOGGED, Message.IMPORTED, Message.PHOTO_SAVED, Message.PHOTOS_SAVED, Message.SAVED, Message.SAMPLE_ADDED, Message.LOGGED, Message.DONE, Message.CONFIRMED, Message.NOTE_SAVED, Message.CLEARED, Message.STARRED, Message.ALL_REMOVED, Message.RESTORED)
 
 /** A message with a tick that pops in, so that a finished action is seen at a glance. */
 @Composable
@@ -300,6 +299,7 @@ private fun Messages(nav: Nav, snack: SnackbarHostState) {
                 Message.STARRED -> res.getString(R.string.msg_starred, m.name)
                 Message.UNSTARRED -> res.getString(R.string.msg_unstarred, m.name)
                 Message.CONTACTS_SYNCED -> m.name.toInt().let { res.getQuantityString(R.plurals.msg_contacts, it, it) }
+                Message.RESTORED -> m.name.toInt().let { res.getQuantityString(R.plurals.msg_restored, it, it) }
                 Message.ALL_REMOVED -> res.getString(R.string.msg_wiped)
             }
             else -> m.toString()

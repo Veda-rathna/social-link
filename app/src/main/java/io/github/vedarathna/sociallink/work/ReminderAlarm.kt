@@ -45,7 +45,7 @@ internal object ReminderAlarm {
         val plan = reminderPlan(data, ZoneId.systemDefault(), store.getLong("shownUntil", now), now)
         store.edit().putLong("shownUntil", now).apply()
         alarms.cancel(intent)
-        if (!phone.signedIn || !phone.remindersOn) return@withLock
+        if (!phone.welcomeDone || !phone.remindersOn) return@withLock
         plan.now.forEach { Notifications.remind(context, it, data.names(it.people), phone) }
         val next = plan.next ?: return@withLock
         if (exactAlarmsAllowed(context)) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, intent)

@@ -25,7 +25,7 @@ class EverydayTest : ScreenTest() {
     private fun tap(text: String) { rule.onAllNodesWithText(text).onLast().performClick(); settle() }
     private fun find(text: String) { rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text)); settle() }
     private fun start(target: String? = null, shared: Shared? = null) {
-        app = testContainer(FakeApi(Sample.items()))
+        app = testContainer(Start(Sample.items()))
         rule.setContent { AppRoot(app, target, shared = shared) }
         settle()
     }

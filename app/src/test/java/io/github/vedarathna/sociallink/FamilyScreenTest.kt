@@ -23,7 +23,7 @@ private fun familyItems(): LinkedHashMap<String, JsonObject> = Sample.items().ap
 
 @Config(qualifiers = "w411dp-h891dp-xhdpi")
 class FamilyScreenTest : ScreenTest() {
-    private fun openFamily(look: String = "forest", theme: String = "light", items: LinkedHashMap<String, JsonObject> = familyItems()) = open(Route.FamilyTree(), container = testContainer(FakeApi(items), phone = { it.copy(look = look, theme = theme) }))
+    private fun openFamily(look: String = "forest", theme: String = "light", items: LinkedHashMap<String, JsonObject> = familyItems()) = open(Route.FamilyTree(), container = testContainer(Start(items), phone = { it.copy(look = look, theme = theme) }))
     private fun text(t: String) = rule.onNodeWithText(t)
 
     @Test fun tree() { openFamily(); text("Kamala Devi").assertExists(); rule.onAllNodesWithText("Aunt or uncle").assertCountEquals(2); shot("family-tree") }
@@ -78,7 +78,7 @@ class FamilyScreenTest : ScreenTest() {
     }
 
     @Test fun personPageShowsBothSidesOfAParentLink() {
-        open(Route.Person("dad"), container = testContainer(FakeApi(familyItems())))
+        open(Route.Person("dad"), container = testContainer(Start(familyItems())))
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Connections")); text("Connections").performClick(); rule.waitForIdle()
         text("You").assertExists(); rule.onAllNodesWithText("Child").onFirst().assertExists(); shot("family-connections")
     }

@@ -19,8 +19,8 @@ import java.time.ZonedDateTime
 
 @RunWith(RobolectricTestRunner::class)
 class ReminderTest {
-    private val data by lazy { testContainer(FakeApi(Sample.items())).repo.snapshot.value!! }
-    private val empty by lazy { testContainer(FakeApi()).repo.snapshot.value!! }
+    private val data by lazy { testContainer(Start(Sample.items())).repo.snapshot.value!! }
+    private val empty by lazy { testContainer().repo.snapshot.value!! }
     private val zone = ZoneId.of("Asia/Kolkata")
     private fun at(h: Int, m: Int, day: Int = 22) = ZonedDateTime.of(2026, 12, day, h, m, 0, 0, zone)
     private fun ms(t: ZonedDateTime) = t.toInstant().toEpochMilli()
@@ -56,7 +56,7 @@ class ReminderTest {
         assertEquals(1, m.counts.birthdays)
     }
 
-    @Test fun widgetHidesNamesWhenSignedOut() = assertEquals(WidgetModel.SignedOut, widgetModel(data, TODAY, false, 2))
+    @Test fun widgetHidesNamesWhenNotStarted() = assertEquals(WidgetModel.NotStarted, widgetModel(data, TODAY, false, 2))
 
     @Test fun widgetWithNothingDue() = assertNull((widgetModel(empty, TODAY, true, 2) as WidgetModel.Clear).next)
 

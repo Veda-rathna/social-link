@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Base64
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -20,6 +21,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.R
+import io.github.vedarathna.sociallink.data.PhoneSettings
 import io.github.vedarathna.sociallink.data.SyncState
 import io.github.vedarathna.sociallink.data.hasSample
 import io.github.vedarathna.sociallink.rules.Family
@@ -43,16 +45,17 @@ fun MoreScreen() {
     val phone = LocalPhone.current
     val sync by app.repo.sync.collectAsState()
     var sample by rememberSaveable { mutableStateOf(false) }
+    var code by rememberSaveable { mutableStateOf(false) }
     var wiping by rememberSaveable { mutableStateOf(false) }
     if (sample) SampleDialog { sample = false }
     if (wiping) WipeSheet { wiping = false }
+    if (code) CodeSheet { code = false }
     ListScreen(stringResource(R.string.more_title)) {
-        item { Text(syncText(sync), Modifier.padding(start = 8.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (sync.refused > 0) item { Refused(sync.refused) }
+        item { Text(syncText(sync, phone), Modifier.padding(start = 8.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
 
         item {
             TitledPanel(stringResource(R.string.more_people)) {
-                val n = data.circles.size + data.sharedIn.size
+                val n = data.circles.size
                 val family = remember(data) { Family.of(data).members.size - 1 }
                 Entry(Icons.Rounded.AccountTree, R.string.family_title, if (family == 0) stringResource(R.string.family_detail) else pluralStringResource(R.plurals.people_count_plain, family, family)) { nav.open(Route.FamilyTree()) }
                 Entry(Icons.Rounded.Groups, R.string.more_circles, pluralStringResource(R.plurals.more_circle_count, n, n)) { nav.open(Route.Circles) }
@@ -68,11 +71,12 @@ fun MoreScreen() {
                 Entry(Icons.Rounded.CalendarMonth, R.string.gcal_title, stringResource(when { phone.calendarShown && phone.calendarTo.isNotEmpty() -> R.string.gcal_both; phone.calendarShown -> R.string.gcal_shown; phone.calendarTo.isNotEmpty() -> R.string.gcal_added; else -> R.string.more_off })) { nav.open(Route.CalendarSettings) }
                 Entry(Icons.Rounded.Sync, R.string.csync_title, stringResource(if (phone.contactSync) R.string.csync_on else R.string.more_off)) { nav.open(Route.ContactSettings) }
                 Entry(Icons.Rounded.Label, R.string.more_categories, stringResource(R.string.more_categories_detail)) { nav.open(Route.CategorySettings) }
+                Entry(Icons.Rounded.Phone, R.string.acc_code, if (phone.countryCode.isEmpty()) stringResource(R.string.acc_code_none) else "+" + phone.countryCode) { code = true }
             }
         }
         item {
             TitledPanel(stringResource(R.string.data_title)) {
-                Entry(Icons.Rounded.Save, R.string.more_backup, stringResource(R.string.more_backup_detail)) { nav.open(Route.Backup) }
+                Entry(Icons.Rounded.CloudDone.takeIf { phone.google.isNotEmpty() && !phone.signInAgain } ?: Icons.Rounded.CloudOff, R.string.data_screen, if (phone.signInAgain) stringResource(R.string.drive_again) else phone.google.ifEmpty { stringResource(R.string.drive_off) }) { nav.open(Route.YourData) }
                 val loaded = data.hasSample
                 Entry(if (loaded) Icons.Rounded.CleaningServices else Icons.Rounded.AutoAwesome, if (loaded) R.string.sample_remove else R.string.sample_add, stringResource(if (loaded) R.string.sample_remove_detail else R.string.sample_off)) { sample = true }
                 if (data.contacts.isNotEmpty() || data.interactions.isNotEmpty() || data.events.isNotEmpty() || data.circles.isNotEmpty())
@@ -80,8 +84,7 @@ fun MoreScreen() {
             }
         }
         item {
-            TitledPanel(stringResource(R.string.more_account_help)) {
-                Entry(Icons.Rounded.Person, R.string.more_account, phone.email) { nav.open(Route.Account) }
+            TitledPanel(stringResource(R.string.more_help_title)) {
                 Entry(Icons.AutoMirrored.Rounded.HelpOutline, R.string.more_help, null) { nav.open(Route.Help) }
                 Entry(Icons.Rounded.Info, R.string.more_about, null) { nav.open(Route.About) }
             }
@@ -117,7 +120,7 @@ private fun WipeSheet(onClose: () -> Unit) {
     Sheet(onClose) {
         SheetTitle(stringResource(R.string.wipe_ask))
         Text(stringResource(R.string.wipe_text, counts), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SoftButton(stringResource(R.string.wipe_backup), { onClose(); nav.open(Route.Backup) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Save)
+        SoftButton(stringResource(R.string.wipe_backup), { onClose(); nav.open(Route.YourData) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Save)
         TextBox(typed, { typed = it }, stringResource(R.string.wipe_type), Modifier.padding(top = 8.dp), capitalize = KeyboardCapitalization.None, maxLength = 20)
         SoftButton(stringResource(R.string.wipe_title), { onClose(); app.run({ nav.say(it) }) { removeEverything() } }, Modifier.fillMaxWidth(), danger = true, enabled = typed.trim().equals(stringResource(R.string.wipe_word), true))
     }
@@ -129,32 +132,26 @@ private fun Entry(icon: ImageVector, title: Int, detail: String?, onClick: () ->
         trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
 
 @Composable
-private fun syncText(s: SyncState): String = when {
+private fun syncText(s: SyncState, phone: PhoneSettings): String = when {
+    phone.google.isEmpty() -> stringResource(R.string.more_saved_phone)
+    phone.signInAgain -> stringResource(R.string.drive_again_text)
     s.running -> stringResource(R.string.more_saving)
-    s.waiting > 0 -> pluralStringResource(R.plurals.more_waiting, s.waiting, s.waiting)
     s.error != null -> stringResource(R.string.more_sync_error, s.error)
-    s.refused > 0 -> pluralStringResource(R.plurals.more_refused, s.refused, s.refused)
+    s.waiting > 0 -> pluralStringResource(R.plurals.more_waiting, s.waiting, s.waiting)
     else -> stringResource(R.string.more_saved)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** The country code for WhatsApp numbers saved without one. */
 @Composable
-private fun Refused(count: Int) {
+private fun CodeSheet(onClose: () -> Unit) {
     val app = LocalApp.current
-    val nav = LocalNav.current
-    val trying = stringResource(R.string.more_saving)
-    val gone = stringResource(R.string.msg_discarded)
-    var asking by rememberSaveable { mutableStateOf(false) }
-    Panel(Modifier.padding(bottom = CardGap)) {
-        Text(pluralStringResource(R.plurals.more_refused, count, count), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MainButton(stringResource(R.string.more_retry), { nav.say(trying); app.scope.launch { app.repo.retryRefused(); app.repo.syncSoon() } })
-            TextButton({ asking = true }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.more_discard)) }
-        }
+    val phone = LocalPhone.current
+    var typed by rememberSaveable { mutableStateOf(phone.countryCode) }
+    Sheet(onClose) {
+        SheetTitle(stringResource(R.string.acc_code))
+        TextBox(typed, { v -> typed = v.filter { it.isDigit() } }, stringResource(R.string.acc_code), helper = stringResource(R.string.acc_code_helper), keyboard = KeyboardType.Number, maxLength = 4)
+        MainButton(stringResource(R.string.save), { val saved = typed; app.scope.launch { app.repo.prefs.update { it.copy(countryCode = saved) } }; onClose() }, Modifier.fillMaxWidth())
     }
-    if (asking) ConfirmDialog(stringResource(R.string.more_discard_title), stringResource(R.string.more_discard_text), stringResource(R.string.more_discard),
-        { asking = false; app.scope.launch { app.repo.discardRefused(); nav.say(gone) } }, { asking = false })
 }
 
 /** False when no app on the phone can do it. */

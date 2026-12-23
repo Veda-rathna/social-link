@@ -4,11 +4,7 @@ import kotlinx.serialization.json.JsonObject
 import java.time.LocalDate
 
 /** Everything the screens show, held in memory and replaced as a whole after each change. */
-class Snapshot(
-    records: Collection<JsonObject>,
-    val sharedIn: List<SharedCircle> = emptyList(),
-    val sharedOut: List<ShareOut> = emptyList(),
-) {
+class Snapshot(records: Collection<JsonObject>) {
     val contacts: List<Contact>
     val interactions: List<Interaction>
     val events: List<Event>
@@ -51,9 +47,6 @@ class Snapshot(
     fun reminderState(key: String): ReminderState? = states["rs_$key"]
     fun catchUpState(contactId: String): ReminderState? = states["kt_$contactId"]
 
-    /** Own events plus events of circles shared with this account. */
-    val allEvents: List<Event> by lazy { (events + sharedIn.flatMap { it.events }).sortedWith(compareBy({ it.date ?: LocalDate.MAX }, { it.time })) }
-
     private val lastTalk: Map<String, LocalDate> by lazy {
         val m = HashMap<String, LocalDate>()
         for (x in interactions) if (!x.missed) for (p in x.people) m.putIfAbsent(p, x.date!!)
@@ -69,7 +62,7 @@ class Snapshot(
     fun giftsFor(contactId: String): List<Gift> = gifts.filter { it.contact == contactId }.sortedWith(compareBy<Gift> { it.given.isNotEmpty() }.thenByDescending { it.created })
     fun memoriesOf(contactId: String): List<Memory> = memories.filter { it.contact == contactId && it.date != null }.sortedByDescending { it.date }
     fun relationsOf(contactId: String): List<Relation> = relations.filter { it.a == contactId || it.b == contactId }
-    /** How many characters all photos take. The server sends everything in one reply, which has a size limit. */
+    /** How many characters all photos take. They go to Google Drive with every save, so they have a limit. */
     val photoSize: Int by lazy { contacts.sumOf { it.photo.length } + memories.sumOf { it.photo.length } }
     /** "Arun, Selvi" from a list of person ids. Unknown ids are skipped. */
     fun names(ids: List<String>): String = ids.mapNotNull { contact(it)?.name }.joinToString(", ")

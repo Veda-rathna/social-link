@@ -36,7 +36,7 @@
     <string name="wipe_title">Remove everything</string>
     <string name="wipe_detail">Your own data and the sample data</string>
     <string name="wipe_ask">Remove everything?</string>
-    <string name="wipe_text">This deletes %1$s, and all events, reminders, circles, family links, gifts and memories. They go from your account too, so every device you use it on loses them. Your account and settings stay.</string>
+    <string name="wipe_text">This deletes %1$s, and all events, reminders, circles, family links, gifts and memories. With Google Drive connected they go from there too, and from every phone you use it on. Your settings stay.</string>
     <string name="wipe_counts">%1$s and %2$s</string>
     <plurals name="wipe_talks"><item quantity="one">%1$d talk</item><item quantity="other">%1$d talks</item></plurals>
     <string name="wipe_backup">Save a backup first</string>

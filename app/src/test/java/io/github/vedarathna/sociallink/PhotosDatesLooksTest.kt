@@ -128,8 +128,8 @@ class PhotosDatesLooksTest : ScreenTest() {
         assertTrue("room for 400 people", 400 * 7_000 < PHOTO_ROOM && PHOTO_ROOM < 4_500_000)
     }
 
-    private fun withPhotos(vararg who: String): FakeApi {
-        val api = FakeApi(Sample.items())
+    private fun withPhotos(vararg who: String): Start {
+        val api = Start(Sample.items())
         val tones = listOf(0xFF7A9E8C, 0xFFB08D6A, 0xFF7C8FB5, 0xFFA97F9A)
         runBlocking { who.forEachIndexed { i, id -> api.items[id] = api.items[id]!!.edit("photo" to personPhoto(context, picture(id, tone = tones[i % 4].toInt()))) } }
         return api
@@ -200,9 +200,9 @@ class PhotosDatesLooksTest : ScreenTest() {
             assertEquals(own.size, own.toSet().size)
         }
     }
-    @Test fun lagoonToday() { open(container = testContainer(FakeApi(Sample.items()), phone = { it.copy(look = "lagoon") })); shot("lagoon_today") }
-    @Test fun violetToday() { open(container = testContainer(FakeApi(Sample.items()), phone = { it.copy(look = "violet") })); shot("violet_today") }
-    @Test fun graphiteToday() { open(container = testContainer(FakeApi(Sample.items()), phone = { it.copy(look = "graphite") })); shot("graphite_today") }
+    @Test fun lagoonToday() { open(container = testContainer(Start(Sample.items()), phone = { it.copy(look = "lagoon") })); shot("lagoon_today") }
+    @Test fun violetToday() { open(container = testContainer(Start(Sample.items()), phone = { it.copy(look = "violet") })); shot("violet_today") }
+    @Test fun graphiteToday() { open(container = testContainer(Start(Sample.items()), phone = { it.copy(look = "graphite") })); shot("graphite_today") }
 
     @Test fun choosingALook() {
         open(Route.More, Route.Appearance); shot("looks")
@@ -217,7 +217,7 @@ class PhotosDatesLooksTest : ScreenTest() {
     @Test fun looksOnScreens() {
         open(Route.People, container = testContainer(withPhotos("arun", "divya"), phone = { it.copy(look = "violet") })); settle(); shot("violet_people")
     }
-    @Test fun oceanToday() { open(container = testContainer(FakeApi(Sample.items()), phone = { it.copy(look = "ocean") })); shot("ocean_today") }
-    @Test fun lagoonDark() { open(Route.People, Route.Person("arun"), container = testContainer(FakeApi(Sample.items()), phone = { it.copy(look = "lagoon", theme = "dark") })); shot("lagoon_person") }
-    @Test fun graphiteCalendar() { open(Route.Calendar, container = testContainer(FakeApi(Sample.items()), phone = { it.copy(look = "graphite") })); shot("graphite_calendar") }
+    @Test fun oceanToday() { open(container = testContainer(Start(Sample.items()), phone = { it.copy(look = "ocean") })); shot("ocean_today") }
+    @Test fun lagoonDark() { open(Route.People, Route.Person("arun"), container = testContainer(Start(Sample.items()), phone = { it.copy(look = "lagoon", theme = "dark") })); shot("lagoon_person") }
+    @Test fun graphiteCalendar() { open(Route.Calendar, container = testContainer(Start(Sample.items()), phone = { it.copy(look = "graphite") })); shot("graphite_calendar") }
 }

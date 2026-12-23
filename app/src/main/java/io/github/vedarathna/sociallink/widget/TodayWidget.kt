@@ -96,7 +96,7 @@ private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings
     val size = LocalSize.current
     // A row is about 52 dp; the header and the "more" line need about 64 dp.
     val rows = ((size.height.value - 64) / 52).toInt().coerceIn(1, 6)
-    val model = widgetModel(data, today, phone.signedIn, rows)
+    val model = widgetModel(data, today, phone.welcomeDone, rows)
     val open = actionStartActivity(Intent(context, MainActivity::class.java).putExtra(MainActivity.TARGET, "today").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
 
     Column(
@@ -111,7 +111,7 @@ private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings
             }
         }
         when (model) {
-            WidgetModel.SignedOut -> Message(context.getString(R.string.widget_sign_in), null, text, soft)
+            WidgetModel.NotStarted -> Message(context.getString(R.string.widget_start), null, text, soft)
             is WidgetModel.Clear -> Message(
                 context.getString(R.string.nothing_title),
                 when (val n = model.next) {

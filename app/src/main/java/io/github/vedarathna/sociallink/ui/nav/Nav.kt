@@ -33,13 +33,12 @@ import androidx.compose.runtime.mutableStateMapOf
     @Serializable data class LinkPeople(val personId: String) : Route
     /** [focus] is the person to start at. */
     @Serializable data class FamilyTree(val focus: String? = null) : Route
-    /** [id] null = a new event. [ownerId] and [circleId] are set for an event in a circle shared with this account. */
-    @Serializable data class EditEvent(val id: String? = null, val date: String? = null, val people: List<String> = emptyList(), val ownerId: String? = null, val circleId: String? = null) : Route
+    /** [id] null = a new event, for the circle [circleId] when there is one. */
+    @Serializable data class EditEvent(val id: String? = null, val date: String? = null, val people: List<String> = emptyList(), val circleId: String? = null) : Route
     /** A new reminder. An existing one is opened with [EditEvent]. */
     @Serializable data class EditReminder(val people: List<String> = emptyList()) : Route
     @Serializable data object Circles : Route
     @Serializable data class CircleDetail(val id: String) : Route
-    @Serializable data class SharedCircleDetail(val ownerId: String, val id: String) : Route
     @Serializable data class EditCircle(val id: String? = null) : Route
     @Serializable data object History : Route
     /** Choosing people, and photos, from the phone's contacts. */
@@ -49,8 +48,8 @@ import androidx.compose.runtime.mutableStateMapOf
     @Serializable data object CategorySettings : Route
     @Serializable data object CalendarSettings : Route
     @Serializable data object ContactSettings : Route
-    @Serializable data object Account : Route
-    @Serializable data object Backup : Route
+    /** Google Drive and the backup file. */
+    @Serializable data object YourData : Route
     @Serializable data object Help : Route
     @Serializable data object About : Route
 }

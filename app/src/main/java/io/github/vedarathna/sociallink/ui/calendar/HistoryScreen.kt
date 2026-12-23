@@ -30,9 +30,9 @@ private fun history(data: Snapshot, filter: Filter, today: LocalDate): List<Pair
     val talks = data.interactions.filter {
         when (filter) { Filter.ALL -> true; Filter.CALLS -> it.type == "call" || it.type == "video call"; Filter.MEETINGS -> it.type == "meeting" || it.type == "visit"; Filter.EVENTS -> false; Filter.MISSED -> it.missed }
     }
-    val events = if (filter == Filter.CALLS || filter == Filter.MEETINGS) emptyList() else data.allEvents.filter {
+    val events = if (filter == Filter.CALLS || filter == Filter.MEETINGS) emptyList() else data.events.filter {
         val d = it.date?.takeUnless { _ -> it.reminder } ?: return@filter false
-        d <= today && (filter != Filter.MISSED || it.status == "missed" || (it.status.isEmpty() && it.share == null && d < today))
+        d <= today && (filter != Filter.MISSED || it.status == "missed" || (it.status.isEmpty() && d < today))
     }
     fun date(x: Item) = if (x is Interaction) x.date!! else (x as Event).date!!
     fun time(x: Item) = if (x is Interaction) x.time else (x as Event).time
@@ -73,9 +73,9 @@ private fun PastEventRow(e: Event) {
     val today = LocalRules.current.today
     val status = when (e.status) {
         "missed" -> stringResource(R.string.cal_status_missed); "skipped" -> stringResource(R.string.cal_status_skipped)
-        "" -> if (e.share == null && e.date!! < today) stringResource(R.string.cal_status_open) else ""; else -> ""
+        "" -> if (e.date!! < today) stringResource(R.string.cal_status_open) else ""; else -> ""
     }
-    val who = e.share?.let { stringResource(R.string.cal_shared_circle, it.group.name) } ?: data.names(e.people)
+    val who = data.names(e.people)
     val detail = listOf(stringResource(R.string.hi_event) + ", " + dayAndTime(e.date!!, e.time), status, who).filter { it.isNotEmpty() }.joinToString(" · ")
-    ItemRow(e.title, detail = detail, onClick = { nav.open(Route.EditEvent(e.id, ownerId = e.share?.ownerId, circleId = e.share?.group?.id)) }, leading = { IconTile(Icons.Rounded.Event) })
+    ItemRow(e.title, detail = detail, onClick = { nav.open(Route.EditEvent(e.id)) }, leading = { IconTile(Icons.Rounded.Event) })
 }

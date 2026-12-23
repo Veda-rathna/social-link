@@ -15,11 +15,7 @@ The Gradle wrapper (`./gradlew`) downloads the right Gradle version by itself. T
 
 The APK is written to `app/build/outputs/apk/debug/`.
 
-The default server is set in `app/build.gradle.kts`. To use another one, pass its address:
-
-```bash
-./gradlew :app:assembleDebug -PserverUrl=https://your-server.example
-```
+"Continue with Google" needs a one-time setup in Google Cloud, see [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md). Everything else works without it.
 
 ## Signed release
 

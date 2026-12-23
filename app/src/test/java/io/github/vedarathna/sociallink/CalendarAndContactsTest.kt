@@ -106,7 +106,7 @@ class CalendarAndContactsTest : ScreenTest() {
     }
 
     @Test fun writesToTheChosenCalendar() = runBlocking {
-        allow(); app = testContainer(FakeApi(Sample.items()), phone = { it.copy(calendarTo = "1") })
+        allow(); app = testContainer(Start(Sample.items()), phone = { it.copy(calendarTo = "1") })
         calendar.rows[1] = FakeCalendar.Row(1, null)
         CalendarSync.run(context, app)
         val n = calendar.rows.size; val writes = calendar.writes
@@ -129,10 +129,10 @@ class CalendarAndContactsTest : ScreenTest() {
         app.repo.prefs.update { it.copy(calendarTo = "") }; CalendarSync.run(context, app); assertEquals(setOf(1L), calendar.rows.keys)
     }
 
-    @Test fun signingOutTakesTheEntriesAway() = runBlocking {
-        allow(); app = testContainer(FakeApi(Sample.items()), phone = { it.copy(calendarTo = "1") }); app.repo.beforeSignOut = { CalendarSync.leave(context, app) }
+    @Test fun clearingThePhoneTakesTheEntriesAway() = runBlocking {
+        allow(); app = testContainer(Start(Sample.items()), phone = { it.copy(calendarTo = "1") }); app.repo.beforeClear = { CalendarSync.leave(context, app) }
         CalendarSync.run(context, app); assertTrue(calendar.rows.isNotEmpty())
-        app.repo.signOut(); assertTrue(calendar.rows.isEmpty())
+        app.repo.clearPhone(); assertTrue(calendar.rows.isEmpty())
     }
 
     // ---- Android's own calendar ----
@@ -257,7 +257,7 @@ class CalendarAndContactsTest : ScreenTest() {
     @Test fun contactSyncEndToEnd() = runBlocking {
         allow()
         val items = LinkedHashMap<String, kotlinx.serialization.json.JsonObject>().apply { listOf(person("a", "Arun Kumar", "phone" to "9840011111", "notes" to "keep"), person("m", "Meena Iyer", "phone" to "9840022222", "photo" to "data:image/webp;base64,AAAA"), person("demo_z", "Zed", "phone" to "9840033333")).forEach { put(it.str("id"), it) } }
-        app = testContainer(FakeApi(items), phone = { it.copy(contactSync = true) })
+        app = testContainer(Start(items), phone = { it.copy(contactSync = true) })
         fun book(vararg p: PhoneContact) { PhoneBook.read = { p.toList() } }
         val red = picture("red", 0xFFCC2222.toInt()); val blue = picture("blue", 0xFF2222CC.toInt())
         val meena = PhoneContact("2", "Meena Iyer", listOf("98400 22222"), photo = blue); val zed = PhoneContact("3", "Zed Z", listOf("98400 33333"), "z@z.z"); val new = PhoneContact("4", "Nobody Here", listOf("98400 44444"))
@@ -297,21 +297,21 @@ class CalendarAndContactsTest : ScreenTest() {
         find("Add to my calendar"); tap("Add to my calendar"); soon { calendar.rows.isEmpty() }
     }
     @Test fun phoneWithoutACalendar() { allow(); calendar.list = emptyList(); open(Route.More, Route.CalendarSettings); settle(); shot("gcal_none"); rule.onNodeWithText("No calendar on this phone").assertIsDisplayed(); tap("Add to my calendar"); assertEquals("", phone().calendarTo) }
-    @Test fun withoutAccessNothingIsShown() { calendar.events = busyWeek(); open(Route.Calendar, container = testContainer(FakeApi(Sample.items()), phone = { it.copy(calendarShown = true) })); settle(); rule.onAllNodesWithText("Dentist").assertCountEquals(0) }
+    @Test fun withoutAccessNothingIsShown() { calendar.events = busyWeek(); open(Route.Calendar, container = testContainer(Start(Sample.items()), phone = { it.copy(calendarShown = true) })); settle(); rule.onAllNodesWithText("Dentist").assertCountEquals(0) }
 
     @Test fun calendarShowsPhoneEvents() {
-        allow(); calendar.events = busyWeek(); open(Route.Calendar, container = testContainer(FakeApi(Sample.items()), phone = { it.copy(calendarShown = true, calendarHidden = setOf("3")) })); settle()
+        allow(); calendar.events = busyWeek(); open(Route.Calendar, container = testContainer(Start(Sample.items()), phone = { it.copy(calendarShown = true, calendarHidden = setOf("3")) })); settle()
         shot("gcal_calendar"); rule.onNode(hasScrollToNodeAction() and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)).performScrollToNode(hasText("Dentist")); settle(); shot("gcal_calendar2"); tap("Dentist"); shot("gcal_sheet"); rule.onNodeWithText("Open in calendar").assertIsDisplayed(); rule.onAllNodesWithText("Log this meeting").assertCountEquals(0)
     }
     @Test fun todayOffersToLog() {
-        allow(); calendar.events = busyWeek(); open(container = testContainer(FakeApi(Sample.items()), phone = { it.copy(calendarShown = true) })); settle()
+        allow(); calendar.events = busyWeek(); open(container = testContainer(Start(Sample.items()), phone = { it.copy(calendarShown = true) })); settle()
         val before = s.interactions.size; val name = s.contact("arun")!!.name
         find("Did you meet?"); find("Coffee with $name"); shot("gcal_today"); rule.onNodeWithContentDescription("Log this meeting with $name").performClick(); soon { s.interactions.size == before + 1 }; settle(); shot("gcal_logged")
         s.interactions.first { it.note == "Coffee with $name" }.run { assertEquals(TODAY.minusDays(1), date); assertEquals("16:00", time); assertEquals("meeting", type); assertEquals(listOf("arun"), people) }
         rule.onAllNodesWithText("Did you meet?").assertCountEquals(0)
     }
     @Test fun todayMeetingCanBeSkippedOrEdited() {
-        allow(); calendar.events = busyWeek(); open(container = testContainer(FakeApi(Sample.items()), phone = { it.copy(calendarShown = true) })); settle()
+        allow(); calendar.events = busyWeek(); open(container = testContainer(Start(Sample.items()), phone = { it.copy(calendarShown = true) })); settle()
         val name = s.contact("arun")!!.name
         find("Coffee with $name"); tap("Coffee with $name"); shot("gcal_meeting"); tap("Log this meeting"); shot("gcal_log"); assertTrue(rule.onAllNodesWithText("Coffee with $name").fetchSemanticsNodes().isNotEmpty())
         rule.onAllNodesWithText("Save").onLast().performScrollTo(); tap("Save"); s.interactions.first { it.note == "Coffee with $name" }.let { assertEquals(TODAY.minusDays(1) to "16:00", it.date to it.time); app.run { delete(it) } }; settle()
@@ -337,10 +337,10 @@ class CalendarAndContactsTest : ScreenTest() {
     @Test fun moreShowsBoth() { open(Route.More); find("Contact sync"); shot("more_sync"); rule.onNodeWithText("Google Calendar").assertExists() }
     @Test @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 2f) fun largeText() {
         allow(); calendar.events = busyWeek(); PhoneBook.read = { listOf(PhoneContact("1", "Arun Office", listOf("98400 11111"))) }
-        open(Route.More, Route.CalendarSettings, container = testContainer(FakeApi(Sample.items()), phone = { it.copy(calendarShown = true, calendarTo = "1", contactSync = true) })); settle(); shot("gcal_large"); find("Birthdays and yearly days"); shot("gcal_large2")
+        open(Route.More, Route.CalendarSettings, container = testContainer(Start(Sample.items()), phone = { it.copy(calendarShown = true, calendarTo = "1", contactSync = true) })); settle(); shot("gcal_large"); find("Birthdays and yearly days"); shot("gcal_large2")
     }
     @Test @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 2f) fun largeTextContacts() {
         allow(); PhoneBook.read = { listOf(PhoneContact("1", "Arun Office", listOf("98400 11111"))) }
-        open(Route.More, Route.ContactSettings, container = testContainer(FakeApi(Sample.items()), phone = { it.copy(contactSync = true, look = "ocean", theme = "dark") })); settle(); shot("csync_large"); find("1 of 10"); shot("csync_large2")
+        open(Route.More, Route.ContactSettings, container = testContainer(Start(Sample.items()), phone = { it.copy(contactSync = true, look = "ocean", theme = "dark") })); settle(); shot("csync_large"); find("1 of 10"); shot("csync_large2")
     }
 }

@@ -16,7 +16,7 @@ class SampleDataTest : ScreenTest() {
     private val s get() = app.repo.snapshot.value!!
     private fun settle() { rule.waitForIdle(); Thread.sleep(250); rule.waitForIdle() }
     private fun photo(name: String) = "data:image/webp;base64," + java.util.Base64.getEncoder().encodeToString(java.io.File("src/main/assets/sample/$name.webp").readBytes())
-    private fun loaded(look: String = "forest", theme: String = "light") = testContainer(FakeApi(sampleItems(TODAY, photo = ::photo).associateByTo(LinkedHashMap()) { it.str("id") }), phone = { it.copy(look = look, theme = theme) })
+    private fun loaded(look: String = "forest", theme: String = "light") = testContainer(Start(sampleItems(TODAY, photo = ::photo).associateByTo(LinkedHashMap()) { it.str("id") }), phone = { it.copy(look = look, theme = theme) })
     private fun show(name: String, vararg r: Route, look: String = "forest", theme: String = "light") { open(*r, container = loaded(look, theme)); settle(); shot(name) }
 
     @Test fun showsEveryFeature() {
@@ -34,7 +34,7 @@ class SampleDataTest : ScreenTest() {
     }
 
     @Test fun addAndRemoveKeepsOwnPeople() {
-        open(Route.More, container = testContainer(FakeApi(Sample.items())))
+        open(Route.More, container = testContainer(Start(Sample.items())))
         val before = app.repo.snapshot.value!!.let { it.contacts.map { c -> c.id }.toSet() to it.interactions.size }
         fun press(row: String) { rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(row)); rule.onNodeWithText(row).performClick(); settle(); shot("sample_dialog"); rule.onAllNodesWithText(row).onLast().performClick(); settle() }
         press("Add sample data")
@@ -45,13 +45,13 @@ class SampleDataTest : ScreenTest() {
 
     @Test fun anOwnFamilyTreeIsLeftAlone() {
         val mine = Sample.items().apply { put("x", Sample.item("x", "rel", "a" to "ravi", "b" to ME, "type" to "parent")) }
-        open(Route.More, container = testContainer(FakeApi(mine)))
+        open(Route.More, container = testContainer(Start(mine)))
         app.run { addSample() }; settle()
         val f = Family.of(s); assertEquals(setOf("ravi"), f.parentsOf(ME)); assertNull(f.kin(SAMPLE + "murugan"))
         assertTrue(s.contact(SAMPLE + "vikram") != null)
     }
 
-    @Test fun emptyAppOffersIt() { open(container = testContainer(FakeApi())); rule.onNodeWithText("Add sample data").performClick(); settle(); rule.onAllNodesWithText("Add sample data").onLast().performClick(); settle(); assertTrue(s.hasSample) }
+    @Test fun emptyAppOffersIt() { open(container = testContainer()); rule.onNodeWithText("Add sample data").performClick(); settle(); rule.onAllNodesWithText("Add sample data").onLast().performClick(); settle(); assertTrue(s.hasSample) }
 
     @Test fun today() = show("show_today")
     @Test fun people() = show("show_people", Route.People)
@@ -64,7 +64,7 @@ class SampleDataTest : ScreenTest() {
         fun e(id: Long, title: String, n: Long, time: String, end: String, place: String = "") = PhoneEvent(id, 1, title, TODAY.plusDays(n), time = time, endTime = end, place = place, color = me.color, begin = id)
         PhoneCalendar.source = { FakeCalendar(listOf(me), listOf(e(1, "Lunch with Priya", -1, "13:00", "14:00", "Nungambakkam"), e(2, "Site visit", 0, "10:00", "11:30", "Velachery"), e(3, "Dentist", 0, "17:15", "17:45"), e(4, "Trip to Madurai", 4, "", ""), e(5, "Budget review", 8, "15:00", "16:00"))) }
         org.robolectric.Shadows.shadowOf(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()).grantPermissions(*PhoneCalendar.PERMISSIONS)
-        try { open(r, container = testContainer(FakeApi(sampleItems(TODAY, photo = ::photo).associateByTo(LinkedHashMap()) { it.str("id") }), phone = { it.copy(theme = "light", calendarShown = true) })); settle(); shot(name)
+        try { open(r, container = testContainer(Start(sampleItems(TODAY, photo = ::photo).associateByTo(LinkedHashMap()) { it.str("id") }), phone = { it.copy(theme = "light", calendarShown = true) })); settle(); shot(name)
             if (r == Route.Today) { rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lunch with Priya")); rule.onNode(hasScrollToNodeAction()).performTouchInput { swipeUp(centerY, centerY - 300f) }; settle(); shot(name + "2") } }
         finally { PhoneCalendar.source = before }
     }

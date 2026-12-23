@@ -14,7 +14,7 @@ import org.robolectric.annotation.Config
 /** Long, short, missing and unusual details that real people have, on a narrow phone and with large text. */
 class WorstCaseTest : ScreenTest() {
     private fun item(id: String, kind: String, vararg f: Pair<String, Any?>) = JsonObject(emptyMap()).edit("id" to id, "kind" to kind, *f)
-    private fun api() = FakeApi(listOf(
+    private fun api() = Start(listOf(
         item("p1", "contact", "name" to "Venkatanarasimharajuvaripeta Balasubramaniam Iyer", "cats" to listOf("mentor", "family", "close", "office"), "birthday" to "1940-12-22", "phone" to "+91 98400 11111", "nick" to "Periyappa from the old house in Kumbakonam",
             "email" to "venkatanarasimharaju.balasubramaniam@northern-railway-holdings.example.com", "work" to "Retired deputy chief engineer, bridges and structures", "city" to "Thiruvananthapuram", "tags" to "temple trips, carnatic music, bridges, morning walks", "keep" to "1"),
         item("p2", "contact", "name" to "J", "cats" to listOf("friend"), "phone" to "98400 22222"),

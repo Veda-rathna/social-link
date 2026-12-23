@@ -36,7 +36,7 @@ object ContactSync {
     /** Returns what changed, with an undo, or null when nothing did. */
     suspend fun run(context: Context, app: AppContainer): Done? = lock.withLock {
         val phone = app.repo.phone.first()
-        if (!phone.signedIn || !phone.contactSync || !PhoneBook.allowed(context)) return@withLock null
+        if (!phone.welcomeDone || !phone.contactSync || !PhoneBook.allowed(context)) return@withLock null
         runCatching { withContext(Dispatchers.Default) { compare(context, app) } }.onFailure { Log.w("SocialLink", "Contacts not read", it) }.getOrNull()
     }
 

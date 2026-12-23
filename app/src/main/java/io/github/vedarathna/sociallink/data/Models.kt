@@ -39,8 +39,8 @@ fun parseDate(s: String?): LocalDate? = if (s.isNullOrEmpty()) null else runCatc
 }.getOrNull()
 
 /**
- * One record. [json] is the full server record, including fields this app does not know,
- * so saving from the phone never erases something the website added.
+ * One record. [json] is the full record, including fields this app does not know,
+ * so saving from the phone never erases something a newer version added on another phone.
  */
 sealed class Item(val json: JsonObject) {
     val id: String = json.str("id")
@@ -58,14 +58,14 @@ fun JsonObject.edit(vararg fields: Pair<String, Any?>): JsonObject {
     return JsonObject(m)
 }
 
-/** A new record. Ids are made on the phone, like on the website, so a repeated upload cannot make a duplicate. */
+/** A new record. Ids are made on the phone, so the same record on two phones cannot become a duplicate. */
 fun newItem(kind: String, prefix: String, vararg fields: Pair<String, Any?>): JsonObject =
     JsonObject(emptyMap()).edit("id" to newId(prefix), "kind" to kind, *fields)
 
 fun newId(prefix: String): String =
     prefix + "_" + System.currentTimeMillis().toString(36) + (1..5).map { "0123456789abcdefghijklmnopqrstuvwxyz".random() }.joinToString("")
 
-/** When a record was made. Ids of the app and of the website both start with it. */
+/** When a record was made. Its id starts with it. */
 fun madeAt(id: String): java.time.LocalDateTime? {
     val millis = Regex("[a-z]+_([0-9a-z]{8})[0-9a-z]{4,6}").matchEntire(id)?.groupValues?.get(1)?.toLongOrNull(36) ?: return null
     if (millis !in 1_500_000_000_000..4_000_000_000_000) return null
@@ -126,7 +126,7 @@ class Interaction(json: JsonObject) : Item(json) {
     companion object { val TYPES = listOf("call", "meeting", "message", "visit", "video call") }
 }
 
-class Event(json: JsonObject, val share: SharedCircle? = null) : Item(json) {
+class Event(json: JsonObject) : Item(json) {
     val title = json.str("title")
     val date = parseDate(json.str("date"))
     /** "18:30" or empty. */
@@ -140,7 +140,7 @@ class Event(json: JsonObject, val share: SharedCircle? = null) : Item(json) {
     val remind: Int? = json.str("remind").toDoubleOrNull()?.toInt()
     val repeat = json.str("repeat").ifEmpty { "none" }
     val addedBy = json.str("by")
-    /** A reminder is saved as an event with this mark, so the website can show it too. */
+    /** A reminder is saved as an event with this mark. */
     val reminder = json.bool("reminder")
 }
 
@@ -194,7 +194,7 @@ class Settings(json: JsonObject) : Item(json) {
     companion object { fun default() = Settings(JsonObject(emptyMap()).edit("id" to "settings", "kind" to "settings", "offsets" to listOf(7, 3, 1, 0), "eventOffsets" to listOf(1, 0))) }
 }
 
-/** The eight categories. Colours match the website. */
+/** The eight categories. */
 enum class Cat(val key: String, val label: String, val argb: Long, val defaultKeep: Int) {
     FAMILY("family", "Family", 0xFFFF5C7A, 2),
     CLOSE("close", "Close", 0xFF3FD8FF, 3),
@@ -206,12 +206,3 @@ enum class Cat(val key: String, val label: String, val argb: Long, val defaultKe
     KNOWN("acquaintance", "Known", 0xFFB4BDD0, 30);
     companion object { fun of(key: String?): Cat? = entries.find { it.key == key } }
 }
-
-/** A circle another account shares with this one. Its events can be edited by every member, online only. */
-class SharedCircle(val ownerId: String, val ownerName: String, val group: Circle, contacts: List<JsonObject>, events: List<JsonObject>) {
-    val contacts = contacts.map(::Contact)
-    val events: List<Event> = events.map { Event(it, this) }
-}
-
-/** Someone this account shares a circle with. */
-class ShareOut(val groupId: String, val userId: String, val name: String, val email: String)

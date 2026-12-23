@@ -14,7 +14,7 @@ import java.time.temporal.ChronoUnit
 /** Days between two dates. Negative when [to] is earlier. */
 fun daysBetween(from: LocalDate, to: LocalDate): Int = ChronoUnit.DAYS.between(from, to).toInt()
 
-/** The next time a yearly date comes round, today included. 29 February becomes 1 March in other years, as on the website. */
+/** The next time a yearly date comes round, today included. 29 February becomes 1 March in other years. */
 fun nextOccurrence(date: LocalDate, today: LocalDate): LocalDate {
     fun inYear(y: Int) = if (date.monthValue == 2 && date.dayOfMonth == 29 && !java.time.Year.isLeap(y.toLong())) LocalDate.of(y, 3, 1) else LocalDate.of(y, date.monthValue, date.dayOfMonth)
     val n = inYear(today.year)
@@ -45,7 +45,7 @@ sealed interface TodayItem {
 /** What the Today screen can be limited to. */
 enum class TodayFilter { ALL, BIRTHDAYS, EVENTS, RECONNECT, REMINDERS }
 
-/** All decisions about who and what is due. No Android code, so it can be tested quickly. The same rules run on the website. */
+/** All decisions about who and what is due. No Android code, so it can be tested quickly. */
 class Rules(val s: Snapshot, val today: LocalDate) {
     val settings: Settings = s.settings
 
@@ -95,7 +95,7 @@ class Rules(val s: Snapshot, val today: LocalDate) {
         }.map { d -> TodayItem.Date(d, s.giftsFor(d.contact.id).filter { it.given.isEmpty() }.take(3).map { it.text }) }
     }
 
-    fun dueEvents(): List<TodayItem.Upcoming> = s.allEvents.filter { !it.reminder }.mapNotNull { e ->
+    fun dueEvents(): List<TodayItem.Upcoming> = s.events.filter { !it.reminder }.mapNotNull { e ->
         val left = e.date?.let { daysBetween(today, it) } ?: return@mapNotNull null
         val far = e.remind ?: (settings.eventOffsets.maxOrNull() ?: 0)
         if (left < 0 || e.status.isNotEmpty() || left > far || hidden("ev|" + e.id)) null else TodayItem.Upcoming(e, left)
@@ -175,13 +175,13 @@ class Rules(val s: Snapshot, val today: LocalDate) {
     /** Everything in the next [days] days after today: dates and events, soonest first. */
     fun comingUp(days: Int = 14): List<TodayItem> {
         val d = upcomingDates(days).filter { it.daysLeft > 0 }.map { it.daysLeft to TodayItem.Date(it, s.giftsFor(it.contact.id).filter { g -> g.given.isEmpty() }.take(3).map { g -> g.text }) }
-        val e = s.allEvents.filter { it.date != null && it.status.isEmpty() }.mapNotNull { ev -> daysBetween(today, ev.date!!).takeIf { it in 1..days }?.let { it to if (ev.reminder) TodayItem.Reminder(ev, it) else TodayItem.Upcoming(ev, it) } }
+        val e = s.events.filter { it.date != null && it.status.isEmpty() }.mapNotNull { ev -> daysBetween(today, ev.date!!).takeIf { it in 1..days }?.let { it to if (ev.reminder) TodayItem.Reminder(ev, it) else TodayItem.Upcoming(ev, it) } }
         return (d + e).sortedBy { it.first }.map { it.second }
     }
 
     /** What falls on one calendar day. */
     fun datesOn(day: LocalDate): List<DateItem> = s.contacts.flatMap { c -> c.dates.filter { nextOccurrence(it.date, day) == day }.map { DateItem(c, it, day, daysBetween(today, day)) } }
-    fun eventsOn(day: LocalDate): List<Event> = s.allEvents.filter { it.date == day }
+    fun eventsOn(day: LocalDate): List<Event> = s.events.filter { it.date == day }
 
     /** Lines of the morning notification. Empty = send nothing. */
     fun morningLines(): List<String> = buildList {

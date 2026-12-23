@@ -8,8 +8,8 @@ import org.robolectric.annotation.Config
 /** The look: light, dark, and choosing one. */
 @Config(qualifiers = "w411dp-h891dp-xhdpi")
 class LookTest : ScreenTest() {
-    private fun dark(name: String, vararg route: Route) { open(*route, container = testContainer(FakeApi(Sample.items()), phone = { it.copy(theme = "dark") })); shot("dark_$name") }
-    private fun light(name: String, vararg route: Route) { open(*route, container = testContainer(FakeApi(Sample.items()), phone = { it.copy(theme = "light") })); shot("light_$name") }
+    private fun dark(name: String, vararg route: Route) { open(*route, container = testContainer(Start(Sample.items()), phone = { it.copy(theme = "dark") })); shot("dark_$name") }
+    private fun light(name: String, vararg route: Route) { open(*route, container = testContainer(Start(Sample.items()), phone = { it.copy(theme = "light") })); shot("light_$name") }
 
     @Test fun lightToday() = light("today")
     @Test fun lightPeople() = light("people", Route.People)
@@ -19,7 +19,7 @@ class LookTest : ScreenTest() {
     @Test fun darkToday() = dark("today")
     @Test fun darkPeople() = dark("people", Route.People)
     @Test fun darkPerson() = dark("person", Route.People, Route.Person("arun"))
-    @Test fun darkSearch() { open(Route.People, container = testContainer(FakeApi(Sample.items()), phone = { it.copy(theme = "dark") })); rule.onNodeWithContentDescription("Search").performClick(); shot("dark_search") }
+    @Test fun darkSearch() { open(Route.People, container = testContainer(Start(Sample.items()), phone = { it.copy(theme = "dark") })); rule.onNodeWithContentDescription("Search").performClick(); shot("dark_search") }
     @Test fun darkForm() = dark("form", Route.People, Route.EditPerson("arun"))
     @Test fun darkReminders() = dark("reminders", Route.More, Route.ReminderSettings)
     @Test fun darkDue() = dark("due", Route.Due())

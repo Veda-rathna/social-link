@@ -61,10 +61,10 @@ private fun monthMarks(data: Snapshot, phone: List<PhoneEvent>, month: YearMonth
         val on = nextOccurrence(s.date, start)
         if (YearMonth.from(on) == month) at(on).dates++
     }
-    for (e in data.allEvents) {
+    for (e in data.events) {
         val d = e.date ?: continue
         if (YearMonth.from(d) != month) continue
-        if (e.share == null && d < today && (e.status == "" || e.status == "missed")) at(d).open++ else at(d).events++
+        if (d < today && (e.status == "" || e.status == "missed")) at(d).open++ else at(d).events++
     }
     for (e in phone) {
         var d = maxOf(e.start, start)
@@ -223,24 +223,24 @@ private fun LazyListScope.dayItems(day: LocalDate, dates: List<DateItem>, events
     }
 }
 
-/** An event with time, place and people. Past own events that have no answer ask for one. */
+/** An event with time, place and people. Past events that have no answer ask for one. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun EventRow(e: io.github.vedarathna.sociallink.data.Event, showDate: Boolean = false, inShared: Boolean = false) {
+internal fun EventRow(e: io.github.vedarathna.sociallink.data.Event, showDate: Boolean = false) {
     val nav = LocalNav.current
     val app = LocalApp.current
     val data = LocalData.current
     val today = LocalRules.current.today
-    val unanswered = !e.reminder && e.share == null && e.status.isEmpty() && e.date != null && e.date < today
+    val unanswered = !e.reminder && e.status.isEmpty() && e.date != null && e.date < today
     val status = when (e.status) {
         "met" -> stringResource(if (e.reminder) R.string.done else R.string.cal_status_met); "missed" -> stringResource(R.string.cal_status_missed)
         "skipped" -> stringResource(R.string.cal_status_skipped); else -> null
     }
     val line = listOfNotNull(if (showDate) e.date?.let { shortDate(it) } else null, e.time.takeIf { it.isNotEmpty() }?.let { clockTime(it) }, e.place.ifEmpty { null }, status).joinToString(" · ")
-    val who = e.share?.let { if (inShared) "" else stringResource(R.string.cal_shared_circle, it.group.name) } ?: data.names(e.people)
+    val who = data.names(e.people)
     Column(Modifier.fillMaxWidth()) {
         ItemRow(
-            e.title, detail = line.ifEmpty { who }, more = if (line.isEmpty()) "" else who, onClick = { nav.open(Route.EditEvent(e.id, ownerId = e.share?.ownerId, circleId = e.share?.group?.id)) },
+            e.title, detail = line.ifEmpty { who }, more = if (line.isEmpty()) "" else who, onClick = { nav.open(Route.EditEvent(e.id)) },
         )
         if (unanswered) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.cal_did_it_happen), Modifier.fillMaxWidth().padding(bottom = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.tertiary)
