@@ -4,13 +4,30 @@ How the app is put together, and the rules a change should follow. For building 
 
 ## Folder guide
 
-All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
+The app is Kotlin and Compose Multiplatform. Nearly everything is written once and used on Android, Windows, Linux, Mac and iPhone.
 
-- `data/`: the records, the local database, saving, and the copy in Google Drive ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md)).
-- `rules/`: the decisions about who and what is due (birthdays, keep-in-touch goals, missed items). No Android code, so it is quick to test.
-- `ui/`: the screens, navigation, shared components (`ui/kit`) and the theme.
-- `work/`: background work.
-- `widget/`: the Home Screen widget.
+- `shared/`: the data, the rules, the sync and all screens. No program of its own.
+- `app/`: the Android app.
+- `desktopApp/`: the program for Windows, Linux and Mac.
+- `iosApp/`: the iPhone app around the shared code. See [IPHONE.md](IPHONE.md).
+
+Inside `shared/src/`, under `io/github/vedarathna/sociallink/`:
+
+- `commonMain`: what every system uses.
+  - `data/`: the records, the local database, saving, and the copy in Google Drive ([GOOGLE_DRIVE.md](GOOGLE_DRIVE.md)).
+  - `rules/`: the decisions about who and what is due (birthdays, keep-in-touch goals, missed items). It draws nothing, so it is quick to test.
+  - `ui/`: the screens, navigation, shared components (`ui/kit`) and the theme.
+  - `work/`: calendar sync, contact sync, and what a reminder or the widget says.
+  - `platform/`: what a system must offer (`Platform`): pickers, permissions, reminders, opening links.
+- `jvmCommonMain` (Android and desktop), `skikoMain` (desktop and iPhone), `androidMain`, `desktopMain`, `iosMain`: the few parts that differ.
+
+Texts, the font and the sample pictures are in `shared/src/commonMain/composeResources/`. In `app/`, `device/` is Android's side of `Platform`, `work/` its background work and notifications, and `widget/` the Home Screen widget.
+
+## Adding to the shared code
+
+- Use kotlinx-datetime and okio, not `java.*`, in `commonMain`. Helpers for dates are in `time/`.
+- Something only some systems can do gets a switch in `Features`, and the screen leaves it out where it is off.
+- `AppContext` gives shared Android code the app's context. Android starts it by itself. Robolectric does not, so tests call `startContext()`.
 
 ## Look
 
@@ -31,7 +48,7 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 
 - The tree is worked out from the `rel` records of type `parent` (`a` is the parent of `b`), `spouse` and `sibling`. Other types do not place anyone.
 - The person who uses the app has no contact record, so family links use the id `me` for them. Anything that shows links must handle that id.
-- `rules/FamilyTree.kt` works out what each person is to the user, and where each card goes. It has no Android code, and `FamilyTreeTest` draws hundreds of made-up families to check that cards never touch.
+- `rules/FamilyTree.kt` works out what each person is to the user, and where each card goes. It draws nothing itself, and `FamilyTreeTest` draws hundreds of made-up families to check that cards never touch.
 - Portraits, branches and leaves are drawn in `ui/people/FamilyScreen.kt` with the colours of the theme.
 - The tree is made again only when the links, the people or their birthdays change. Every sync publishes new data, so anything keyed to the whole snapshot would restart its animation.
 - Branches are drawn on the whole view, not on the tree's own layer, which has no size and may be skipped by the phone when its corner is off the screen.
@@ -40,7 +57,7 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 ## Sample data
 
 - `data/SampleData.kt` holds the made-up people. Every id starts with `demo_`, which is how they are found and removed again. Add to it when a feature is added; `SampleDataTest` checks that it covers them.
-- Phone numbers come from the range kept for films, and the pictures in `assets/sample` were drawn for this app.
+- Phone numbers come from the range kept for films, and the pictures in `composeResources/files/sample` were drawn for this app.
 
 ## Circles, stars and removing data
 
@@ -54,7 +71,7 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 
 ## Google Calendar
 
-- It goes through Android's own calendar (`CalendarContract`), which the phone keeps the same as Google Calendar. It needs no Google sign-in, and has nothing to do with Google Drive. `data/PhoneCalendar.kt` reads and writes it; tests replace `PhoneCalendar.source`.
+- It goes through Android's own calendar (`CalendarContract`), which the phone keeps the same as Google Calendar. It needs no Google sign-in, and has nothing to do with Google Drive. `device/AndroidCalendar.kt` in `app/` reads and writes it; tests give the app a pretend one (`TestPhone`).
 - Reading: events are shown and never saved or sent, unless the user logs a meeting. `EventPeople` finds who an event is with by a guest's email, a full name in the title, or a first name or nickname that only one person has.
 - Writing is one way, from the app to the calendar. `planCalendar` compares what should be there with what is. This phone keeps a list of what it added and removes only those. Each entry also has `sociallink:<id>` in its description, so another phone or a new installation finds it and does not add it twice.
 - An entry the user deletes in the calendar stays deleted until it changes in the app. Sample people are never written.
@@ -70,7 +87,7 @@ All code is under `app/src/main/java/io/github/vedarathna/sociallink/`.
 ## Shortcuts and sharing into the app
 
 - `res/xml/shortcuts.xml` opens `MainActivity` with the target `add/...`.
-- `ui/SharedIn.kt` takes text, a picture or a contact card from another app. Only `content://` addresses of other apps are opened.
+- `ui/SharedIn.kt` takes text, a picture or a contact card from another app; `device/SharedIntent.kt` in `app/` reads them. Only `content://` addresses of other apps are opened.
 
 ## Reminders, notes and visiting cards
 
