@@ -92,6 +92,8 @@ class Nav(private val stack: MutableList<NavKey>) {
         private set
 
     val top: NavKey? get() = stack.lastOrNull()
+    /** The screen right under [r], or null. */
+    fun under(r: NavKey): NavKey? = stack.getOrNull(stack.lastIndexOf(r) - 1)
     fun open(r: Route) { if (stack.lastOrNull() != r) stack.add(r) }
     /** Replaces the current screen, for example after saving a new person. */
     fun replace(r: Route) { stack.removeAt(stack.lastIndex); stack.add(r) }
