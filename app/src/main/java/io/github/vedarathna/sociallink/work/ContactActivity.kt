@@ -8,9 +8,10 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.lifecycleScope
-import io.github.vedarathna.sociallink.R
+import io.github.vedarathna.sociallink.res.*
 import io.github.vedarathna.sociallink.ui.kit.ContactResult
 import io.github.vedarathna.sociallink.ui.kit.callPerson
+import io.github.vedarathna.sociallink.ui.kit.text
 import io.github.vedarathna.sociallink.ui.kit.whatsApp
 import io.github.vedarathna.sociallink.ui.today.wishText
 import kotlinx.coroutines.launch
@@ -30,10 +31,10 @@ class ContactActivity : ComponentActivity() {
             val c = app.repo.ready().contact(id)
             if (c != null) {
                 val date = intent.getStringExtra(DATE)
-                val result = if (date == null) callPerson(this@ContactActivity, app, c)
-                else whatsApp(this@ContactActivity, app, c, wishText(this@ContactActivity, date, c.first))
-                val problem = when (result) { ContactResult.OPENED -> null; ContactResult.NO_APP -> R.string.no_app; ContactResult.UNCLEAR_NUMBER -> R.string.unclear_number }
-                if (problem != null) Toast.makeText(applicationContext, problem, Toast.LENGTH_LONG).show()
+                val result = if (date == null) callPerson(app, c)
+                else whatsApp(app, c, wishText(date, c.first))
+                val problem = when (result) { ContactResult.OPENED -> null; ContactResult.NO_APP -> Res.string.no_app; ContactResult.UNCLEAR_NUMBER -> Res.string.unclear_number }
+                if (problem != null) Toast.makeText(applicationContext, text(problem), Toast.LENGTH_LONG).show()
             }
             finish()
         }

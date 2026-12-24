@@ -2,16 +2,18 @@
 
 <img src="docs/screenshots/hero.webp" alt="Social Link on Android: the People, Today and person screens" width="100%">
 
-<h1>Social Link for Android</h1>
+<h1>Social Link</h1>
 
 **Remember who to call, get in touch, and keep what you talked about.**<br>
-A personal contact app, fully native, built with Kotlin and Jetpack Compose.
+A personal contact app for Android, Windows, Linux, Mac and iPhone, built with Kotlin and Compose.
 
-[![Version](https://img.shields.io/badge/version-0.11.0-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.12.0-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=12271d)](#requirements)
+[![Windows, Linux and Mac](https://img.shields.io/badge/Windows%20%C2%B7%20Linux%20%C2%B7%20Mac-new-4285F4?style=flat-square&labelColor=12271d)](#on-a-computer)
+[![iPhone](https://img.shields.io/badge/iPhone-iOS%2017%2B-8E8E93?style=flat-square&logo=apple&logoColor=white&labelColor=12271d)](#on-an-iphone)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=12271d)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=12271d)](https://developer.android.com/compose)
-[![Tests](https://img.shields.io/badge/tests-299-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
+[![Jetpack Compose](https://img.shields.io/badge/Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=12271d)](https://developer.android.com/compose)
+[![Tests](https://img.shields.io/badge/tests-300-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
 
 [**Download**](#download) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Design](#design) &nbsp;·&nbsp; [Build](#build-from-source) &nbsp;·&nbsp; [Architecture](#architecture) &nbsp;·&nbsp; [Testing](#testing)
 
@@ -24,8 +26,8 @@ A personal contact app, fully native, built with Kotlin and Jetpack Compose.
 Social Link opens on one question: who should I contact today? It shows whose birthday it is, who you have not talked to
 for a while, and what is coming up.
 
-- **Your data is yours.** It stays on your phone. There is no account and no server. Connect Google to keep a copy in your own Drive.
-- **Works offline.** Everything opens from the phone.
+- **Your data is yours.** It stays on your phone or computer. There is no account and no server. Connect Google to keep a copy in your own Drive.
+- **Works offline.** Everything opens from your own device.
 - **Knows your family.** A family tree shows who is who, from grandparents to cousins.
 - **Quick to use.** Call or message from the list. When you come back, the app asks if you talked and logs it.
 - **Private by design.** It never reads your call log, and names stay hidden on the lock screen unless you allow them.
@@ -107,6 +109,20 @@ Both use what is already on the phone, so they need no sign-in.
 
 On tablets the tab bar becomes a side rail, and a person opens beside the list.
 
+### On a computer
+
+<img src="docs/screenshots/computer.webp" alt="Today and the calendar in the program for Windows, Linux and Mac" width="100%">
+
+- **Made for a large window:** a side bar, two columns, and a month you can read at a glance
+- **Contacts from a file:** import a .vcf or .csv file, with photos
+- **Calls:** on a Mac the button hands the number to its calling app. On Windows and Linux it copies the number
+
+### On an iPhone
+
+<img src="docs/screenshots/iphone.webp" alt="Today, People and Calendar on an iPhone, and People in the dark" width="100%">
+
+The same screens, with a home screen widget and a share button. How it differs from Android is in [docs/IPHONE.md](docs/IPHONE.md).
+
 > [!TIP]
 > New here? Open **More**, then **Add sample data**, to try everything with made-up people. **Remove sample data** takes only them out again.
 >
@@ -126,13 +142,19 @@ are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#look).
 
 ## Download
 
-Get the latest signed build from the [**Releases**](https://github.com/Veda-rathna/social-link/releases/latest) page.
+Get the latest files from the [**Releases**](https://github.com/Veda-rathna/social-link/releases/latest) page.
 
 | File | Use it to |
 | :-- | :-- |
-| `SocialLink-0.11.0.apk` | Install on a phone. Allow "Install unknown apps" for your browser or file manager |
+| `SocialLink-0.12.0.apk` | Android phone. Allow "Install unknown apps" for your browser or file manager |
+| `SocialLink-0.12.0-windows.msi` | Windows 10 or 11, 64-bit. If Windows warns, choose **More info**, then **Run anyway** |
+| `SocialLink-0.12.0-linux.deb` | Ubuntu, Debian and Mint: `sudo apt install ./SocialLink-0.12.0-linux.deb` |
+| `SocialLink-0.12.0-linux.rpm` | Fedora: `sudo dnf install ./SocialLink-0.12.0-linux.rpm` |
+| `SocialLink-0.12.0-mac.dmg` | Mac with an Apple chip (M1 or newer), macOS 12 or newer. The first time, allow it under **System Settings, Privacy & Security** |
+| `SocialLink-0.12.0-iphone-unsigned.ipa` | iPhone with iOS 17 or newer, through a signing tool and your own Apple account |
 
-Every version is signed with the same key, so a new one installs as an update and keeps your data.
+Every Android version is signed with the same key, so a new one installs as an update and keeps your data. The other
+files are not signed by a company yet, which is why Windows and Mac ask before they open them.
 
 <details>
 <summary><b>What changed in each version</b></summary>
@@ -140,7 +162,8 @@ Every version is signed with the same key, so a new one installs as an update an
 
 | Version | Highlights |
 | :-- | :-- |
-| [**0.11.0**](https://github.com/Veda-rathna/social-link/releases/tag/v0.11.0) | No account and no server: your data on your phone, and a copy in your own Google Drive |
+| [**0.12.0**](https://github.com/Veda-rathna/social-link/releases/tag/v0.12.0) | Windows, Linux, Mac and iPhone |
+| 0.11.0 (released as part of 0.12.0) | No account and no server: your data on your phone, and a copy in your own Google Drive |
 | [0.10.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.10.0) | Google Calendar, and people kept up to date from your contacts |
 | [0.9.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.9.0) | Circle badges, starred people, swipes, shortcuts, sharing into the app, and a steady family tree |
 | [0.8.1](https://github.com/Veda-rathna/social-link/releases/tag/v0.8.1) | A family tree with branches and portraits, and sample data |
@@ -161,6 +184,10 @@ Every version is signed with the same key, so a new one installs as an update an
 | | |
 | :-- | :-- |
 | Android | 8.0 (API 26) or newer, built for API 37 |
+| Windows | 10 or 11, 64-bit |
+| Linux | 64-bit (x86), tested on Ubuntu and Fedora |
+| Mac | Apple chip, macOS 12 or newer |
+| iPhone | iOS 17 or newer |
 | Screens | 320 dp phones to tablets, sideways phones, and large text (up to 200%) |
 | Account | None. A Google account is optional, for the copy in Google Drive |
 | Internet | Only for Google Drive |
@@ -183,6 +210,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 | :-- | :-- |
 | `./gradlew :app:assembleDebug` | Debug APK in `app/build/outputs/apk/debug/` |
 | `./gradlew :app:testDebugUnitTest` | All tests, and pictures of the screens in `app/build/shots/` |
+| `./gradlew :desktopApp:run` | The program for this computer |
+| `./gradlew :desktopApp:packageDistributionForCurrentOS` | Its installer, see [docs/BUILD.md](docs/BUILD.md#windows-linux-and-mac) |
 | `./gradlew :app:assembleRelease` | Release APK, signed when you pass a key |
 
 <details>
@@ -214,6 +243,8 @@ flowchart LR
     Rules --> Widget["widget/<br>home screen"]
 ```
 
+The screens, data and sync are written once in `shared/`. `app/` (Android), `desktopApp/` (Windows, Linux, Mac) and `iosApp/` (iPhone) add what each system does its own way.
+
 | Package | What lives there |
 | :-- | :-- |
 | `data/` | The records, the local database, saving, and the copy in Google Drive |
@@ -232,7 +263,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules a change should 
 | Area | Library |
 | :-- | :-- |
 | Language | Kotlin 2.5.0, coroutines, kotlinx.serialization |
-| UI | Jetpack Compose (BOM 2026.12), Material 3, Navigation 3 |
+| UI | Compose Multiplatform 1.13, Material 3, Navigation 3 |
 | Storage | Room 3, DataStore |
 | Google Drive | OkHttp 5, Google Play services sign-in |
 | Background work | WorkManager, AlarmManager |
@@ -249,7 +280,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules a change should 
 ./gradlew :app:testDebugUnitTest
 ```
 
-The 299 tests cover the rules, the calendar and contact sync, saving to Google Drive from up to three phones, and the contrast of every theme.
+The 300 Android tests cover the rules, the calendar and contact sync, saving to Google Drive from up to three phones, and the contrast of every theme.
 
 ### Screenshots from the tests
 
@@ -268,6 +299,8 @@ shows how to draw them again.
 - [x] Import from contacts, photos and themes
 - [x] Family tree
 - [x] Google Calendar and contact sync
+- [x] Windows, Linux, Mac and iPhone
+- [ ] Signed files for Windows, Mac and iPhone
 - [ ] Google Cloud setup, so that "Continue with Google" works
 - [ ] Google Play listing
 
@@ -276,5 +309,5 @@ The app uses the Onest font under the [SIL Open Font License](licenses/Onest-OFL
 ---
 
 <div align="center">
-<sub><b>Social Link</b> · native Android · Kotlin and Jetpack Compose</sub>
+<sub><b>Social Link</b> · Android, Windows, Linux, Mac and iPhone · Kotlin and Compose</sub>
 </div>

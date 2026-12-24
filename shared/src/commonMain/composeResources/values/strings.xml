@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Social Link</string>
+    <!-- Used on many screens -->
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">OK</string>
+    <string name="done">Done</string>
+    <string name="undo">Undo</string>
+    <string name="delete">Delete</string>
+    <string name="edit">Edit</string>
+    <string name="more_options">More options</string>
+    <string name="clear_field">Clear %1$s</string>
+    <string name="search_people">Search people</string>
+    <string name="more_details">More details</string>
+    <plurals name="choose_n"><item quantity="one">Choose %1$d</item><item quantity="other">Choose %1$d</item></plurals>
+    <string name="call">Call</string>
+    <string name="whatsapp">WhatsApp</string>
+    <string name="email">Email</string>
+    <string name="log_talk">Log</string>
+    <string name="later">Later</string>
+    <string name="see_all">See all</string>
+    <string name="number_copied">%1$s is copied</string>
+    <string name="no_app">No app on this phone can open this.</string>
+    <string name="unclear_number">This number is not clear. Check it and the country code in Settings.</string>
+    <!-- Days -->
+    <string name="today_word">Today</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="yesterday">Yesterday</string>
+    <plurals name="in_days"><item quantity="one">In %1$d day</item><item quantity="other">In %1$d days</item></plurals>
+    <plurals name="minutes_ago"><item quantity="one">%1$d minute ago</item><item quantity="other">%1$d minutes ago</item></plurals>
+    <plurals name="hours_ago"><item quantity="one">%1$d hour ago</item><item quantity="other">%1$d hours ago</item></plurals>
+    <plurals name="days_ago"><item quantity="one">%1$d day ago</item><item quantity="other">%1$d days ago</item></plurals>
+    <!-- Kinds of talk -->
+    <string name="type_call">Call</string>
+    <string name="type_meeting">Meeting</string>
+    <string name="type_message">Message</string>
+    <string name="type_visit">Visit</string>
+    <string name="type_video">Video call</string>
+    <!-- Tabs -->
+    <string name="tab_today">Today</string>
+    <string name="tab_people">People</string>
+    <string name="tab_calendar">Calendar</string>
+    <string name="tab_more">More</string>
+    <string name="add">Add</string>
+    <!-- Messages after an action. %1$s is a name. -->
+    <string name="msg_saved">Saved</string>
+    <string name="msg_logged">Logged</string>
+    <string name="msg_logged_with">Talk with %1$s logged</string>
+    <string name="msg_missed_logged">Missed call noted. It is on Today.</string>
+    <string name="msg_done">Done</string>
+    <string name="msg_tomorrow">You will be reminded tomorrow</string>
+    <string name="msg_week">%1$s will come back in a week</string>
+    <string name="msg_deleted">Deleted</string>
+    <string name="msg_deleted_name">%1$s deleted</string>
+    <string name="msg_confirmed">Marked as done and logged</string>
+    <string name="msg_dismissed">Removed from the list</string>
+    <string name="msg_note">Note about %1$s saved</string>
+    <plurals name="msg_cleared"><item quantity="one">%1$d item cleared</item><item quantity="other">%1$d items cleared</item></plurals>
+    <string name="msg_call_back">Reminder set for tomorrow</string>
+    <string name="msg_undone">Undone</string>
+    <string name="msg_up_to_date">Up to date</string>
+    <string name="msg_photo">Photo saved</string>
+    <string name="msg_photo_removed">Photo removed</string>
+    <plurals name="msg_photos"><item quantity="one">%1$d photo added</item><item quantity="other">%1$d photos added</item></plurals>
+    <plurals name="msg_imported"><item quantity="one">%1$d person added</item><item quantity="other">%1$d people added</item></plurals>
+</resources>
