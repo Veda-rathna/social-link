@@ -17,7 +17,7 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Plain JVM tests of the decisions in rules/Rules.kt. Same rules as the website. */
+/** Plain JVM tests of the decisions in rules/Rules.kt. */
 class RulesTest {
     private val today: LocalDate = LocalDate.of(2026, 12, 22)
 
