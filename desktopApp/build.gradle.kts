@@ -100,5 +100,11 @@ tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageT
         val entry = rootProject.layout.projectDirectory.dir("packaging/linux")
         inputs.dir(entry)
         freeArgs.addAll("--resource-dir", entry.asFile.path)
+        // Built on Ubuntu, the rpm cannot find out by itself which system libraries it needs. These names work on Fedora and openSUSE.
+        if (targetFormat == TargetFormat.Rpm) freeArgs.addAll(
+            "--linux-package-deps",
+            listOf("libX11.so.6", "libXext.so.6", "libXi.so.6", "libXrender.so.1", "libXtst.so.6", "libGL.so.1", "libfontconfig.so.1")
+                .joinToString(", ") { "$it()(64bit)" },
+        )
     }
 }
