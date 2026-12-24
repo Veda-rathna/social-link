@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.vedarathna.sociallink"
         minSdk = 26
         targetSdk = 37
-        versionCode = 13
-        versionName = "0.11.0"
+        versionCode = 14
+        versionName = "0.12.0"
         // Read once after an update from 0.10, see data/OldAccount.kt. The app has no server of its own any more.
         buildConfigField("String", "OLD_SERVER", "\"https://social-link-multi.vercel.app\"")
     }

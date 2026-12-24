@@ -21,7 +21,7 @@ dependencies {
 }
 
 // The same version as the Android app, see app/build.gradle.kts.
-val appVersion = "0.11.0"
+val appVersion = "0.12.0"
 
 compose.desktop {
     application {
@@ -48,7 +48,7 @@ compose.desktop {
                 bundleID = "io.github.vedarathna.sociallink"
                 appCategory = "public.app-category.productivity"
                 minimumSystemVersion = "12.0"
-                // Mac packages may not start with 0, so 0.11.0 becomes 1.11.0 until the app reaches 1.0.
+                // Mac packages may not start with 0, so 0.12.0 becomes 1.12.0 until the app reaches 1.0.
                 packageVersion = if (appVersion.startsWith("0.")) "1" + appVersion.drop(1) else appVersion
                 infoPlist {
                     extraKeysRawXml = "<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>io.github.vedarathna.sociallink</string><key>CFBundleURLSchemes</key><array><string>sociallink</string></array></dict></array>"
@@ -92,4 +92,20 @@ tasks.test {
     systemProperty("pictures", providers.gradleProperty("pictures").getOrElse(layout.buildDirectory.dir("pictures").get().asFile.path))
     systemProperty("shots", providers.gradleProperty("shots").getOrElse(""))
     maxHeapSize = "2g"
+}
+
+// Our own menu entry on Linux, so that links and contact files can open in the program. jpackage has no setting for it.
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().configureEach {
+    if (targetFormat == TargetFormat.Deb || targetFormat == TargetFormat.Rpm) {
+        val entry = rootProject.layout.projectDirectory.dir("packaging/linux")
+        inputs.dir(entry)
+        freeArgs.addAll("--resource-dir", entry.asFile.path)
+        // Built on Ubuntu, the rpm cannot find out by itself which system libraries it needs. These names work on Fedora and openSUSE.
+        if (targetFormat == TargetFormat.Rpm) freeArgs.addAll(
+            "--linux-package-deps",
+            // Without spaces: the plugin writes these words into a file for jpackage, where a space would end the word.
+            listOf("libX11.so.6", "libXext.so.6", "libXi.so.6", "libXrender.so.1", "libXtst.so.6", "libGL.so.1", "libfontconfig.so.1")
+                .joinToString(",") { "$it()(64bit)" },
+        )
+    }
 }

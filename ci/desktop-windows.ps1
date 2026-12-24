@@ -26,11 +26,24 @@ foreach ($tab in "welcome", "today", "people", "calendar", "more") {
     $out = "$Shots\$tab.log"
     $err = "$Shots\$tab-errors.log"
     $app = Start-Process $program -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
-    Start-Sleep 20
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $dumped = $false
+    while (-not ($window = Get-Process "Social Link" -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -NE 0) -and $clock.Elapsed.TotalSeconds -lt 90) {
+        Start-Sleep -Milliseconds 500
+        # What a program without a window is busy with.
+        if (-not $dumped -and $clock.Elapsed.TotalSeconds -gt 12) {
+            $dumped = $true
+            Get-Process "Social Link" -ErrorAction SilentlyContinue | ForEach-Object { & "$env:JAVA_HOME\bin\jcmd.exe" $_.Id Thread.print 2>&1 } | Out-File "$Shots\$tab-threads.txt"
+        }
+    }
+    Write-Host ("{0}: window after {1:n1} seconds" -f $tab, $clock.Elapsed.TotalSeconds)
+    # Time to read the data and draw.
+    Start-Sleep 10
     $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
     $picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height
     [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
     $picture.Save("$Shots\$tab.png")
+    if (-not $window) { throw "No window appeared on: $tab" }
     if ($app.HasExited) { Get-Content $out, $err; throw "The program closed by itself on: $tab" }
     taskkill /PID $app.Id /T /F | Out-Null
     Start-Sleep 1
