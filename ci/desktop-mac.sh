@@ -8,7 +8,7 @@ mkdir -p "$shots"
 place=$(mktemp -d)
 hdiutil attach "$1" -mountpoint "$place" -nobrowse -readonly
 app=$(find "$place" -maxdepth 1 -name '*.app' | head -1)
-[ -L "$place/Applications" ] || echo "Note: the disk picture has no Applications shortcut"
+ls -la "$place"
 cp -R "$app" /Applications/
 hdiutil detach "$place"
 app="/Applications/$(basename "$app")"
@@ -19,13 +19,15 @@ file "$program"
 
 for tab in welcome today people calendar more; do
   data=$(mktemp -d)
-  settings=(SOCIALLINK_DATA_DIR="$data")
-  [ "$tab" = welcome ] || settings+=(SOCIALLINK_SAMPLE=1 SOCIALLINK_TAB="$tab")
-  env "${settings[@]}" "$program" >"$shots/$tab.log" 2>&1 & started=$!
+  settings=(--env SOCIALLINK_DATA_DIR="$data")
+  [ "$tab" = welcome ] || settings+=(--env SOCIALLINK_SAMPLE=1 --env SOCIALLINK_TAB="$tab")
+  # "open" starts it the way a double-click does.
+  open -n "${settings[@]}" --stdout "$PWD/$shots/$tab.log" --stderr "$PWD/$shots/$tab.log" "$app"
   sleep "${START_SECONDS:-15}"
   screencapture -x "$shots/$tab.png"
-  if ! kill -0 "$started" 2>/dev/null; then echo "The program closed by itself on: $tab"; cat "$shots/$tab.log"; exit 1; fi
-  kill "$started"; wait "$started" 2>/dev/null || true
+  if ! started=$(pgrep -f "$program"); then echo "The program closed by itself on: $tab"; cat "$shots/$tab.log"; exit 1; fi
+  kill $started
+  sleep 2
   # Without a graphics card the drawing library says so once, then draws with the processor instead.
   if grep -v 'skiko.RenderException' "$shots/$tab.log" | grep -E 'Exception|Error:'; then echo "The program reported a fault on: $tab"; cat "$shots/$tab.log"; exit 1; fi
 done

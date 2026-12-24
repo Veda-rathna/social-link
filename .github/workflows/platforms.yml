@@ -23,10 +23,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: platforms-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
-
 defaults:
   run:
     shell: bash
@@ -36,6 +32,8 @@ jobs:
     if: inputs.linux || github.event_name == 'pull_request' || contains(github.event.head_commit.message, '[test linux]') || contains(github.event.head_commit.message, '[test all]')
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # A new run of the same kind on the same branch replaces the one that is still going.
+    concurrency: { group: "linux-${{ github.event_name }}-${{ github.ref }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -43,7 +41,7 @@ jobs:
       - name: Tools for the packages and the pictures
         run: sudo apt-get update -q && sudo apt-get install -yq rpm fakeroot xvfb imagemagick
       - name: Unit tests
-        run: ./gradlew :shared:jvmTest :desktopApp:test
+        run: ./gradlew :shared:desktopTest :desktopApp:test
       - name: Build the installer
         run: ./gradlew :desktopApp:packageDistributionForCurrentOS
       - name: Install and start it
@@ -64,12 +62,14 @@ jobs:
     if: inputs.windows || contains(github.event.head_commit.message, '[test windows]') || contains(github.event.head_commit.message, '[test all]')
     runs-on: windows-latest
     timeout-minutes: 40
+    # A new run of the same kind on the same branch replaces the one that is still going.
+    concurrency: { group: "windows-${{ github.event_name }}-${{ github.ref }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "21", cache: gradle }
       - name: Unit tests
-        run: ./gradlew :shared:jvmTest :desktopApp:test
+        run: ./gradlew :shared:desktopTest :desktopApp:test
       - name: Build the installer
         run: ./gradlew :desktopApp:packageDistributionForCurrentOS
       - name: Install and start it
@@ -90,6 +90,8 @@ jobs:
     if: inputs.mac || contains(github.event.head_commit.message, '[test mac]') || contains(github.event.head_commit.message, '[test all]')
     runs-on: macos-26
     timeout-minutes: 30
+    # A new run of the same kind on the same branch replaces the one that is still going.
+    concurrency: { group: "mac-${{ github.event_name }}-${{ github.ref }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -115,6 +117,8 @@ jobs:
     if: inputs.iphone || contains(github.event.head_commit.message, '[test iphone]') || contains(github.event.head_commit.message, '[test all]')
     runs-on: macos-26
     timeout-minutes: 45
+    # A new run of the same kind on the same branch replaces the one that is still going.
+    concurrency: { group: "iphone-${{ github.event_name }}-${{ github.ref }}", cancel-in-progress: true }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
