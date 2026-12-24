@@ -74,12 +74,12 @@ fun ContactSettingsScreen() {
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (app.platform.features.contactFile) SoftButton(stringResource(Res.string.import_other_file), { another() }, Modifier.fillMaxWidth().padding(bottom = 8.dp), icon = Icons.Rounded.Contacts, enabled = !busy)
-                    else SoftButton(stringResource(Res.string.csync_check), { check() }, Modifier.fillMaxWidth().padding(bottom = 8.dp), icon = Icons.Rounded.Sync, enabled = !busy)
+                    if (app.platform.features.contactFile) SoftButton(stringResource(Res.string.import_other_file), { another() }, Modifier.buttonWidth().padding(bottom = 8.dp), icon = Icons.Rounded.Contacts, enabled = !busy)
+                    else SoftButton(stringResource(Res.string.csync_check), { check() }, Modifier.buttonWidth().padding(bottom = 8.dp), icon = Icons.Rounded.Sync, enabled = !busy)
                 }
             }
         }
-        item { Text(stringResource(Res.string.csync_note), Modifier.padding(horizontal = 8.dp).padding(top = 4.dp, bottom = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text(stringResource(Res.string.csync_note), Modifier.padding(horizontal = textEdge).padding(top = 4.dp, bottom = 16.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (on && book != null && rows.isNotEmpty()) cardItems("people", rows, { it.id }, title = { CardTitle(stringResource(Res.string.csync_people), stringResource(Res.string.csync_linked, matched.size, rows.size)) }) { c ->
             val p = matched[c.id]
             ItemRow(c.name, detail = when { links[c.id]?.off == true -> stringResource(Res.string.csync_off); p == null -> stringResource(Res.string.csync_missing); p.name.equals(c.name, true) -> p.phones.firstOrNull() ?: p.email; else -> stringResource(Res.string.csync_as, p.name) },
@@ -106,10 +106,12 @@ private fun LinkSheet(c: Contact, now: PhoneContact?, link: ContactLink?, book: 
     if (!picking) Sheet(onClose) {
         SheetTitle(c.name)
         Text(if (now != null) stringResource(Res.string.csync_as, now.name) + now.phones.firstOrNull()?.let { "\n" + it }.orEmpty() else stringResource(if (link?.off == true) Res.string.csync_off else Res.string.csync_missing_text), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        MainButton(stringResource(if (now == null) Res.string.csync_choose else Res.string.csync_other), { picking = true }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Contacts)
-        if (link?.off != true) SoftButton(stringResource(Res.string.csync_stop), { onChange { ContactSync.choose(app, c.id, null) } }, Modifier.fillMaxWidth(), icon = Icons.Rounded.LinkOff)
-        else SoftButton(stringResource(Res.string.csync_auto), { onChange { ContactSync.reset(app, c.id) } }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Sync)
-    } else ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Buttons {
+            MainButton(stringResource(if (now == null) Res.string.csync_choose else Res.string.csync_other), { picking = true }, Modifier.buttonWidth(), icon = Icons.Rounded.Contacts)
+            if (link?.off != true) SoftButton(stringResource(Res.string.csync_stop), { onChange { ContactSync.choose(app, c.id, null) } }, Modifier.buttonWidth(), icon = Icons.Rounded.LinkOff)
+            else SoftButton(stringResource(Res.string.csync_auto), { onChange { ContactSync.reset(app, c.id) } }, Modifier.buttonWidth(), icon = Icons.Rounded.Sync)
+        }
+    } else Overlay(onClose) {
         val list = remember(q, book) { book.filter { q.isBlank() || it.name.contains(q.trim(), true) || it.phones.any { n -> n.filter(Char::isDigit).contains(q.filter(Char::isDigit).ifEmpty { "-" }) } } }
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f).padding(horizontal = 16.dp).imePadding()) {
             TextBox(q, { q = it }, stringResource(Res.string.csync_search))

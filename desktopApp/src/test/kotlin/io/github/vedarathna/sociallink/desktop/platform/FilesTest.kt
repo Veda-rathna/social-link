@@ -1,6 +1,7 @@
 package io.github.vedarathna.sociallink.desktop.platform
 
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -79,6 +80,7 @@ class FilesTest {
     }
 
     @Test fun readsDialogAnswers() {
+        assumeTrue("These dialogs are only used on Linux", File("/bin/sh").exists())
         assertEquals(listOf(File("/a b"), File("/c")), run(listOf("/bin/sh", "-c", "printf '/a b\\n/c\\n'")))
         assertEquals(emptyList<File>(), run(listOf("/bin/sh", "-c", "exit 1")))
         assertNull(run(listOf("/bin/sh", "-c", "exit 255"))); assertNull(run(listOf("/no/such/program")))

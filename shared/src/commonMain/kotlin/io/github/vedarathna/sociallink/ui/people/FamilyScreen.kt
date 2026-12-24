@@ -1,5 +1,10 @@
 package io.github.vedarathna.sociallink.ui.people
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.input.pointer.PointerEventType
+import kotlin.math.abs
+import kotlin.math.pow
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -115,8 +120,11 @@ fun FamilyScreen(focus: String?) {
     fun add(of: String, link: String, id: String?, name: String) { selected = null; adding = null; placing = null; app.run({ nav.say(it) }) { addRelative(of, link, id, name) } }
 
     BackHandler(asList) { asList = false }
-    Column(Modifier.fillMaxSize()) {
-        ScreenBar(stringResource(Res.string.family_title), if (family.members.size > 1) stringResource(Res.string.family_hint) else null, onBack = { nav.back() }) {
+    val large = roomy
+    val drawn = family.members.size > 1 && !asList
+    // The tree uses all of a large window, so its title and the strip below start at the left edge.
+    Page(if (drawn) WholeWindow else OneColumn) { Column(Modifier.fillMaxSize()) {
+        ScreenBar(stringResource(Res.string.family_title), if (family.members.size > 1) stringResource(if (large) Res.string.computer_family_hint else Res.string.family_hint) else null, onBack = { nav.back() }) {
             if (family.members.size > 1) IconButton({ asList = !asList }) {
                 Icon(if (asList) Icons.Rounded.AccountTree else Icons.AutoMirrored.Rounded.List, stringResource(if (asList) Res.string.family_show_tree else Res.string.family_show_list))
             }
@@ -124,14 +132,17 @@ fun FamilyScreen(focus: String?) {
         if (family.members.size == 1 || asList) FamilyList(family, kin, waiting.map { it.id }, { selected = it }, { placing = it }) { selected = ME; adding = it }
         else {
             Tree(family, kin, focus?.takeIf { it in family.members }, selected, Modifier.weight(1f)) { selected = it }
-            if (waiting.isNotEmpty()) Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).navigationBarsPadding().padding(vertical = 8.dp)) {
-                Text(stringResource(Res.string.family_waiting), Modifier.padding(horizontal = 16.dp, vertical = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    waiting.forEach { c -> SuggestionChip({ placing = c.id }, { Text(c.name, maxLines = 1) }, Modifier.heightIn(min = 48.dp), icon = { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)) }) }
-                }
+            if (waiting.isNotEmpty()) Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).navigationBarsPadding().padding(vertical = if (large) 16.dp else 8.dp)) {
+                val side = if (large) pageMargin else 16.dp
+                Text(stringResource(Res.string.family_waiting), Modifier.padding(horizontal = side, vertical = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val chips: @Composable () -> Unit = { waiting.forEach { c -> SuggestionChip({ placing = c.id }, { Text(c.name, maxLines = 1, overflow = TextOverflow.Ellipsis) }, Modifier.heightIn(min = if (large) 40.dp else 48.dp), icon = { Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)) }) } }
+                // A mouse cannot push a row sideways, so there the names go on to the next line.
+                @OptIn(ExperimentalLayoutApi::class)
+                if (large) FlowRow(Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState()).padding(horizontal = side), horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
+                else Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = side), horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
             }
         }
-    }
+    } }
 
     val who = selected?.takeIf { it == ME || data.contact(it) != null }
     val link = adding
@@ -167,7 +178,9 @@ private fun Tree(family: Family, kin: Map<String, Kin?>, focus: String?, selecte
         fun hold(at: Float, room: Float, long: Float) = (room - long - pad).let { at.coerceIn(minOf(pad, it), maxOf(pad, it)) }
         return c.copy(x = hold(c.x, view.width.toFloat(), tree.width * c.scale), y = hold(c.y, view.height.toFloat(), tree.height * c.scale))
     }
-    val fit = if (view.width == 0) 1f else minOf((view.width - pad * 2) / tree.width, (view.height - pad * 2) / tree.height, 1f)
+    // A large window shows a small family larger, so that it does not sit lost in the middle.
+    val large = roomy
+    val fit = if (view.width == 0) 1f else minOf((view.width - pad * 2) / tree.width, (view.height - pad * 2) / tree.height, if (large) 1.3f else 1f)
     fun around(id: String, scale: Float): Camera = spots.getValue(id).let { held(Camera(scale, view.width / 2 - it.x * scale, view.height / 2 - (it.y + sizes.height / 2) * scale)) }
     fun whole() = Camera(fit, (view.width - tree.width * fit) / 2, (view.height - tree.height * fit) / 2)
     var all by remember { mutableStateOf(false) }
@@ -205,22 +218,39 @@ private fun Tree(family: Family, kin: Map<String, Kin?>, focus: String?, selecte
     val stay = remember(before) { before?.lines.orEmpty().map { it.people to it.points }.toSet() }
     val from = remember(before) { before?.spots.orEmpty().associateBy { it.id } }
 
+    /** Zooms by [zoom] with the point [center] staying put, then moves by [pan]. */
+    fun move(center: Offset, pan: Offset, zoom: Float) {
+        val c = camera ?: return
+        moving?.cancel(); moved = true; all = false
+        val scale = (c.scale * zoom).coerceIn(minOf(fit, READABLE) * 0.9f, 1.8f); val by = scale / c.scale
+        camera = held(Camera(scale, center.x - (center.x - c.x) * by + pan.x, center.y - (center.y - c.y) * by + pan.y))
+    }
+
     val cam = camera
     val said = stringResource(Res.string.family_picture)
     Box(modifier.fillMaxWidth().clipToBounds().onSizeChanged { view = it }.semantics { contentDescription = said }
         .pointerInput(tree, view) {
-            detectTransformGestures { center, pan, zoom, _ ->
-                val c = camera ?: return@detectTransformGestures
-                moving?.cancel(); moved = true; all = false
-                val scale = (c.scale * zoom).coerceIn(minOf(fit, READABLE) * 0.9f, 1.8f); val by = scale / c.scale
-                camera = held(Camera(scale, center.x - (center.x - c.x) * by + pan.x, center.y - (center.y - c.y) * by + pan.y))
+            detectTransformGestures { center, pan, zoom, _ -> move(center, pan, zoom) }
+        }
+        // The wheel of a mouse zooms where the pointer is. Sideways, as with Shift or a touchpad, it moves the tree.
+        .pointerInput(tree, view, large) {
+            if (large) awaitPointerEventScope {
+                while (true) {
+                    val e = awaitPointerEvent()
+                    if (e.type != PointerEventType.Scroll) continue
+                    val at = e.changes.first()
+                    val d = at.scrollDelta
+                    if (abs(d.x) > abs(d.y)) move(at.position, Offset(-d.x * 48.dp.toPx(), 0f), 1f)
+                    else move(at.position, Offset.Zero, 1.1f.pow(-d.y.coerceIn(-3f, 3f)))
+                    e.changes.forEach { it.consume() }
+                }
             }
         }
         .pointerInput(tree, view) {
             detectTapGestures(onDoubleTap = { p ->
                 val c = camera ?: return@detectTapGestures
-                if (c.scale > 0.95f) { moved = false; all = true; glide(whole()) }
-                else { moved = true; all = false; val by = 1.2f / c.scale; glide(held(Camera(1.2f, p.x - (p.x - c.x) * by, p.y - (p.y - c.y) * by))) }
+                if (c.scale > if (large) fit * 1.05f else 0.95f) { moved = false; all = true; glide(whole()) }
+                else { moved = true; all = false; val to = if (large) 1.6f else 1.2f; val by = to / c.scale; glide(held(Camera(to, p.x - (p.x - c.x) * by, p.y - (p.y - c.y) * by))) }
             })
         }
     ) {
@@ -260,11 +290,14 @@ private fun Tree(family: Family, kin: Map<String, Kin?>, focus: String?, selecte
                 }
             }
         }
-        AnimatedVisibility(moved || (cam != null && cam.scale - fit > 0.01f), Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp), enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(moved || (cam != null && cam.scale - fit > 0.01f), Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(if (large) 32.dp else 16.dp), enter = fadeIn(), exit = fadeOut()) {
             Box(Modifier.staysBelowMessages()) { ActionTile(Icons.Rounded.CenterFocusStrong, stringResource(Res.string.family_fit)) { moved = false; all = true; glide(whole()) } }
         }
     }
 }
+
+/** Wider than any window. */
+private val WholeWindow = 10_000.dp
 
 /** Below this size names in the tree are hard to read. */
 private const val READABLE = 0.6f
@@ -356,7 +389,9 @@ private fun MemberCard(id: String, kin: Kin?, marked: Boolean, onTap: () -> Unit
 private fun FamilyList(family: Family, kin: Map<String, Kin?>, waiting: List<String>, onTap: (String) -> Unit, onPlace: (String) -> Unit, onStart: (String) -> Unit) =
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val data = LocalData.current
-        LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace)) {
+        val state = rememberLazyListState()
+        val room = if (roomy) pagePadding() else PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace)
+        LazyColumn((if (roomy) Modifier.pageWidth() else Modifier.widthIn(max = MaxContentWidth)).fillMaxSize(), state, contentPadding = room) {
             if (family.members.size == 1) item("start") {
                 TitledPanel(stringResource(Res.string.family_start_title)) {
                     Text(stringResource(Res.string.family_start_text), CardPadding, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -369,6 +404,7 @@ private fun FamilyList(family: Family, kin: Map<String, Kin?>, waiting: List<Str
                 ItemRow(nameOf(id), onClick = { onPlace(id) }, trailing = { Icon(Icons.Rounded.Add, stringResource(Res.string.family_place_save), tint = MaterialTheme.colorScheme.primary) })
             }
         }
+        if (roomy) ScrollBar(state, Modifier.align(Alignment.CenterEnd))
     }
 
 /** Parent, partner, sibling and child as equal tiles with their word below. */
@@ -406,7 +442,7 @@ private fun MemberSheet(id: String, family: Family, kin: Kin?, onClose: () -> Un
                 SheetTitle(nameOf(id))
                 if (c != null) Text(kinName(kin) + " · " + sinceTalk(c), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (c != null && c.phone.isNotBlank()) { Spacer(Modifier.width(8.dp)); ActionTile(Icons.Rounded.Call, stringResource(Res.string.call_name, c.name), strong = LocalRules.current.isLate(c)) { nav.call(app, c) } }
+            if (c != null && c.phone.isNotBlank()) { Spacer(Modifier.width(8.dp)); ActionTile(callIcon, stringResource(Res.string.call_name, c.name), strong = LocalRules.current.isLate(c)) { nav.call(app, c) } }
             if (c != null) { Spacer(Modifier.width(8.dp)); ActionTile(Icons.Rounded.Person, stringResource(Res.string.family_open)) { onClose(); nav.open(Route.Person(id)) } }
         }
         Text(stringResource(Res.string.family_add), Modifier.padding(top = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -433,7 +469,7 @@ private fun ChooseSheet(title: String, people: List<String>, onClose: () -> Unit
     var q by rememberSaveable { mutableStateOf("") }
     val typed = q.trim()
     val list = remember(typed, people) { people.filter { id -> typed.isEmpty() || (data.contact(id)?.let { it.name + " " + it.nick } ?: you).contains(typed, true) } }
-    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    Overlay(onClose) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f).padding(horizontal = 16.dp).imePadding()) {
             SheetTitle(title)
             TextBox(q, { q = it }, stringResource(if (onNew != null) Res.string.family_name else Res.string.search_people), Modifier.padding(top = 12.dp), maxLength = 80)
@@ -462,6 +498,6 @@ private fun PlaceSheet(id: String, family: Family, onClose: () -> Unit, onSave: 
         Text(stringResource(Res.string.family_place_is), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Choices(ties, tie(link), { stringResource(it.label) }, { link = it.key })
         PickBox(nameOf(of), stringResource(Res.string.family_place_of), { choosing = true }, Modifier, if (fits) null else stringResource(Res.string.family_place_conflict)) { Icon(Icons.Rounded.PersonSearch, null) }
-        MainButton(stringResource(Res.string.family_place_save), { onSave(of, link) }, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = fits)
+        MainButton(stringResource(Res.string.family_place_save), { onSave(of, link) }, if (roomy) Modifier.align(Alignment.End) else Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = fits)
     }
 }

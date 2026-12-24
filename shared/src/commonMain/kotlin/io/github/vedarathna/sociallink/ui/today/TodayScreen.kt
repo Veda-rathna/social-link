@@ -3,6 +3,7 @@ package io.github.vedarathna.sociallink.ui.today
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -53,54 +54,73 @@ fun TodayScreen() {
     var sample by rememberSaveable { mutableStateOf(false) }
     if (sample) SampleDialog { sample = false }
 
-    Column(Modifier.fillMaxSize()) {
-        ScreenBar(dayName(rules.today)) {
-            FilterMenu(filter, { filter = it }, canClear = clearable.isNotEmpty()) { clearing = true }
+    val large = roomy
+    // More people to call where a large window has the height for them.
+    val callsShown = if (large && windowHeight >= TALL) CALLS_TALL else CALLS
+
+    // The parts of the screen. A phone has them in one list, a wide window in two next to each other.
+    val answers: LazyListScope.() -> Unit = {
+        if (!everything && !large) item(key = "filter") { FilterChip(filter, Modifier.padding(start = 4.dp, bottom = 8.dp).animateItem()) { filter = TodayFilter.ALL } }
+        if (list.isEmpty() && met.isEmpty()) item(key = "empty") {
+            if (data.contacts.isEmpty()) EmptyState(Icons.Rounded.PersonAdd, stringResource(Res.string.no_people_title), stringResource(Res.string.no_people_text),
+                action = stringResource(Res.string.add_first_person), more = stringResource(Res.string.sample_add), onMore = { sample = true }, onAction = { nav.open(Route.EditPerson()) })
+            else if (!everything) EmptyState(filter.icon, stringResource(Res.string.filter_empty_title), stringResource(filter.emptyText), Modifier.animateItem())
+            else QuietDay(rules, Modifier.animateItem())
         }
-        PullToRefreshBox(
-            refreshing,
-            { refreshing = true; app.scope.launch {
-                try { app.repo.syncNow() } finally { refreshing = false }
-                nav.say(app.repo.sync.value.error?.let { text(Res.string.more_sync_error, it) } ?: text(Res.string.msg_up_to_date))
-            } },
-            Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter,
-        ) {
-            val scroll = rememberLazyListState()
-            TopOnTabTap(scroll)
-            LazyColumn(
-                Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), scroll,
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace),
-            ) {
-                if (!everything) item(key = "filter") {
-                    InputChip(true, { filter = TodayFilter.ALL }, { Text(stringResource(filter.label)) }, Modifier.padding(start = 4.dp, bottom = 8.dp).heightIn(min = 40.dp).animateItem(),
-                        leadingIcon = { Icon(filter.icon, null, Modifier.size(18.dp)) }, trailingIcon = { Icon(Icons.Rounded.Close, stringResource(Res.string.show_everything), Modifier.size(18.dp)) })
-                }
-                if (list.isEmpty() && met.isEmpty()) item(key = "empty") {
-                    if (data.contacts.isEmpty()) EmptyState(Icons.Rounded.PersonAdd, stringResource(Res.string.no_people_title), stringResource(Res.string.no_people_text),
-                        action = stringResource(Res.string.add_first_person), more = stringResource(Res.string.sample_add), onMore = { sample = true }, onAction = { nav.open(Route.EditPerson()) })
-                    else if (!everything) EmptyState(filter.icon, stringResource(Res.string.filter_empty_title), stringResource(filter.emptyText), Modifier.animateItem())
-                    else QuietDay(rules, Modifier.animateItem())
-                }
-                if (things.isNotEmpty()) cardItems(
-                    "things", things, { it.key }, title = { CardTitle(stringResource(if (everything) Res.string.tab_today else filter.label), pluralStringResource(Res.plurals.things, things.size, things.size)) },
-                    end = if (hidden == 0) null else { { MoreRow(pluralStringResource(Res.plurals.more_missed, hidden, hidden), { nav.open(Route.Due("missed")) }, forward = true) } },
-                ) { TodayRow(it) }
-                if (met.isNotEmpty()) cardItems("met", met, { it.event.key }, title = { CardTitle(stringResource(Res.string.gcal_met), stringResource(Res.string.gcal_from)) }) { MeetingRow(it) }
-                if (calls.isNotEmpty()) {
-                    val shown = if (everything) calls.take(CALLS) else calls
-                    cardItems(
-                        "calls", shown, { it.key }, title = { CardTitle(stringResource(Res.string.time_to_call), pluralStringResource(Res.plurals.people_count, calls.size, calls.size), urgent = true) },
-                        end = if (shown.size == calls.size) null else { { MoreRow(pluralStringResource(Res.plurals.more_calls, calls.size - shown.size, calls.size - shown.size), { nav.open(Route.Due("call")) }, forward = true) } },
-                        divider = false,
-                    ) { TodayRow(it) }
-                }
-                if (next.isNotEmpty()) cardItems("next", next, { it.id }, title = { CardTitle(stringResource(Res.string.next_in_line)) }, divider = false) { c -> PersonBar(c) { nav.open(Route.Person(c.id)) } }
-                if (coming.isNotEmpty()) {
-                    val shown = if (expanded || !everything) coming else coming.take(3)
-                    cardItems(
-                        "coming", shown, { it.key }, title = { CardTitle(stringResource(Res.string.filter_up)) },
-                        end = if (!everything || coming.size <= 3) null else { { MoreRow(if (expanded) stringResource(Res.string.show_less) else pluralStringResource(Res.plurals.more_coming, coming.size - 3, coming.size - 3), { expanded = !expanded }, open = expanded) } },
-                    ) { ComingRow(it) }
+        if (things.isNotEmpty()) cardItems(
+            "things", things, { it.key }, title = { CardTitle(stringResource(if (everything) Res.string.tab_today else filter.label), pluralStringResource(Res.plurals.things, things.size, things.size)) },
+            end = if (hidden == 0) null else { { MoreRow(pluralStringResource(Res.plurals.more_missed, hidden, hidden), { nav.open(Route.Due("missed")) }, forward = true) } },
+        ) { TodayRow(it) }
+        if (met.isNotEmpty()) cardItems("met", met, { it.event.key }, title = { CardTitle(stringResource(Res.string.gcal_met), stringResource(Res.string.gcal_from)) }) { MeetingRow(it) }
+    }
+    val people: LazyListScope.() -> Unit = {
+        if (calls.isNotEmpty()) {
+            val shown = if (everything) calls.take(callsShown) else calls
+            cardItems(
+                "calls", shown, { it.key }, title = { CardTitle(stringResource(Res.string.time_to_call), pluralStringResource(Res.plurals.people_count, calls.size, calls.size), urgent = true) },
+                end = if (shown.size == calls.size) null else { { MoreRow(pluralStringResource(Res.plurals.more_calls, calls.size - shown.size, calls.size - shown.size), { nav.open(Route.Due("call")) }, forward = true) } },
+                divider = false,
+            ) { TodayRow(it) }
+        }
+        if (next.isNotEmpty()) cardItems("next", next, { it.id }, title = { CardTitle(stringResource(Res.string.next_in_line)) }, divider = false) { c -> PersonBar(c) { nav.open(Route.Person(c.id)) } }
+    }
+    val ahead: LazyListScope.() -> Unit = {
+        if (coming.isNotEmpty()) {
+            val shown = if (expanded || !everything) coming else coming.take(3)
+            cardItems(
+                "coming", shown, { it.key }, title = { CardTitle(stringResource(Res.string.filter_up)) },
+                end = if (!everything || coming.size <= 3) null else { { MoreRow(if (expanded) stringResource(Res.string.show_less) else pluralStringResource(Res.plurals.more_coming, coming.size - 3, coming.size - 3), { expanded = !expanded }, open = expanded) } },
+            ) { ComingRow(it) }
+        }
+    }
+    // Two columns only when both have something and neither gets cramped.
+    val two = large && windowWidth >= TWO_WIDE && (calls.isNotEmpty() || next.isNotEmpty()) && (things.isNotEmpty() || met.isNotEmpty() || coming.isNotEmpty() || list.isEmpty())
+    val refresh: () -> Unit = {
+        refreshing = true
+        app.scope.launch {
+            try { app.repo.syncNow() } finally { refreshing = false }
+            nav.say(app.repo.sync.value.error?.let { text(Res.string.more_sync_error, it) } ?: text(Res.string.msg_up_to_date))
+        }
+    }
+
+    Page(if (two) TwoColumns else OneColumn) {
+        Column(Modifier.fillMaxSize()) {
+            ScreenBar(dayName(rules.today)) {
+                // In a large window the filter is named up here, so that the columns keep the same top.
+                if (large && !everything) FilterChip(filter, Modifier.padding(end = 8.dp)) { filter = TodayFilter.ALL }
+                // A mouse cannot pull the list down.
+                if (large && LocalPhone.current.google.isNotEmpty()) IconButton(refresh, enabled = !refreshing) { Icon(Icons.Rounded.Refresh, stringResource(Res.string.pc_refresh)) }
+                FilterMenu(filter, { filter = it }, canClear = clearable.isNotEmpty()) { clearing = true }
+            }
+            PullToRefreshBox(refreshing, refresh, Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                val scroll = rememberLazyListState()
+                val beside = rememberLazyListState()
+                TopOnTabTap(scroll)
+                TopOnTabTap(beside)
+                if (two) TwoLists({ answers(); ahead() }, people, scroll, beside)
+                else {
+                    LazyColumn(Modifier.pageWidth().fillMaxSize(), scroll, contentPadding = pagePadding()) { answers(); people(); ahead() }
+                    if (large) ScrollBar(scroll, Modifier.align(Alignment.CenterEnd))
                 }
             }
         }
@@ -110,6 +130,17 @@ fun TodayScreen() {
 
 /** How many people to call are on Today itself. */
 private const val CALLS = 4
+/** More of them in a large window at least [TALL] dp high. */
+private const val CALLS_TALL = 8
+private const val TALL = 760
+/** The narrowest window where Today has two columns. */
+private const val TWO_WIDE = 1080
+
+/** Names what alone is shown. Tapping it shows everything again. */
+@Composable
+private fun FilterChip(filter: TodayFilter, modifier: Modifier, onClose: () -> Unit) =
+    InputChip(true, onClose, { Text(stringResource(filter.label)) }, modifier.heightIn(min = 40.dp),
+        leadingIcon = { Icon(filter.icon, null, Modifier.size(18.dp)) }, trailingIcon = { Icon(Icons.Rounded.Close, stringResource(Res.string.show_everything), Modifier.size(18.dp)) })
 
 /** Shown instead of the cards when nothing needs an answer. */
 @Composable
