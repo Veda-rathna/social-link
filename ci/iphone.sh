@@ -31,7 +31,7 @@ xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --b
 
 for look in light dark; do
   xcrun simctl ui "$phone" appearance "$look"
-  for tab in welcome today people calendar more; do
+  for tab in welcome today people calendar more person/demo_arun add/person add/reminder; do
     xcrun simctl uninstall "$phone" "$bundle" 2>/dev/null || true
     xcrun simctl install "$phone" "$app"
     if [ "$tab" = welcome ]; then
@@ -40,7 +40,7 @@ for look in light dark; do
       started=$(SIMCTL_CHILD_SOCIALLINK_SAMPLE=1 SIMCTL_CHILD_SOCIALLINK_TAB=$tab xcrun simctl launch "$phone" "$bundle")
     fi
     sleep 8
-    xcrun simctl io "$phone" screenshot "$out/pictures/$tab-$look.png"
+    xcrun simctl io "$phone" screenshot "$out/pictures/${tab//\//-}-$look.png"
     # A simulator app is an ordinary Mac process, so its number tells whether it is still running.
     if ! kill -0 "${started##* }" 2>/dev/null; then
       echo "The app closed by itself on: $tab ($look)"
@@ -50,6 +50,12 @@ for look in light dark; do
     fi
   done
 done
+
+# What the pictures do not show: the Keychain works (the app writes "installed" only after using it), and the widget gets its data.
+data=$(xcrun simctl get_app_container "$phone" "$bundle" data)
+group=$(xcrun simctl get_app_container "$phone" "$bundle" group.io.github.vedarathna.sociallink)
+test -f "$data/Library/Application Support/SocialLink/installed" || { echo "The Keychain did not work"; exit 1; }
+python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); assert len(d["days"]) == 14 and d["days"][0]["lines"]' "$group/widget.json"
 
 xcodebuild -project "$project" -scheme iosApp -configuration Release -sdk iphoneos \
   -destination generic/platform=iOS -derivedDataPath "$build" \
