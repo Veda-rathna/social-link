@@ -30,7 +30,7 @@ Keep the key outside this repository. Its alias must be `sociallink`.
 ## Tests
 
 ```bash
-./gradlew :app:testDebugUnitTest
+./gradlew :app:testDebugUnitTest :shared:desktopTest :desktopApp:test
 ```
 
 The tests run on the computer, without a phone or an emulator. Many of them also draw the real screens and save them in `app/build/shots/`. Open those pictures to check the layout. GitHub runs the same tests on every push to `main` and keeps the pictures with the run.

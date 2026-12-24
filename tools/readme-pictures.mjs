@@ -27,7 +27,7 @@ const pictures = {
   tablet: tablets('show_tablet', 'show_tree_tablet'),
 }
 const style = `
-@font-face{font-family:Onest;src:url(${read('font/ttf', 'app/src/main/res/font/onest.ttf')});font-weight:100 900}
+@font-face{font-family:Onest;src:url(${read('font/ttf', 'shared/src/commonMain/composeResources/font/onest.ttf')});font-weight:100 900}
 *{box-sizing:border-box;margin:0}body{width:1800px;font-family:Onest;background:transparent}
 main{width:1800px;border-radius:44px;overflow:hidden;background:radial-gradient(900px 700px at 78% 100%,#2f7a59,transparent 70%),radial-gradient(800px 600px at 0% 0%,#1f5a41,transparent 72%),#12271d;display:flex}
 figure{border-radius:46px;border:9px solid #0b120e;outline:2px solid #ffffff30;overflow:hidden;box-shadow:0 34px 60px #0009}img{display:block;width:100%}
