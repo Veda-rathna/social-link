@@ -21,7 +21,7 @@ dependencies {
 }
 
 // The same version as the Android app, see app/build.gradle.kts.
-val appVersion = "0.11.0"
+val appVersion = "0.12.0"
 
 compose.desktop {
     application {
@@ -48,7 +48,7 @@ compose.desktop {
                 bundleID = "io.github.vedarathna.sociallink"
                 appCategory = "public.app-category.productivity"
                 minimumSystemVersion = "12.0"
-                // Mac packages may not start with 0, so 0.11.0 becomes 1.11.0 until the app reaches 1.0.
+                // Mac packages may not start with 0, so 0.12.0 becomes 1.12.0 until the app reaches 1.0.
                 packageVersion = if (appVersion.startsWith("0.")) "1" + appVersion.drop(1) else appVersion
                 infoPlist {
                     extraKeysRawXml = "<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>io.github.vedarathna.sociallink</string><key>CFBundleURLSchemes</key><array><string>sociallink</string></array></dict></array>"

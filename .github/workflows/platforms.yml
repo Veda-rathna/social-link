@@ -186,6 +186,7 @@ jobs:
         if: always()
         with: { name: iphone-test-results, path: shared/build/test-results/iosSimulatorArm64Test, retention-days: 3, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
+        if: "!cancelled()"
         with:
           name: iphone-unsigned
           path: |

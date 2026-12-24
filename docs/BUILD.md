@@ -44,7 +44,7 @@ The tests run on the computer, without a phone or an emulator. Many of them also
 
 The second command makes the installer for the system you run it on: `.msi` on Windows, `.deb` and `.rpm` on Linux (needs `rpm` and `fakeroot`), `.dmg` on a Mac. They are written to `desktopApp/build/compose/binaries/main/`. The installers are not signed, so Windows and Mac show a warning the first time.
 
-A Mac package may not have a version that starts with 0, so 0.11.0 is written inside it as 1.11.0.
+A Mac package may not have a version that starts with 0, so 0.12.0 is written inside it as 1.12.0.
 
 The icons in `packaging/icons/` come from the Android icon. To draw them again: `node tools/app-icons.mjs`.
 
