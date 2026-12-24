@@ -15,8 +15,9 @@ jobs:
     steps:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "21" }
-      - uses: actions/download-artifact@v8
-        with: { name: windows-installer, path: msi, run-id: 51503721430, github-token: "${{ github.token }}" }
+      - shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh run download 51502059028 -R "$GITHUB_REPOSITORY" -n windows-installer -D msi
       - shell: pwsh
         run: |
           New-Item -ItemType Directory -Force out | Out-Null
