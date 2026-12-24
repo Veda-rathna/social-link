@@ -1,0 +1,139 @@
+name: All platforms
+
+# Builds, installs and starts the app on Windows, Linux, Mac and iPhone. Android has its own workflow.
+#
+# Mac and Windows minutes cost much more of the free allowance than Linux ones, so nothing here runs by itself
+# except the Linux job on pull requests. To start a run, either
+#   - write one or more of these in the message of the last commit you push:
+#     [test linux] [test windows] [test mac] [test iphone] [test all]
+#   - or, once this file is on main: Actions > All platforms > Run workflow.
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+    inputs:
+      linux: { type: boolean, default: true }
+      windows: { type: boolean, default: false }
+      mac: { type: boolean, default: false }
+      iphone: { type: boolean, default: false }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platforms-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  linux:
+    if: inputs.linux || github.event_name == 'pull_request' || contains(github.event.head_commit.message, '[test linux]') || contains(github.event.head_commit.message, '[test all]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+      - name: Tools for the packages and the pictures
+        run: sudo apt-get update -q && sudo apt-get install -yq rpm fakeroot xvfb imagemagick
+      - name: Unit tests
+        run: ./gradlew :shared:jvmTest :desktopApp:test
+      - name: Build the installer
+        run: ./gradlew :desktopApp:packageDistributionForCurrentOS
+      - name: Install and start it
+        run: ci/desktop-linux.sh desktopApp/build/compose/binaries/main/deb/*.deb pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: linux-pictures, path: pictures, retention-days: 3, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-installers
+          path: |
+            desktopApp/build/compose/binaries/main/deb/*.deb
+            desktopApp/build/compose/binaries/main/rpm/*.rpm
+          retention-days: 3
+          compression-level: 0
+
+  windows:
+    if: inputs.windows || contains(github.event.head_commit.message, '[test windows]') || contains(github.event.head_commit.message, '[test all]')
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+      - name: Unit tests
+        run: ./gradlew :shared:jvmTest :desktopApp:test
+      - name: Build the installer
+        run: ./gradlew :desktopApp:packageDistributionForCurrentOS
+      - name: Install and start it
+        shell: pwsh
+        run: ci/desktop-windows.ps1 (Get-Item desktopApp/build/compose/binaries/main/msi/*.msi).FullName pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: windows-pictures, path: pictures, retention-days: 3, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: |
+            desktopApp/build/compose/binaries/main/msi/*.msi
+          retention-days: 3
+          compression-level: 0
+
+  mac:
+    if: inputs.mac || contains(github.event.head_commit.message, '[test mac]') || contains(github.event.head_commit.message, '[test all]')
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+      - name: Unit tests
+        run: ./gradlew :desktopApp:test
+      - name: Build the installer
+        run: ./gradlew :desktopApp:packageDistributionForCurrentOS
+      - name: Install and start it
+        run: ci/desktop-mac.sh desktopApp/build/compose/binaries/main/dmg/*.dmg pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: mac-pictures, path: pictures, retention-days: 3, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac-installer
+          path: |
+            desktopApp/build/compose/binaries/main/dmg/*.dmg
+          retention-days: 3
+          compression-level: 0
+
+  iphone:
+    if: inputs.iphone || contains(github.event.head_commit.message, '[test iphone]') || contains(github.event.head_commit.message, '[test all]')
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+      - uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Unit tests on the simulator
+        run: ./gradlew :shared:iosSimulatorArm64Test
+      - name: Build the app and start it
+        run: ci/iphone.sh iphone
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: iphone-pictures, path: iphone/pictures, retention-days: 3, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iphone-unsigned
+          path: |
+            iphone/*.ipa
+          retention-days: 3
+          compression-level: 0
