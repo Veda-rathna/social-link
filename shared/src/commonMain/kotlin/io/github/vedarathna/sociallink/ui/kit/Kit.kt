@@ -72,7 +72,7 @@ fun ListScreen(
     actions: @Composable RowScope.() -> Unit = {}, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit,
 ) = Column(modifier.fillMaxSize()) {
     if (onBack == null) TopOnTabTap(state)
-    ScreenBar(title, subtitle, onBack, actions)
+    ScreenBar(title, subtitle, onBack, actions = actions)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(Modifier.pageWidth().fillMaxSize(), state, contentPadding = pagePadding(), content = content)
         ScrollBar(state, Modifier.align(Alignment.CenterEnd))
@@ -81,10 +81,12 @@ fun ListScreen(
 
 /** The bar at the top of a screen. Handles the status bar. */
 @Composable
-fun ScreenBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
+fun ScreenBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null, margins: Pair<Dp, Dp>? = null, actions: @Composable RowScope.() -> Unit = {}) {
     // In a large window the bar is as wide as the page below it, and the arrow stands in the margin.
+    // [margins] is for a large window where the two sides differ, as for a list beside a person.
     val large = roomy
-    Row((if (large) Modifier.fillMaxWidth().wrapContentWidth().pageWidth().padding(horizontal = pageMargin).padding(top = 16.dp) else Modifier).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = if (large) 0.dp else if (onBack == null) 20.dp else 4.dp, end = if (large) 0.dp else 4.dp).heightIn(min = if (onBack == null) 72.dp else 64.dp), verticalAlignment = Alignment.CenterVertically) {
+    val (start, end) = margins ?: (pageMargin to pageMargin)
+    Row((if (large) Modifier.fillMaxWidth().wrapContentWidth().pageWidth().padding(start = start, end = end).padding(top = 16.dp) else Modifier).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = if (large) 0.dp else if (onBack == null) 20.dp else 4.dp, end = if (large) 0.dp else 4.dp).heightIn(min = if (onBack == null) 72.dp else 64.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconButton(onBack, if (large) Modifier.offset(x = (-12).dp) else Modifier) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.back)) }
         Column(Modifier.weight(1f).padding(vertical = 8.dp, horizontal = if (large || onBack == null) 0.dp else 4.dp)) {
             // The title of a tab gets smaller before it is cut off.

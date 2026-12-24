@@ -1,8 +1,16 @@
 package io.github.vedarathna.sociallink.ui.people
 
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import io.github.vedarathna.sociallink.ui.TWO_PANES
 import kotlinx.datetime.number
 import androidx.compose.animation.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -21,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
@@ -46,6 +56,9 @@ private const val CITY = "city:"
 /** How many people a group shows before it is opened. */
 private const val FIRST = 5
 
+/** True when a person opens beside the list and not over it. */
+internal val listBeside: Boolean @Composable get() = roomy && windowWidth >= TWO_PANES
+
 private class Group(val cat: Cat, val people: List<Contact>, val late: Int)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -68,10 +81,19 @@ fun PeopleScreen() {
     var filterOpen by rememberSaveable { mutableStateOf(false) }
     var citiesOpen by rememberSaveable { mutableStateOf(false) }
 
+    // A large window has the search field all the time. There [searching] means that it is in use.
+    val large = roomy
+    val beside = listBeside
+    val field = remember { FocusRequester() }
+    // The list beside a person has less room on the side they share.
+    val start = if (beside) 24.dp else pageMargin
+    val end = if (beside) 12.dp else pageMargin
+    val chosen = if (beside) (nav.top as? Route.Person)?.id else null
+
     fun leaveSearch() { query = ""; ready = ""; searching = false; focus.clearFocus() }
     BackHandler(searching || query.isNotEmpty() || ready.isNotEmpty()) { leaveSearch() }
 
-    LaunchedEffect(nav.searches) { if (nav.searches > 0) { searching = true; nav.searches = 0 } }
+    LaunchedEffect(nav.searches) { if (nav.searches > 0) { searching = true; if (large) runCatching { field.requestFocus() }; nav.searches = 0 } }
 
     val suggesting = searching && query.isBlank() && ready.isEmpty()
     val results = remember(data, rules, query, ready, cats, lateOnly, sort) {
@@ -101,14 +123,20 @@ fun PeopleScreen() {
         val q = query.trim()
         if (q.isNotEmpty()) app.scope.launch { app.repo.prefs.update { p -> p.copy(recentSearches = (listOf(q) + p.recentSearches.filterNot { it.equals(q, true) }).take(6)) } }
         focus.clearFocus()
+        if (large) searching = false
+        // Beside the list the next person takes the place of the one who was open.
+        if (beside) while (nav.top is Route.Person) nav.back()
         nav.open(Route.Person(c.id))
     }
 
     Column(Modifier.fillMaxSize()) {
         val count = data.contacts.size
-        ScreenBar(if (count > 0) pluralStringResource(Res.plurals.people_count, count, count) else stringResource(Res.string.tab_people)) {
+        // A window hands the keyboard to the first thing that can take it. That must not be the search field, which would cover the list with suggestions.
+        // It has a size, or it would be passed over, and takes no room.
+        if (large) Box(Modifier.layout { m, _ -> val p = m.measure(Constraints.fixed(1, 1)); layout(0, 0) { p.place(0, 0) } }.focusable())
+        ScreenBar(if (count > 0) pluralStringResource(Res.plurals.people_count, count, count) else stringResource(Res.string.tab_people), margins = start to end) {
             if (count > 0) {
-                if (!searching) IconButton({ searching = true }) { Icon(Icons.Rounded.Search, stringResource(Res.string.people_search)) }
+                if (!searching && !large) IconButton({ searching = true }) { Icon(Icons.Rounded.Search, stringResource(Res.string.people_search)) }
                 IconButton({ focus.clearFocus(); filterOpen = true }) { Icon(Icons.Rounded.Tune, stringResource(Res.string.people_filter)) }
             }
         }
@@ -118,35 +146,29 @@ fun PeopleScreen() {
             }
             return@Column
         }
-        AnimatedVisibility(searching, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            val field = remember { FocusRequester() }
+        if (large) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            SearchField(query, { query = it }, searching || query.isNotEmpty(), ::leaveSearch,
+                Modifier.pageWidth().fillMaxWidth().padding(start = start, end = end, bottom = 4.dp).focusRequester(field)
+                    .onFocusChanged { if (it.isFocused) searching = true }
+                    .onPreviewKeyEvent { e -> (e.key == Key.Escape && e.type == KeyEventType.KeyDown && (searching || query.isNotEmpty())).also { if (it) leaveSearch() } })
+        }
+        else AnimatedVisibility(searching, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) { Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             LaunchedEffect(Unit) { if (query.isEmpty() && ready.isEmpty()) field.requestFocus() }
-            TextField(
-                query, { query = it.take(100) },
-                Modifier.widthIn(max = MaxContentWidth).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp).focusRequester(field).testTag("search"),
-                placeholder = { Text(stringResource(Res.string.people_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                trailingIcon = { IconButton({ if (query.isEmpty()) leaveSearch() else query = "" }) { Icon(Icons.Rounded.Close, stringResource(if (query.isEmpty()) Res.string.close else Res.string.people_search_clear)) } },
-                singleLine = true, shape = MaterialTheme.shapes.medium,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                ),
-            )
+            SearchField(query, { query = it }, true, ::leaveSearch,
+                Modifier.widthIn(max = MaxContentWidth).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp).focusRequester(field))
         } }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val scroll = rememberLazyListState()
             TopOnTabTap(scroll)
             // The first star makes a new card above the list. Someone at the top should see it.
             LaunchedEffect(starred.isEmpty()) { if (starred.isNotEmpty() && scroll.firstVisibleItemIndex in 1..3) scroll.animateScrollToItem(0) }
-            LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), scroll, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace)) {
+            val room = if (large) PaddingValues(start = start, end = end, top = 8.dp, bottom = 32.dp) else PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace)
+            LazyColumn((if (large) Modifier.pageWidth() else Modifier.widthIn(max = MaxContentWidth)).fillMaxSize(), scroll, contentPadding = room) {
                 if (suggesting) {
                     item("ready") {
                         TitledPanel(stringResource(Res.string.people_ready)) {
                             FlowRow(CardPadding, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                listOf(BDAY, QUIET, NOBDAY).forEach { r -> SuggestionChip({ ready = r; focus.clearFocus() }, { Text(readyLabel(r)) }, Modifier.heightIn(min = 40.dp)) }
+                                listOf(BDAY, QUIET, NOBDAY).forEach { r -> SuggestionChip({ ready = r; focus.clearFocus(); if (large) searching = false }, { Text(readyLabel(r)) }, Modifier.heightIn(min = 40.dp)) }
                                 SuggestionChip({ citiesOpen = true }, { Text(stringResource(Res.string.people_ready_city)) }, Modifier.heightIn(min = 40.dp))
                             }
                         }
@@ -165,7 +187,7 @@ fun PeopleScreen() {
                             if (sort != Sort.GROUP) RemovableChip(stringResource(Res.string.people_sort_chip, stringResource(sort.label))) { sort = Sort.GROUP }
                         }
                     }
-                    if (starred.isNotEmpty()) cardItems("starred", starred, { it.id }, title = { CardTitle(stringResource(Res.string.star_group)) }, divider = false) { c -> PersonBar(c) { openPerson(c) } }
+                    if (starred.isNotEmpty()) cardItems("starred", starred, { it.id }, title = { CardTitle(stringResource(Res.string.star_group)) }, divider = false) { c -> PersonBar(c, chosen = c.id == chosen) { openPerson(c) } }
                     groups.forEach { g ->
                         val open = g.cat.key in openGroups
                         // One more is shown rather than a row that says "1 more".
@@ -179,9 +201,9 @@ fun PeopleScreen() {
                                 if (g.cat == Cat.FAMILY) MoreRow(stringResource(Res.string.family_title), { nav.open(Route.FamilyTree()) }, forward = true)
                             } },
                             divider = false,
-                        ) { c -> PersonBar(c) { openPerson(c) } }
+                        ) { c -> PersonBar(c, chosen = c.id == chosen) { openPerson(c) } }
                     }
-                    if (groups.isEmpty() && results.isNotEmpty()) cardItems("list", results, { it.id }, title = { Spacer(Modifier.height(5.dp)) }, divider = false) { c -> PersonBar(c, detail = flatDetail(c, sort)) { openPerson(c) } }
+                    if (groups.isEmpty() && results.isNotEmpty()) cardItems("list", results, { it.id }, title = { Spacer(Modifier.height(5.dp)) }, divider = false) { c -> PersonBar(c, detail = flatDetail(c, sort), chosen = c.id == chosen) { openPerson(c) } }
                     if (results.isEmpty()) item("none") {
                         Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(stringResource(Res.string.people_none_found), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -190,6 +212,7 @@ fun PeopleScreen() {
                     }
                 }
             }
+            if (large) ScrollBar(scroll, Modifier.align(Alignment.CenterEnd))
         }
     }
 
@@ -224,6 +247,25 @@ fun PeopleScreen() {
             }
         }
     }
+}
+
+/** Where a name, a place or anything else about a person is typed. [closable] shows the cross that clears it or calls [onLeave]. */
+@Composable
+private fun SearchField(query: String, onQuery: (String) -> Unit, closable: Boolean, onLeave: () -> Unit, modifier: Modifier) {
+    val focus = LocalFocusManager.current
+    TextField(
+        query, { onQuery(it.take(100)) }, modifier.testTag("search"),
+        placeholder = { Text(stringResource(Res.string.people_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = { Icon(Icons.Rounded.Search, null) },
+        trailingIcon = if (!closable) null else { { IconButton({ if (query.isEmpty()) onLeave() else onQuery("") }) { Icon(Icons.Rounded.Close, stringResource(if (query.isEmpty()) Res.string.close else Res.string.people_search_clear)) } } },
+        singleLine = true, shape = MaterialTheme.shapes.medium,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow, unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+        ),
+    )
 }
 
 @Composable

@@ -227,7 +227,7 @@ private fun slide(forward: Boolean, tab: Boolean): ContentTransform {
 }
 
 /** From this width on, a large window shows a person beside the list. */
-private const val TWO_PANES = 1080
+internal const val TWO_PANES = 1080
 private val ListWidth = 408.dp
 
 /** Beside the list of people while nobody is open. */

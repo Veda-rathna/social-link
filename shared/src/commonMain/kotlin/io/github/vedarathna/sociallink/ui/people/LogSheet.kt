@@ -1,5 +1,17 @@
 package io.github.vedarathna.sociallink.ui.people
 
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import io.github.vedarathna.sociallink.time.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -25,12 +37,23 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
-/** A sheet that opens fully and scrolls when the text is large. */
+/**
+ * A sheet that opens fully and scrolls when the text is large. In a large window it is a window of [width],
+ * and Ctrl or Command with Enter does [onSave]. [takeKeys] is false when a text box in it takes the keyboard itself.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Sheet(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
-    Overlay(onClose) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+internal fun Sheet(onClose: () -> Unit, width: Dp = 520.dp, onSave: (() -> Unit)? = null, takeKeys: Boolean = true, content: @Composable ColumnScope.() -> Unit) =
+    Overlay(onClose, width) {
+        var keys: Modifier = Modifier
+        if (onSave != null && roomy) {
+            val here = remember { FocusRequester() }
+            LaunchedEffect(Unit) { if (takeKeys) runCatching { here.requestFocus() } }
+            keys = Modifier.onPreviewKeyEvent { e ->
+                (e.type == KeyEventType.KeyDown && (e.isCtrlPressed || e.isMetaPressed) && (e.key == Key.Enter || e.key == Key.NumPadEnter)).also { if (it) onSave() }
+            }.focusRequester(here).focusable()
+        }
+        Column(keys.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
     }
 
 @Composable
@@ -61,7 +84,19 @@ fun LogSheet(request: LogRequest, onClose: () -> Unit) {
         date = d
     }
 
-    Sheet(onClose) {
+    fun save() {
+        if (people.isEmpty()) return
+        val who = people.toList()
+        if (old == null) app.run({ nav.say(it) }) { log(who, type, date, note.trim(), missed, time) }
+        else {
+            val record = old.with("people" to who, "type" to type, "date" to date, "time" to time, "note" to note.trim(), "status" to if (missed) "missed" else null)
+            app.run({ nav.say(it) }) { save(record) }
+        }
+        onClose()
+    }
+    fun remove() { old?.let { app.run({ nav.say(it) }) { delete(old) } }; onClose() }
+
+    Sheet(onClose, onSave = ::save) {
         SheetTitle(stringResource(if (old == null) Res.string.sheet_log_title else Res.string.sheet_log_edit))
         PeopleBox(people, { people = ArrayList(it) }, stringResource(Res.string.sheet_who))
         Choices(Interaction.TYPES, type, { typeName(it) }, { type = it })
@@ -75,16 +110,15 @@ fun LogSheet(request: LogRequest, onClose: () -> Unit) {
         }
         TimeBox(time, { time = it; timed = true }, stringResource(Res.string.sheet_time))
         TextBox(note, { note = it }, stringResource(Res.string.sheet_note), lines = 2, maxLength = 2000)
-        MainButton(stringResource(Res.string.save), {
-            val who = people.toList()
-            if (old == null) app.run({ nav.say(it) }) { log(who, type, date, note.trim(), missed, time) }
-            else {
-                val record = old.with("people" to who, "type" to type, "date" to date, "time" to time, "note" to note.trim(), "status" to if (missed) "missed" else null)
-                app.run({ nav.say(it) }) { save(record) }
-            }
-            onClose()
-        }, Modifier.fillMaxWidth(), enabled = people.isNotEmpty())
-        if (old != null) SoftButton(stringResource(Res.string.delete), { app.run({ nav.say(it) }) { delete(old) }; onClose() }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Delete, danger = true)
+        // With a mouse the buttons stand at the end, at their own width.
+        if (roomy) Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (old != null) SoftButton(stringResource(Res.string.delete), ::remove, icon = Icons.Rounded.Delete, danger = true)
+            Spacer(Modifier.weight(1f))
+            MainButton(stringResource(Res.string.save), ::save, Modifier.widthIn(min = 120.dp), enabled = people.isNotEmpty())
+        } else {
+            MainButton(stringResource(Res.string.save), ::save, Modifier.fillMaxWidth(), enabled = people.isNotEmpty())
+            if (old != null) SoftButton(stringResource(Res.string.delete), ::remove, Modifier.fillMaxWidth(), icon = Icons.Rounded.Delete, danger = true)
+        }
     }
 
     if (picking) DayDialog(date, { picking = false }) { day(it); picking = false }
@@ -144,7 +178,7 @@ fun AddMenu(personId: String?, onClose: () -> Unit) {
     val person = personId?.let { LocalData.current.contact(it) }
     val people = listOfNotNull(person?.id)
     val features = LocalApp.current.platform.features
-    Sheet(onClose) {
+    Sheet(onClose, width = 440.dp) {
         Column {
             SheetRow(Icons.Rounded.Call, if (person == null) stringResource(Res.string.add_log) else stringResource(Res.string.add_log_with, person.first)) { onClose(); nav.log(LogRequest(people)) }
             SheetRow(Icons.Rounded.EditNote, if (person == null) stringResource(Res.string.add_note) else stringResource(Res.string.add_note_with, person.first)) { onClose(); nav.note(person?.id) }

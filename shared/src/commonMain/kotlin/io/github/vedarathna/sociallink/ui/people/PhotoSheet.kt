@@ -75,7 +75,7 @@ fun PhotoSheet(old: String, onClose: () -> Unit, fromContacts: Boolean, read: su
     val contact = if (fromContacts && device.features.contactPicker) device.pickers.contact { if (it != null) readContact(it) } else null
     fun open(start: Start) { if (!start()) nav.say(text(Res.string.no_app)) }
 
-    Sheet(onClose) {
+    Sheet(onClose, width = 400.dp) {
         SheetTitle(stringResource(if (old.isEmpty()) Res.string.edit_add_photo else Res.string.edit_change_photo))
         if (busy) Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(28.dp)); Spacer(Modifier.width(16.dp)); Text(stringResource(Res.string.photo_preparing), style = MaterialTheme.typography.titleMedium)
