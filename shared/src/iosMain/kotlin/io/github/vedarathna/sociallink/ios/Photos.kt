@@ -2,33 +2,16 @@
 
 package io.github.vedarathna.sociallink.ios
 
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.toComposeImageBitmap
 import kotlin.coroutines.resume
-import kotlin.io.encoding.Base64
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.IntVar
-import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
-import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
-import org.jetbrains.skia.ColorAlphaType
-import org.jetbrains.skia.ColorSpace
-import org.jetbrains.skia.ColorType
-import org.jetbrains.skia.EncodedImageFormat
-import org.jetbrains.skia.Image
-import org.jetbrains.skia.ImageInfo
-import org.jetbrains.skia.Rect
-import org.jetbrains.skia.SamplingMode
-import org.jetbrains.skia.Surface
 import platform.AVFoundation.AVAuthorizationStatusAuthorized
 import platform.AVFoundation.AVAuthorizationStatusNotDetermined
 import platform.AVFoundation.AVCaptureDevice
@@ -57,7 +40,7 @@ sealed interface CameraShot {
     data object Refused : CameraShot
 }
 
-/** Picking, taking and shrinking pictures. */
+/** Picking and taking pictures. */
 object DevicePhotos {
     /** One picture from the library, without any permission. Null when the user closes the picker, empty when it cannot be read. */
     suspend fun pick(): ByteArray? {
@@ -113,77 +96,18 @@ object DevicePhotos {
 
         override fun imagePickerControllerDidCancel(picker: UIImagePickerController) = finish(CameraShot.Cancelled)
     }
+}
 
-    /** A square of 192 px. [many] makes it a little smaller, for bringing in a whole phone book. */
-    suspend fun personPhoto(bytes: ByteArray, many: Boolean = false): String? =
-        shrink(bytes, if (many) 160 else 192, square = true, maxChars = if (many) 7_000 else 10_000)
+/** Longer side of what is handed on, more than enough for a photo or a visiting card. */
+private const val SIDE = 2000
 
-    /** At most 1080 px on the long side for a memory. */
-    suspend fun memoryPhoto(bytes: ByteArray): String? = shrink(bytes, 1080, square = false, maxChars = 90_000)
-
-    /** The picture as a "data:image/webp;base64," text of at most [maxChars], or null when it cannot be read. */
-    suspend fun shrink(bytes: ByteArray, size: Int, square: Boolean, maxChars: Int): String? = withContext(Dispatchers.IO) {
-        runCatching { webp(bytes, size, square, maxChars) }.getOrNull()
-    }
-
-    private fun webp(bytes: ByteArray, size: Int, square: Boolean, maxChars: Int): String? {
-        var picture = skiaImage(upright(bytes, size, square) ?: return null)
-        if (square) {
-            // In a tall photo the face is above the middle.
-            val s = minOf(picture.width, picture.height)
-            picture = picture.draw((picture.width - s) / 2, (picture.height - s) / 3, s, s, s, s)
-        }
-        val k = size.toFloat() / maxOf(picture.width, picture.height)
-        if (k < 1) picture = picture.scaled((picture.width * k).toInt().coerceAtLeast(1), (picture.height * k).toInt().coerceAtLeast(1))
-        var quality = 85
-        while (true) {
-            val data = picture.encodeToData(EncodedImageFormat.WEBP, quality) ?: return null
-            val text = "data:image/webp;base64," + Base64.Default.encode(data.bytes)
-            if (text.length <= maxChars) return text
-            if (quality > 45) quality -= 15
-            else if (minOf(picture.width, picture.height) < 2) return null
-            else picture = picture.scaled(picture.width * 3 / 4, picture.height * 3 / 4)
-        }
-    }
-
-    private fun Image.scaled(w: Int, h: Int) = draw(0, 0, width, height, w, h)
-
-    private fun Image.draw(x: Int, y: Int, w: Int, h: Int, toW: Int, toH: Int): Image {
-        val surface = Surface.makeRasterN32Premul(toW, toH)
-        surface.canvas.drawImageRect(
-            this, Rect.makeXYWH(x.toFloat(), y.toFloat(), w.toFloat(), h.toFloat()), Rect.makeWH(toW.toFloat(), toH.toFloat()), SamplingMode.LINEAR, null, true,
-        )
-        return surface.makeImageSnapshot()
-    }
-
-    private fun skiaImage(source: CGImageRef): Image {
-        try {
-            val w = CGImageGetWidth(source).toInt()
-            val h = CGImageGetHeight(source).toInt()
-            val pixels = ByteArray(w * h * 4)
-            val space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB)
-            try {
-                pixels.usePinned { pinned ->
-                    val context = CGBitmapContextCreate(
-                        pinned.addressOf(0), w.toULong(), h.toULong(), 8u, (w * 4).toULong(), space,
-                        CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value or kCGBitmapByteOrder32Big,
-                    ) ?: error("No bitmap")
-                    CGContextDrawImage(context, CGRectMake(0.0, 0.0, w.toDouble(), h.toDouble()), source)
-                    CGContextRelease(context)
-                }
-            } finally {
-                CGColorSpaceRelease(space)
-            }
-            return Image.makeRaster(ImageInfo(w, h, ColorType.RGBA_8888, ColorAlphaType.PREMUL, ColorSpace.sRGB), pixels, w * 4)
-        } finally {
-            CGImageRelease(source)
-        }
-    }
-
-    /** Turns a saved "data:image/..." text into a picture, or null. */
-    suspend fun decode(data: String): ImageBitmap? = if (!data.startsWith("data:image/")) null else withContext(Dispatchers.Default) {
-        runCatching { Image.makeFromEncoded(Base64.Mime.decode(data.substringAfter("base64,"))).toComposeImageBitmap() }.getOrNull()
-    }
+/**
+ * A picture of any kind the phone knows, HEIC too, as an upright JPEG of a size that is safe to open: the shared code cannot read HEIC,
+ * and a photo of 48 megapixels would take 200 MB. Null when it is not a picture.
+ */
+fun readable(file: ByteArray): ByteArray? {
+    val image = upright(file, SIDE, square = false) ?: return null
+    return try { autoreleasepool { UIImageJPEGRepresentation(UIImage(cGImage = image), 0.92)?.toByteArray() } } finally { CGImageRelease(image) }
 }
 
 /**

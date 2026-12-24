@@ -2,6 +2,7 @@
 
 package io.github.vedarathna.sociallink.ios
 
+import io.github.vedarathna.sociallink.platform.PickedFile
 import kotlin.coroutines.resume
 import kotlinx.cinterop.useContents
 import kotlinx.coroutines.Dispatchers
@@ -19,9 +20,6 @@ import platform.darwin.NSObject
 import platform.darwin.dispatch_after
 import platform.darwin.dispatch_get_main_queue
 import platform.darwin.dispatch_time
-
-/** A file the user chose. [bytes] is null when it is too large or cannot be read. */
-class PickedFile(val name: String, val bytes: ByteArray?)
 
 /** Sharing, saving and opening files through the system's own screens. One at a time. */
 object Files {
@@ -51,7 +49,7 @@ object Files {
 
     /**
      * Lets the user choose a file of one of [types] (uniform type identifiers, for example "public.json" or
-     * "public.vcard"). Null when nothing was chosen.
+     * "public.vcard"). Null when nothing was chosen. It has no content when it is too large or cannot be read.
      */
     suspend fun open(types: List<String>, maxBytes: Long = MAX_BYTES): PickedFile? = lock.withLock {
         val url = withContext(Dispatchers.Main) {
@@ -62,7 +60,8 @@ object Files {
         withContext(Dispatchers.IO) {
             val scoped = url.startAccessingSecurityScopedResource()
             try {
-                PickedFile(url.lastPathComponent.orEmpty(), url.path?.let { readFile(it, maxBytes) })
+                val bytes = url.path?.let { readFile(it, maxBytes) }
+                PickedFile(url.lastPathComponent.orEmpty()) { bytes }
             } finally {
                 if (scoped) url.stopAccessingSecurityScopedResource()
                 // Our own copy of the file, not the user's.

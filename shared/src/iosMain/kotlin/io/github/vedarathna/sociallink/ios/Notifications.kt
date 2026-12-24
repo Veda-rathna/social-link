@@ -1,5 +1,8 @@
 package io.github.vedarathna.sociallink.ios
 
+import io.github.vedarathna.sociallink.time.millisAt
+import io.github.vedarathna.sociallink.work.NotificationCategory
+import io.github.vedarathna.sociallink.work.PlannedNotification
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.Dispatchers
@@ -8,8 +11,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDateTime
 import platform.Foundation.NSCalendar
-import platform.Foundation.NSCalendarIdentifierGregorian
 import platform.Foundation.NSCalendarUnitDay
 import platform.Foundation.NSCalendarUnitEra
 import platform.Foundation.NSCalendarUnitHour
@@ -18,36 +21,12 @@ import platform.Foundation.NSCalendarUnitMonth
 import platform.Foundation.NSCalendarUnitYear
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateComponents
-import platform.Foundation.NSDateFormatter
-import platform.Foundation.NSLocale
 import platform.Foundation.NSLog
+import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.UserNotifications.*
 import platform.darwin.NSObject
 
 enum class NotificationStatus { ALLOWED, DENIED, NOT_ASKED }
-
-/** Which buttons a notification has. */
-enum class NotificationCategory { SUMMARY, BIRTHDAY, CATCH_UP, REMINDER }
-
-/**
- * One notification to show later. [date] is "yyyy-MM-dd" and [time] "HH:mm", both local, so the hour stays right
- * after a time zone change. [target] is "today", "person/<id>" or "event/<id>". [hidden] is what may be shown
- * instead of the names; null when names may be on the lock screen. Without [canContact] there is no
- * "Send wish" or "Call" button. [dateKey] is for the wish and [doneKey] for "Done" on a birthday.
- */
-data class PlannedNotification(
-    val id: String,
-    val date: String,
-    val time: String,
-    val title: String,
-    val body: String,
-    val category: NotificationCategory,
-    val target: String,
-    val hidden: String? = null,
-    val canContact: Boolean = true,
-    val dateKey: String = "",
-    val doneKey: String = "",
-)
 
 /** The words on the buttons, and what a hidden preview says ("%u" is the number of grouped notifications). */
 data class NotificationLabels(
@@ -58,27 +37,6 @@ data class NotificationLabels(
     val tomorrow: String = "Tomorrow",
     val hiddenPreview: String = "Reminder",
 )
-
-/** iOS keeps no more than this many waiting notifications for one app. */
-const val PENDING_LIMIT = 64
-
-/**
- * What can really be scheduled: only moments after [nowDate] [nowTime], one per id, the soonest [limit].
- * At the same moment a timed reminder goes first and the summary last.
- */
-fun planNotifications(all: List<PlannedNotification>, nowDate: String, nowTime: String, limit: Int = PENDING_LIMIT): List<PlannedNotification> {
-    val now = "$nowDate $nowTime"
-    fun rank(c: NotificationCategory) = when (c) {
-        NotificationCategory.REMINDER -> 0
-        NotificationCategory.BIRTHDAY -> 1
-        NotificationCategory.CATCH_UP -> 2
-        NotificationCategory.SUMMARY -> 3
-    }
-    return all.filter { "${it.date} ${it.time}" > now }
-        .sortedWith(compareBy<PlannedNotification> { it.date }.thenBy { it.time }.thenBy { rank(it.category) }.thenBy { it.id })
-        .distinctBy { it.id }
-        .take(limit)
-}
 
 /** Schedules local notifications. iOS cannot run the app when they are due, so all of them are planned ahead. */
 object Notifications {
@@ -129,8 +87,7 @@ object Notifications {
      * False when iOS refused one. Calls run one after another.
      */
     suspend fun apply(all: List<PlannedNotification>): Boolean = lock.withLock {
-        val (today, time) = now()
-        val plan = planNotifications(all, today, time).associateBy { PREFIX + it.id }
+        val plan = all.associateBy { PREFIX + it.id }
         // A hidden preview is up to the phone's setting. When that shows everything, leave the names out.
         val showsAll = settings()?.showPreviewsSetting == UNShowPreviewsSetting.UNShowPreviewsSettingAlways
         val pending: List<UNNotificationRequest> = suspendCoroutine { c ->
@@ -145,7 +102,7 @@ object Notifications {
             if (old[id] == hash) continue
             val content = content(if (hide) n.hidden.orEmpty() else n.title, if (hide) "" else n.body, n.category, n.canContact)
             content.setUserInfo(mapOf<Any?, Any?>("target" to n.target, "dateKey" to n.dateKey, "doneKey" to n.doneKey, "hash" to hash))
-            val trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(components(n.date, n.time) ?: continue, false)
+            val trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(components(n.at), false)
             if (!add(UNNotificationRequest.requestWithIdentifier(id, content, trigger))) ok = false
         }
         ok
@@ -180,26 +137,11 @@ object Notifications {
         }
     }
 
-    /** Plans are written in the Gregorian calendar, whatever calendar the phone shows. */
-    private fun formatter() = NSDateFormatter().apply {
-        locale = NSLocale(localeIdentifier = "en_US_POSIX")
-        calendar = NSCalendar(calendarIdentifier = NSCalendarIdentifierGregorian)
-        dateFormat = "yyyy-MM-dd HH:mm"
-    }
-
-    private fun now(): Pair<String, String> = formatter().stringFromDate(NSDate()).let { it.substringBefore(' ') to it.substringAfter(' ') }
-
-    /**
-     * Fields in the phone's own calendar and no time zone, so the trigger follows the local clock.
-     * Null for a date that cannot be read.
-     */
-    private fun components(date: String, time: String): NSDateComponents? {
-        val moment = formatter().apply { lenient = true }.dateFromString("$date $time") ?: return null
-        return NSCalendar.currentCalendar.components(
-            NSCalendarUnitEra or NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay or NSCalendarUnitHour or NSCalendarUnitMinute,
-            fromDate = moment,
-        )
-    }
+    /** Fields in the phone's own calendar and no time zone, so the trigger follows the local clock. */
+    private fun components(at: LocalDateTime): NSDateComponents = NSCalendar.currentCalendar.components(
+        NSCalendarUnitEra or NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay or NSCalendarUnitHour or NSCalendarUnitMinute,
+        fromDate = NSDate.dateWithTimeIntervalSince1970(at.date.millisAt(at.time) / 1000.0),
+    )
 }
 
 /** What was tapped: the notification itself, or one of its buttons. */

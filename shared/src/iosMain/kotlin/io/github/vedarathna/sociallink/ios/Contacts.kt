@@ -25,8 +25,8 @@ class DeviceContact(val id: String, val name: String, val phones: List<String>, 
 
 enum class Access { NotAsked, Allowed, Denied }
 
-/** A contact chosen in the system picker. [photo] is null when they have no picture. */
-class PickedContact(val photo: ByteArray?)
+/** A contact chosen in the system picker, perhaps without a number or email. [photo] is null when they have no picture. */
+class PickedContact(val person: DeviceContact, val photo: ByteArray?)
 
 /** The phone's contacts. They are only read. */
 object DeviceContacts {
@@ -55,16 +55,15 @@ object DeviceContacts {
         request.sortOrder = CNContactSortOrder.CNContactSortOrderGivenName
         val list = ArrayList<DeviceContact>()
         val ok = store.enumerateContactsWithFetchRequest(request, error = null) { contact, _ ->
-            if (contact != null) autoreleasepool { person(contact)?.let(list::add) }
+            if (contact != null) autoreleasepool { person(contact).takeIf { it.name.isNotEmpty() && (it.phones.isNotEmpty() || it.email.isNotEmpty()) }?.let(list::add) }
         }
         if (ok) list else emptyList()
     }
 
-    private fun person(c: CNContact): DeviceContact? {
+    private fun person(c: CNContact): DeviceContact {
         val name = (CNContactFormatter.stringFromContact(c, CNContactFormatterStyle.CNContactFormatterStyleFullName) ?: c.organizationName).trim()
         val phones = c.phoneNumbers.mapNotNull { ((it as CNLabeledValue).value as? CNPhoneNumber)?.stringValue?.trim()?.ifEmpty { null } }.distinct()
         val email = c.emailAddresses.firstNotNullOfOrNull { (((it as CNLabeledValue).value as Any?) as? String)?.trim()?.ifEmpty { null } }.orEmpty()
-        if (name.isEmpty() || (phones.isEmpty() && email.isEmpty())) return null
         val photo = c.thumbnailImageData?.toByteArray()?.let { it.size.toString(36) + "." + it.contentHashCode().toString(36) }.orEmpty()
         return DeviceContact(c.identifier, name, phones, email, c.birthday?.let(::birthdayText).orEmpty(), photo)
     }
@@ -99,7 +98,7 @@ object DeviceContacts {
             val c = didSelectContact
             val data = c.takeIf { it.isKeyAvailable(CNContactImageDataKey) }?.imageData
                 ?: c.takeIf { it.isKeyAvailable(CNContactThumbnailImageDataKey) }?.thumbnailImageData
-            finish(PickedContact(data?.toByteArray()))
+            finish(PickedContact(person(c), data?.toByteArray()))
         }
 
         override fun contactPickerDidCancel(picker: CNContactPickerViewController) = finish(null)

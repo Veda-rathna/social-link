@@ -2,6 +2,7 @@
 
 package io.github.vedarathna.sociallink.ios
 
+import io.github.vedarathna.sociallink.data.HttpAnswer
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -20,12 +21,10 @@ import platform.Foundation.setValue
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-class HttpAnswer(val status: Int, val body: ByteArray)
-
 /** No answer came: offline, timed out, or the line broke. [code] is the NSURLError number. */
 class NoConnection(val code: Long, message: String) : Exception(message)
 
-object Http {
+object UrlSession {
     /** Keeps connections open for reuse, and no cookies or cache. */
     private val shared by lazy { session() }
 

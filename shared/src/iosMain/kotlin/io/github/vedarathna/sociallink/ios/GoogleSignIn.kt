@@ -124,12 +124,13 @@ object GoogleSignIn {
     }
 
     /**
-     * Removes the lasting key from this phone. Google is not asked to withdraw the permission, because that counts for the
+     * Removes the lasting keys from this phone. Google is not asked to withdraw the permission, because that counts for the
      * whole project and would disconnect the person's other phones too.
      */
-    suspend fun signOut(email: String) = lock.withLock {
-        cache.remove(key(email))
-        keychain { Keychain.delete(key(email)) }
+    suspend fun signOut() = lock.withLock {
+        cache.clear()
+        fresh = null
+        keychain { Keychain.clear() }
     }
 
     private fun key(email: String) = "google:${email.lowercase()}"
@@ -163,18 +164,18 @@ object GoogleSignIn {
     private fun form(fields: Map<String, String>) = query(fields).encodeToByteArray()
 
     private suspend fun post(fields: Map<String, String>, retry: Boolean): JsonObject {
-        val r = try { Http.request("POST", TOKEN, FORM, form(fields), retry) } catch (_: NoConnection) { throw offline() }
+        val r = try { UrlSession.request("POST", TOKEN, FORM, form(fields), retry) } catch (_: NoConnection) { throw offline() }
         // An answer that is not JSON comes from a Wi-Fi sign-in page or the like, unless Google itself is in trouble.
         val o = runCatching { Json.parseToJsonElement(r.body.decodeToString()).jsonObject }.getOrNull()
-        if (r.status == 200) return o ?: throw offline()
+        if (r.code == 200) return o ?: throw offline()
         val error = o?.text("error")
         throw when {
             error == "invalid_grant" || error == "admin_policy_enforced" -> signIn()
             error == "invalid_client" || error == "unauthorized_client" || error == "deleted_client" -> notSetUp()
-            r.status == 429 -> GoogleError(GoogleError.Kind.BUSY, "Google is busy. It will be tried again.")
-            r.status >= 500 -> unexpected(500)
+            r.code == 429 -> GoogleError(GoogleError.Kind.BUSY, "Google is busy. It will be tried again.")
+            r.code >= 500 -> unexpected(500)
             o == null -> offline()
-            else -> unexpected(r.status)
+            else -> unexpected(r.code)
         }
     }
 

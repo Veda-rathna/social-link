@@ -75,6 +75,8 @@ object Keychain {
     }
 
     fun delete(key: String) = query(key) { remove(it) }
+    /** Removes all of them. */
+    fun clear() = query(null) { remove(it) }
 
     /**
      * The Keychain outlives an uninstall. Call once at every start, before any sign-in: on the first start of a new
@@ -84,7 +86,7 @@ object Keychain {
     fun clearAfterReinstall() {
         val marker = "${appDataDirectory()}/installed"
         if (fileExists(marker)) return
-        query(null) { remove(it) }
+        clear()
         writeFile(marker, ByteArray(0))
     }
 

@@ -2,6 +2,7 @@
 
 package io.github.vedarathna.sociallink.ios
 
+import io.github.vedarathna.sociallink.rules.entryKey
 import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 import kotlinx.cinterop.BetaInteropApi
@@ -39,13 +40,8 @@ class DeviceEvent(
 /** One thing the app writes. [rule] is empty, "FREQ=YEARLY" or "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1". [description] holds the app's mark. */
 class DeviceEntry(val key: String, val title: String, val place: String, val description: String, val day: String, val time: String, val rule: String)
 
-/** What a write did: entry key to event id, for what was added and what was changed. */
-class CalendarWritten(val added: Map<String, String>, val changed: Map<String, String>)
-
 private const val YEARLY = "FREQ=YEARLY"
 private const val LEAP = "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1"
-private const val MARK = "sociallink:"
-private fun markOf(notes: String?): String? = notes?.substringAfterLast(MARK, "")?.takeWhile { !it.isWhitespace() }?.ifEmpty { null }
 
 private fun two(n: Int) = n.toString().padStart(2, '0')
 internal fun date(year: Int, month: Int, day: Int) = year.toString().padStart(4, '0') + "-" + two(month) + "-" + two(day)
@@ -156,7 +152,7 @@ object DeviceCalendars {
     private fun read(cal: NSCalendar, e: EKEvent): DeviceEvent? {
         val attendees = e.attendees?.filterIsInstance<EKParticipant>().orEmpty()
         val declined = attendees.any { it.currentUser && it.participantStatus == EKParticipantStatus.EKParticipantStatusDeclined }
-        if (declined || e.status == EKEventStatusCanceled || markOf(e.notes) != null) return null
+        if (declined || e.status == EKEventStatusCanceled || entryKey(e.notes) != null) return null
         val id = e.eventIdentifier ?: return null
         val calendar = e.calendar ?: return null
         val a = e.startDate ?: return null
@@ -177,22 +173,17 @@ object DeviceCalendars {
     }
 
     /**
-     * The events [calendar] has, with the app's key for the ones it added. Unlike Android this cannot list every event: it
-     * covers ten years either side of today, which includes a time of every yearly entry, and also looks up each id in
-     * [known] directly, so that an entry of any date that the app remembers is not taken for deleted.
+     * The events [calendar] has, with the app's key for the ones it added. Unlike Android this cannot list every event, so it
+     * covers ten years either side of today, which includes a time of every yearly entry.
      */
-    suspend fun inside(calendar: String, known: Collection<String>): Map<String, String?> = withContext(Dispatchers.IO) {
+    suspend fun inside(calendar: String): Map<String, String?> = withContext(Dispatchers.IO) {
         val out = HashMap<String, String?>()
         val target = if (status() == Access.Allowed) store.calendarWithIdentifier(calendar) else null
         if (target == null) return@withContext out
         val cal = gregorian()
         fun years(n: Long) = cal.dateByAddingUnit(NSCalendarUnitYear, value = n, toDate = NSDate(), options = 0u)!!
         // A time that was edited on its own is left out: writing to it would not reach the series.
-        fetch(years(-10), years(10), listOf(target)) { e -> if (!e.isDetached) e.eventIdentifier?.let { out[it] = markOf(e.notes) } }
-        for (id in known) if (id !in out) {
-            val e = store.eventWithIdentifier(id) ?: continue
-            if (e.refresh() && e.calendar?.calendarIdentifier == calendar) out[id] = markOf(e.notes)
-        }
+        fetch(years(-10), years(10), listOf(target)) { e -> if (!e.isDetached) e.eventIdentifier?.let { out[it] = entryKey(e.notes) } }
         out
     }
 
@@ -224,31 +215,21 @@ object DeviceCalendars {
 
     /**
      * Removes, changes and adds in one commit, so that the calendar syncs and reports once. A repeating event is changed or
-     * removed as a whole. An entry that cannot be saved is left out of the answer, and a failed commit gives an empty one.
-     * [change] is pairs of event id and entry.
+     * removed as a whole. [change] is pairs of event id and entry. Returns entry key to event id for what was added; an entry
+     * that cannot be saved is left out. Throws when nothing could be saved, so that it is tried again.
      */
-    suspend fun write(calendar: String, add: List<DeviceEntry>, change: List<Pair<String, DeviceEntry>>, remove: List<String>): CalendarWritten = withContext(Dispatchers.IO) {
-        val nothing = CalendarWritten(emptyMap(), emptyMap())
-        if (status() != Access.Allowed) return@withContext nothing
+    suspend fun write(calendar: String, add: List<DeviceEntry>, change: List<Pair<String, DeviceEntry>>, remove: List<String>): Map<String, String> = withContext(Dispatchers.IO) {
+        check(status() == Access.Allowed) { "The calendar may not be used" }
         val cal = gregorian()
+        fun save(event: EKEvent, e: DeviceEntry): Boolean { fill(cal, event, e); return store.saveEvent(event, span = EKSpan.EKSpanFutureEvents, commit = false, error = null) }
         for (id in remove) store.eventWithIdentifier(id)?.let { store.removeEvent(it, span = EKSpan.EKSpanFutureEvents, commit = false, error = null) }
-        fun save(event: EKEvent, e: DeviceEntry): Pair<String, EKEvent>? {
-            fill(cal, event, e)
-            return if (store.saveEvent(event, span = EKSpan.EKSpanFutureEvents, commit = false, error = null)) e.key to event else null
-        }
-        val changed = change.mapNotNull { (id, e) -> store.eventWithIdentifier(id)?.let { save(it, e) } }
+        for ((id, e) in change) store.eventWithIdentifier(id)?.let { save(it, e) }
         val target = store.calendarWithIdentifier(calendar)?.takeIf { it.allowsContentModifications }
-        val added = if (target == null) emptyList() else add.mapNotNull { e -> save(EKEvent.eventWithEventStore(store).also { it.calendar = target }, e) }
-        if (!store.commit(null)) { store.reset(); return@withContext nothing }
+        val added = if (target == null) emptyList() else add.mapNotNull { e -> EKEvent.eventWithEventStore(store).also { it.calendar = target }.takeIf { save(it, e) }?.let { e.key to it } }
+        if (!store.commit(null)) { store.reset(); error("The calendar could not be saved") }
         // New events surely have their id only now.
-        fun ids(saved: List<Pair<String, EKEvent>>) = saved.mapNotNull { (key, event) -> event.eventIdentifier?.let { key to it } }.toMap()
-        CalendarWritten(ids(added), ids(changed))
+        added.mapNotNull { (key, event) -> event.eventIdentifier?.let { key to it } }.toMap()
     }
-
-    suspend fun add(calendar: String, e: DeviceEntry): String? = write(calendar, listOf(e), emptyList(), emptyList()).added[e.key]
-    /** Returns the id the event has now, or null when it could not be changed. */
-    suspend fun change(calendar: String, id: String, e: DeviceEntry): String? = write(calendar, emptyList(), listOf(id to e), emptyList()).changed[e.key]
-    suspend fun remove(calendar: String, id: String) { write(calendar, emptyList(), emptyList(), listOf(id)) }
 
     /** Emits after any change of the calendars. A sync causes several in a row, so wait a moment before reading again. */
     val changes: Flow<Unit> = callbackFlow {
