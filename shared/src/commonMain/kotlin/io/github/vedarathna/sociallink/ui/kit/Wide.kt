@@ -19,16 +19,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import io.github.vedarathna.sociallink.ui.nav.LocalApp
 
 /*
- * How the app uses a large window. Everything here is only for windows of 900 dp and more; a phone keeps its own layout.
+ * How the app uses a large window. Everything here is only for computers, in windows of 900 dp and more; phones and tablets keep their own layout.
  *
  * Spacing in a large window: 32 dp around a page, 24 dp between columns and between the title and the cards, CardGap between cards.
  * The title of a page starts where its cards start.
  */
 
-/** A window with room for a side bar and columns next to each other. */
-val roomy: Boolean @Composable get() = windowWidth >= 900 && LocalDensity.current.fontScale <= 1.3f
+/** A computer's window with room for a side bar and columns next to each other. */
+val roomy: Boolean @Composable get() = !LocalApp.current.platform.features.touch && windowWidth >= 900 && LocalDensity.current.fontScale <= 1.3f
 
 /** The space around a page. */
 val pageMargin: Dp @Composable get() = if (roomy) 32.dp else 12.dp
