@@ -442,7 +442,7 @@ private fun MemberSheet(id: String, family: Family, kin: Kin?, onClose: () -> Un
                 SheetTitle(nameOf(id))
                 if (c != null) Text(kinName(kin) + " · " + sinceTalk(c), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (c != null && c.phone.isNotBlank()) { Spacer(Modifier.width(8.dp)); ActionTile(Icons.Rounded.Call, stringResource(Res.string.call_name, c.name), strong = LocalRules.current.isLate(c)) { nav.call(app, c) } }
+            if (c != null && c.phone.isNotBlank()) { Spacer(Modifier.width(8.dp)); ActionTile(callIcon, stringResource(Res.string.call_name, c.name), strong = LocalRules.current.isLate(c)) { nav.call(app, c) } }
             if (c != null) { Spacer(Modifier.width(8.dp)); ActionTile(Icons.Rounded.Person, stringResource(Res.string.family_open)) { onClose(); nav.open(Route.Person(id)) } }
         }
         Text(stringResource(Res.string.family_add), Modifier.padding(top = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

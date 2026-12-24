@@ -23,7 +23,7 @@ fun QuickSheet(id: String, onClose: () -> Unit) {
         SheetTitle(c.name)
         Column {
             if (c.phone.isNotBlank()) {
-                SheetRow(Icons.Rounded.Call, stringResource(Res.string.call)) { onClose(); nav.call(app, c) }
+                SheetRow(callIcon, stringResource(Res.string.call)) { onClose(); nav.call(app, c) }
                 SheetRow(Icons.AutoMirrored.Rounded.Chat, stringResource(Res.string.whatsapp)) { onClose(); app.scope.launch { nav.report(whatsApp(app, c)) } }
             }
             SheetRow(Icons.Rounded.Check, stringResource(Res.string.log_a_talk)) { onClose(); nav.log(LogRequest(listOf(id))) }

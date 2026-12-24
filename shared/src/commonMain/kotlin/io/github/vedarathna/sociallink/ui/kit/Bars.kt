@@ -73,7 +73,7 @@ fun PersonBar(c: Contact, modifier: Modifier = Modifier, detail: String? = null,
     val callText = stringResource(Res.string.call); val logText = stringResource(Res.string.log_a_talk); val quickText = stringResource(Res.string.quick_menu); val starText = stringResource(Res.string.star_on)
     val reachable = c.phone.isNotBlank()
     val large = io.github.vedarathna.sociallink.ui.kit.roomy
-    Swipes(modifier.padding(horizontal = 16.dp, vertical = 4.dp), if (reachable) Swipe(Icons.Rounded.Call, callText, call) else null, Swipe(Icons.Rounded.Check, logText, log)) { Row(
+    Swipes(modifier.padding(horizontal = 16.dp, vertical = 4.dp), if (reachable) Swipe(callIcon, callText, call) else null, Swipe(Icons.Rounded.Check, logText, log)) { Row(
         Modifier.pressed(taps, 0.985f).fillMaxWidth().clip(MaterialTheme.shapes.medium)
             .drawBehind {
                 drawRect(track)
@@ -99,7 +99,7 @@ fun PersonBar(c: Contact, modifier: Modifier = Modifier, detail: String? = null,
         val roomy = windowWidth >= 360 && LocalDensity.current.fontScale <= 1.3f
         if (roomy || (menu == null && !late)) photoOf(c)?.let { Spacer(Modifier.width(8.dp)); it(); Spacer(Modifier.width(8.dp)) }
         menu?.invoke()
-        if (late && c.phone.isNotBlank()) ActionTile(Icons.Rounded.Call, stringResource(Res.string.call_name, c.name), strong = true, onClick = call)
+        if (late && c.phone.isNotBlank()) ActionTile(callIcon, stringResource(Res.string.call_name, c.name), strong = true, onClick = call)
     } }
 }
 

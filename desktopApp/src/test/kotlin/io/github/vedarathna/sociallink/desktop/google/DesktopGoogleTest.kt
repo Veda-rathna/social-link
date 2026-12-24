@@ -53,7 +53,13 @@ class DesktopGoogleTest {
     }
     private fun assertReleased() {
         val port = URI(asked.getValue("redirect_uri")).port
-        try { Socket("127.0.0.1", port).close(); fail("still listening") } catch (_: ConnectException) { }
+        // The system lets go of the port a moment after the program has closed it.
+        val end = System.nanoTime() + 5_000_000_000
+        while (true) {
+            try { Socket("127.0.0.1", port).close() } catch (_: ConnectException) { return }
+            if (System.nanoTime() > end) fail("still listening")
+            Thread.sleep(20)
+        }
     }
 
     @Test fun `connects, remembers and refreshes`() = runBlocking {

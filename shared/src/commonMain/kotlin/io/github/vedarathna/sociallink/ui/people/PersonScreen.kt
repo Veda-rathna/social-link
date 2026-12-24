@@ -129,7 +129,7 @@ private fun WidePerson(c: Contact, actions: @Composable RowScope.() -> Unit, onP
                         Name(c, MaterialTheme.typography.displaySmall, Modifier.weight(1f).padding(vertical = 8.dp))
                         if (!arrow) { Spacer(Modifier.width(8.dp)); actions() }
                     }
-                    LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = start, end = end, top = 4.dp, bottom = 32.dp)) {
+                    LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = start, end = end, top = 12.dp, bottom = 32.dp)) {
                         if (two) item("columns") {
                             Row(horizontalArrangement = Arrangement.spacedBy(ColumnGap)) {
                                 Column(Modifier.weight(1f)) { TalkCard(c); before() }

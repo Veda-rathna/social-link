@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Computer versions of texts that speak of a phone. w_name stands in for name, see useComputerWords() in the desktop program.
+  The texts at the end have no phone version: only a computer shows them.
+-->
+<resources>
+    <string name="w_no_app">No program on this computer can open this.</string>
+    <string name="w_call">Copy number</string>
+    <string name="w_call_name">Copy the number of %1$s</string>
+
+    <string name="w_step_remind_text">One notification each morning, while Social Link is running.</string>
+    <string name="w_more_saved">Saved on this computer and in your Google Drive</string>
+    <string name="w_more_saved_phone">Saved on this computer</string>
+    <string name="w_cat_explain">A person with several categories shows the top one. Click a category to set how often to keep in touch.</string>
+    <string name="w_theme_system">Same as computer</string>
+    <string name="w_look_note">The top bar in each picture shows someone it is time to call.</string>
+    <string name="w_family_hint">Click a person to add their family</string>
+    <string name="w_rem_off">Reminders are off on this computer, so this one will only show on Today.</string>
+    <string name="w_wipe_text">This deletes %1$s, and all events, reminders, circles, family links, gifts and memories. With Google Drive connected they go from there too, and from every other device you use it on. Your settings stay.</string>
+
+    <string name="w_photo_gallery">Choose a picture</string>
+    <string name="w_photo_contacts_denied">Choose a contacts file first, then the photos in it can be used.</string>
+
+    <string name="w_import_title">Import contacts</string>
+    <string name="w_import_detail">From a .vcf or .csv file, with photos</string>
+    <string name="w_import_ask">Choose a contacts file</string>
+    <string name="w_import_ask_text">Export your contacts as a .vcf or .csv file from your phone, Google Contacts or Outlook, then choose it here. Only the people you choose are added.</string>
+    <string name="w_import_allow">Choose a file</string>
+    <string name="w_import_none_text">There is nobody new in this contacts file.</string>
+
+    <string name="w_csync_detail">When you choose a newer contacts file, changed numbers, names, emails, birthdays and photos change here too.</string>
+
+    <string name="w_gcal_note">Calendars you add are read on this computer only, and nothing from them is saved here unless you log it. Social Link never writes to them. To put birthdays in your calendar, save the calendar file and import it there.</string>
+    <string name="w_gcal_none">No calendar yet</string>
+    <string name="w_gcal_none_text">Add a calendar address or a calendar file to see your events here.</string>
+
+    <string name="w_drive_connect_text">Keeps a copy in your own Google Drive, and the same people on all your devices.</string>
+    <string name="w_drive_without_text">Everything stays on this computer. You can connect Google later.</string>
+    <string name="w_drive_off">Only on this computer</string>
+    <string name="w_drive_off_text">If this computer breaks or is lost, your data is gone. Connect Google to keep a copy in your own Drive and use it on your phone too.</string>
+    <string name="w_drive_again_text">Google wants you to sign in again. Until then changes are only on this computer.</string>
+    <string name="w_drive_leave_text">Your data stays on this computer, and the copy stays in your Drive. New changes no longer go there.</string>
+    <string name="w_drive_clear">Clear this computer</string>
+    <string name="w_drive_clear_detail">For example before someone else uses it</string>
+    <string name="w_drive_clear_title">Remove your data from this computer?</string>
+    <string name="w_drive_clear_yes">Remove from computer</string>
+    <string name="w_about_private_text">Only you. It is on this computer and, if you connect Google, in a hidden folder of your own Google Drive that only Social Link opens. The app cannot see your other files in Drive. There is no Social Link account and no server.</string>
+
+    <!-- Help -->
+    <string name="w_help_a_remind">Reminders come only while Social Link is running. Under More, Reminders, check that Morning summary is on and that it keeps running when the window is closed. Your computer also has to allow notifications from Social Link. Nothing is sent on a day with nothing to say.</string>
+    <string name="w_help_a_reminder">Click Add or +, then choose Set a reminder. With a time, you are notified then, if Social Link is running. Without one, it comes with the morning summary. It stays on Today until you mark it as done.</string>
+    <string name="w_help_a_offline">Yes. Everything is kept on this computer. With Google Drive connected, changes go there when there is a connection again.</string>
+    <string name="w_help_a_family">Open More, then Family tree. Click yourself or anyone in it to add a parent, partner, sibling or child. Someone added there gets no call reminders until you set a goal on their page.</string>
+    <string name="w_help_a_private">Everything. Your data is on this computer and, if you connect Google, in a hidden folder of your own Google Drive. There is no Social Link account and no Social Link server, so nobody else has a copy.</string>
+    <string name="w_help_a_quick">Right click a person for a quick menu. Star the people who matter most, and they stay at the top of People. The keyboard shortcuts are listed below.</string>
+    <string name="w_help_a_gcal">Yes. Open More, then Google Calendar. Add your calendar by its address or from a file to see it here. To put birthdays and events in your calendar, save the calendar file there and import it.</string>
+    <string name="w_help_a_csync">Open More, then Contact sync, turn it on and choose a newer contacts file. Changed details come in by themselves. Click a person on that page to choose another contact or to leave them alone.</string>
+
+    <!-- Only on a computer -->
+    <string name="w_help_q_contacts">How do I bring in my contacts?</string>
+    <string name="w_help_a_contacts">Export them as a .vcf or .csv file from your phone, Google Contacts or Outlook. Open More, then Import contacts, and choose the file.</string>
+    <string name="w_help_q_drop">Can I drop files into the window?</string>
+    <string name="w_help_a_drop">Yes. Drop a contacts file to bring people in, or a picture to save it as a memory or as someone's photo.</string>
+    <string name="w_keys_title">Keyboard shortcuts</string>
+    <string name="w_keys_pages">Today, People, Calendar, More</string>
+    <string name="w_keys_one_to_four">1 to 4</string>
+    <string name="w_key_ctrl">Ctrl</string>
+    <string name="w_key_command">Command</string>
+    <string name="w_key_shift">Shift</string>
+</resources>

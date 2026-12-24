@@ -128,7 +128,7 @@ fun CalendarScreen() {
     val day: LazyListScope.() -> Unit = { dayItems(selected, dates, events, mine, large) { opened = it } }
 
     // A large window is a page like the others: the month in the bar, then the grid and the day next to each other.
-    if (large) return Page(TwoColumns) {
+    if (large) return Page(1400.dp) {
         Column(Modifier.fillMaxSize()) {
             ScreenBar(monthNames(false)[month.month.ordinal] + " " + month.year) {
                 TextButton(::goToday, Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.today_word)) }
@@ -178,7 +178,7 @@ private fun MonthGrid(month: YearMonth, phone: List<PhoneEvent>, selected: Local
     val weeks = (lead + month.numberOfDays + 6) / 7
     val large = roomy
     // In a large window the days fill the height, within limits.
-    val high = ((windowHeight - AROUND_GRID) / weeks).coerceIn(72f, 96f).dp
+    val high = ((windowHeight - AROUND_GRID) / weeks).coerceIn(72f, 136f).dp
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val written = large && maxWidth / 7 >= WRITTEN_DAY
         Column(Modifier.fillMaxWidth()) {
