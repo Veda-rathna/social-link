@@ -1,12 +1,16 @@
 package io.github.vedarathna.sociallink
 
+import kotlinx.datetime.TimeZone
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import io.github.vedarathna.sociallink.rules.Rules
 import io.github.vedarathna.sociallink.rules.TodayItem
-import io.github.vedarathna.sociallink.widget.WidgetModel
-import io.github.vedarathna.sociallink.widget.widgetModel
+import io.github.vedarathna.sociallink.work.WidgetModel
+import io.github.vedarathna.sociallink.work.widgetModel
 import io.github.vedarathna.sociallink.work.Background
+import io.github.vedarathna.sociallink.work.Notifications
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.toInstant
 import io.github.vedarathna.sociallink.work.alarmTime
 import io.github.vedarathna.sociallink.work.buildSummary
 import io.github.vedarathna.sociallink.work.nextSummary
@@ -14,16 +18,14 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.time.ZoneId
-import java.time.ZonedDateTime
 
 @RunWith(RobolectricTestRunner::class)
 class ReminderTest {
     private val data by lazy { testContainer(Start(Sample.items())).repo.snapshot.value!! }
     private val empty by lazy { testContainer().repo.snapshot.value!! }
-    private val zone = ZoneId.of("Asia/Kolkata")
-    private fun at(h: Int, m: Int, day: Int = 22) = ZonedDateTime.of(2026, 12, day, h, m, 0, 0, zone)
-    private fun ms(t: ZonedDateTime) = t.toInstant().toEpochMilli()
+    private val zone = TimeZone.of("Asia/Kolkata")
+    private fun at(h: Int, m: Int, day: Int = 22) = LocalDateTime(2026, 12, day, h, m)
+    private fun ms(t: LocalDateTime) = t.toInstant(zone).toEpochMilliseconds()
 
     @Test fun summaryNamesBirthdaysAndTheMostOverduePerson() {
         val s = buildSummary(Rules(data, TODAY))!!
@@ -42,10 +44,10 @@ class ReminderTest {
     }
 
     @Test fun aLateAlarmIsNotPushedToTomorrow() {
-        assertEquals(ms(at(8, 0)), alarmTime(at(8, 20), 480, ms(at(8, 0))))
-        assertEquals(ms(at(8, 0, 23)), alarmTime(at(12, 0), 480, ms(at(8, 0))))
-        assertEquals(ms(at(9, 0)), alarmTime(at(8, 20), 540, ms(at(8, 0))))
-        assertEquals(ms(at(8, 0, 23)), alarmTime(at(8, 20), 480, null))
+        assertEquals(ms(at(8, 0)), alarmTime(at(8, 20), 480, ms(at(8, 0)), zone))
+        assertEquals(ms(at(8, 0, 23)), alarmTime(at(12, 0), 480, ms(at(8, 0)), zone))
+        assertEquals(ms(at(9, 0)), alarmTime(at(8, 20), 540, ms(at(8, 0)), zone))
+        assertEquals(ms(at(8, 0, 23)), alarmTime(at(8, 20), 480, null, zone))
     }
 
     @Test fun widgetShowsTwoRowsAndTheRest() {
@@ -62,6 +64,6 @@ class ReminderTest {
 
     @Test fun backgroundCallsAreSafeOutsideTheApp() {
         val c = ApplicationProvider.getApplicationContext<Context>()
-        Background.start(c); Background.dataChanged(c); Background.synced(c); Background.settingsChanged(c); Background.sendTest(c)
+        Background.start(c); Background.dataChanged(c); Background.synced(c); Background.settingsChanged(c); Notifications.test(c)
     }
 }

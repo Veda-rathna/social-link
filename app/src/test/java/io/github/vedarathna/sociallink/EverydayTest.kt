@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink
 
+import io.github.vedarathna.sociallink.ui.Shared
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.geometry.Offset
@@ -8,7 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import io.github.vedarathna.sociallink.data.*
 import io.github.vedarathna.sociallink.rules.readContactCards
 import io.github.vedarathna.sociallink.ui.AppRoot
-import io.github.vedarathna.sociallink.ui.Shared
+import io.github.vedarathna.sociallink.device.sharedFrom
 import io.github.vedarathna.sociallink.ui.calendar.firstSign
 import io.github.vedarathna.sociallink.ui.nav.Route
 import org.junit.Assert.*
@@ -121,19 +122,19 @@ class EverydayTest : ScreenTest() {
 
     private fun file(type: String, bytes: ByteArray): Shared? {
         val uri = Uri.parse("content://other.app/thing"); shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { bytes.inputStream() }
-        return Shared.from(context, Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri))
+        return sharedFrom(context, Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri))
     }
-    @Test fun sharedText() { start(shared = Shared.from(context, Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Likes filter coffee"))); shot("shared_text"); rule.onNodeWithText("Likes filter coffee").assertIsDisplayed() }
+    @Test fun sharedText() { start(shared = sharedFrom(context, Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Likes filter coffee"))); shot("shared_text"); rule.onNodeWithText("Likes filter coffee").assertIsDisplayed() }
     @Test fun sharedContact() {
         start(shared = file("text/x-vcard", "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Leela Menon\r\nTEL;TYPE=CELL:+44 7700 900999\r\nBDAY:1990-04-02\r\nEND:VCARD\r\n".toByteArray())); shot("shared_contact")
         tap("Save"); assertEquals("1990-04-02", s.contacts.single { it.name == "Leela Menon" }.birthday.toString())
     }
     @Test fun sharedPicture() {
-        start(shared = file("image/webp", java.io.File("src/main/assets/sample/hills.webp").readBytes())); shot("shared_picture"); tap("A memory with someone"); tap(s.contact("arun")!!.name); Thread.sleep(500); settle(); shot("shared_memory"); tap("Save")
+        start(shared = file("image/webp", java.io.File("../shared/src/commonMain/composeResources/files/sample/hills.webp").readBytes())); shot("shared_picture"); tap("A memory with someone"); tap(s.contact("arun")!!.name); Thread.sleep(500); settle(); shot("shared_memory"); tap("Save")
         assertTrue(s.memoriesOf("arun").any { it.photo.startsWith("data:image") })
     }
     @Test fun onlyFilesOfOtherAppsAreOpened() {
-        fun from(uri: String) = Shared.from(context, Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, Uri.parse(uri)))
+        fun from(uri: String) = sharedFrom(context, Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, Uri.parse(uri)))
         assertNull(from("file:///data/data/${context.packageName}/databases/sociallink.db")); assertNull(from("content://${context.packageName}.files/cards/card.jpg")); assertNotNull(from("content://media/1"))
     }
     @Test fun oldAndNewContactCards() {

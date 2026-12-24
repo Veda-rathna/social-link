@@ -1,5 +1,7 @@
 package io.github.vedarathna.sociallink
 
+import kotlinx.datetime.TimeZone
+import io.github.vedarathna.sociallink.time.*
 import androidx.compose.ui.test.*
 import io.github.vedarathna.sociallink.data.Snapshot
 import io.github.vedarathna.sociallink.data.edit
@@ -13,9 +15,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZonedDateTime
+import kotlinx.datetime.LocalDate
 
 /** The filter and "clear all" on Today, reminders, notes, and the + menu. */
 class FilterAndRemindersTest : ScreenTest() {
@@ -85,7 +85,7 @@ class FilterAndRemindersTest : ScreenTest() {
         rule.onNode(hasText("Remind me to") and hasSetTextAction()).performTextInput("Book the hall"); rule.onNodeWithText("Next week").performClick(); settle(); shot("reminder_new")
         rule.onNodeWithText("Save").performClick(); settle()
         val r = data().events.single { it.reminder }
-        assertEquals("Book the hall", r.title); assertEquals(LocalDate.of(2026, 12, 28), r.date)
+        assertEquals("Book the hall", r.title); assertEquals(LocalDate(2026, 12, 28), r.date)
     }
 
     @Test fun editReminder() { open(Route.EditEvent("n1"), container = testContainer(Start(withReminders()))); shot("reminder_edit"); rule.onNodeWithText("Mark as done").performClick(); settle(); assertEquals("met", data().event("n1")!!.status) }
@@ -105,8 +105,8 @@ class FilterAndRemindersTest : ScreenTest() {
     }
 
     @Test fun alarmPlan() {
-        val zone = ZoneId.of("Asia/Kolkata"); val s = Snapshot(withReminders().values)
-        fun at(day: Int, h: Int, m: Int = 0) = ZonedDateTime.of(2026, 12, day, h, m, 0, 0, zone).toInstant().toEpochMilli()
+        val zone = TimeZone.of("Asia/Kolkata"); val s = Snapshot(withReminders().values)
+        fun at(day: Int, h: Int, m: Int = 0) = LocalDate(2026, 12, day).millisAt(kotlinx.datetime.LocalTime(h, m), zone)
         reminderPlan(s, zone, at(22, 9), at(22, 9)).let { assertTrue(it.now.isEmpty()); assertEquals(at(22, 16), it.next) }
         reminderPlan(s, zone, at(22, 9), at(22, 16)).let { assertEquals(listOf("n1"), it.now.map { e -> e.id }); assertEquals(at(25, 10), it.next) }
         assertTrue("Not twice", reminderPlan(s, zone, at(22, 16), at(22, 16, 5)).now.isEmpty())

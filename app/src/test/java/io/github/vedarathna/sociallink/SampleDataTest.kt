@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink
 
+import io.github.vedarathna.sociallink.time.*
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.*
 import io.github.vedarathna.sociallink.data.*
@@ -8,20 +9,20 @@ import io.github.vedarathna.sociallink.ui.nav.Route
 import org.junit.Assert.*
 import org.junit.Test
 import org.robolectric.annotation.Config
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /** The sample people of the app: they show every feature, and leave nothing behind. The pictures of the README come from here. */
 @Config(qualifiers = "w411dp-h891dp-xhdpi")
 class SampleDataTest : ScreenTest() {
     private val s get() = app.repo.snapshot.value!!
     private fun settle() { rule.waitForIdle(); Thread.sleep(250); rule.waitForIdle() }
-    private fun photo(name: String) = "data:image/webp;base64," + java.util.Base64.getEncoder().encodeToString(java.io.File("src/main/assets/sample/$name.webp").readBytes())
+    private fun photo(name: String) = "data:image/webp;base64," + java.util.Base64.getEncoder().encodeToString(java.io.File("../shared/src/commonMain/composeResources/files/sample/$name.webp").readBytes())
     private fun loaded(look: String = "forest", theme: String = "light") = testContainer(Start(sampleItems(TODAY, photo = ::photo).associateByTo(LinkedHashMap()) { it.str("id") }), phone = { it.copy(look = look, theme = theme) })
     private fun show(name: String, vararg r: Route, look: String = "forest", theme: String = "light") { open(*r, container = loaded(look, theme)); settle(); shot(name) }
 
     @Test fun showsEveryFeature() {
         // Any day of the year, so no yearly date falls on a day that does not exist.
-        for (today in listOf(TODAY, LocalDate.of(2028, 2, 29), LocalDate.of(2027, 2, 28), LocalDate.of(2026, 1, 1))) {
+        for (today in listOf(TODAY, LocalDate(2028, 2, 29), LocalDate(2027, 2, 28), LocalDate(2026, 1, 1))) {
             val items = sampleItems(today); val s = Snapshot(items.associateByTo(LinkedHashMap()) { it.str("id") }.values.toList()); val r = Rules(s, today)
             assertTrue(items.all { SAMPLE in it.str("id") }); assertEquals(items.size, items.map { it.str("id") }.toSet().size)
             assertEquals(Cat.entries.toSet(), s.contacts.flatMap { it.cats }.toSet()); assertEquals(Interaction.TYPES.toSet(), s.interactions.map { it.type }.toSet())
@@ -59,14 +60,14 @@ class SampleDataTest : ScreenTest() {
     @Test fun personDark() = show("show_person_dark", Route.Person(SAMPLE + "meena"), theme = "dark")
     @Test fun calendar() = show("show_calendar", Route.Calendar)
     private fun withCalendar(name: String, r: Route) {
-        val before = PhoneCalendar.source
-        val me = CalendarInfo(1, "me@example.com", "me@example.com", 0xFF4285F4.toInt(), true, true, true)
-        fun e(id: Long, title: String, n: Long, time: String, end: String, place: String = "") = PhoneEvent(id, 1, title, TODAY.plusDays(n), time = time, endTime = end, place = place, color = me.color, begin = id)
-        PhoneCalendar.source = { FakeCalendar(listOf(me), listOf(e(1, "Lunch with Priya", -1, "13:00", "14:00", "Nungambakkam"), e(2, "Site visit", 0, "10:00", "11:30", "Velachery"), e(3, "Dentist", 0, "17:15", "17:45"), e(4, "Trip to Madurai", 4, "", ""), e(5, "Budget review", 8, "15:00", "16:00"))) }
-        org.robolectric.Shadows.shadowOf(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()).grantPermissions(*PhoneCalendar.PERMISSIONS)
+        val before = TestPhone.calendar
+        val me = CalendarInfo("1", "me@example.com", "me@example.com", 0xFF4285F4.toInt(), true, true, true)
+        fun e(id: Long, title: String, n: Int, time: String, end: String, place: String = "") = PhoneEvent("$id", "1", title, TODAY.plusDays(n), time = time, endTime = end, place = place, color = me.color, begin = id)
+        TestPhone.calendar = FakeCalendar(listOf(me), listOf(e(1, "Lunch with Priya", -1, "13:00", "14:00", "Nungambakkam"), e(2, "Site visit", 0, "10:00", "11:30", "Velachery"), e(3, "Dentist", 0, "17:15", "17:45"), e(4, "Trip to Madurai", 4, "", ""), e(5, "Budget review", 8, "15:00", "16:00")))
+        org.robolectric.Shadows.shadowOf(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()).grantPermissions(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR)
         try { open(r, container = testContainer(Start(sampleItems(TODAY, photo = ::photo).associateByTo(LinkedHashMap()) { it.str("id") }), phone = { it.copy(theme = "light", calendarShown = true) })); settle(); shot(name)
             if (r == Route.Today) { rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lunch with Priya")); rule.onNode(hasScrollToNodeAction()).performTouchInput { swipeUp(centerY, centerY - 300f) }; settle(); shot(name + "2") } }
-        finally { PhoneCalendar.source = before }
+        finally { TestPhone.calendar = before }
     }
     @Test fun phoneCalendar() = withCalendar("show_gcal", Route.Calendar)
     @Test fun phoneMeeting() = withCalendar("show_met", Route.Today)
@@ -88,7 +89,7 @@ class SampleDataTest : ScreenTest() {
     private fun wood(): Int { val p = rule.onRoot().captureToImage().toPixelMap(); val leaf = 0.68f; val c = androidx.compose.ui.graphics.lerp(back, ink, leaf); var n = 0
         for (y in 0 until p.height step 3) for (x in 0 until p.width step 3) { val q = p[x, y]; if (kotlin.math.abs(q.red - c.red) + kotlin.math.abs(q.green - c.green) + kotlin.math.abs(q.blue - c.blue) < 0.03f) n++ }
         return n }
-    private val scheme by lazy { io.github.vedarathna.sociallink.ui.theme.Look.of("forest").colors(false, androidx.test.core.app.ApplicationProvider.getApplicationContext()) }
+    private val scheme by lazy { io.github.vedarathna.sociallink.ui.theme.Look.of("forest").colors(false) }
     private val back get() = scheme.background
     private val ink get() = scheme.primary
 

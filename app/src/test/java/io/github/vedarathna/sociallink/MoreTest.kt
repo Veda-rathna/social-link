@@ -57,7 +57,7 @@ class MoreTest : ScreenTest() {
     }
 
     @Test fun googleNotSetUpSaysSo() {
-        open(container = fresh(FakeGoogle().apply { problem = io.github.vedarathna.sociallink.data.PlayGoogleAccess.explain(10, null) })); click("Continue with Google")
+        open(container = fresh(FakeGoogle().apply { problem = io.github.vedarathna.sociallink.device.PlayGoogleAccess.explain(10, null) })); click("Continue with Google")
         rule.onNodeWithText("Google sign-in is not set up", substring = true).assertExists(); shot("welcome_not_set_up")
         click("Use without Google"); rule.onNodeWithText("Who matters most?").assertExists()
     }

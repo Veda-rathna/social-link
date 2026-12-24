@@ -1,13 +1,11 @@
 package io.github.vedarathna.sociallink
 
-import android.content.Intent
 import io.github.vedarathna.sociallink.data.*
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -71,7 +69,9 @@ class FakeDrive : Interceptor {
     }
 
     private fun create(chain: Interceptor.Chain): Response {
-        val (about, bytes) = (chain.request().body as MultipartBody).parts.map { p -> Buffer().also { p.body.writeTo(it) }.readByteArray() }
+        val sent = chain.request().body!!
+        check(sent.contentType()!!.let { it.type == "multipart" && it.subtype == "related" })
+        val (about, bytes) = okhttp3.MultipartReader(Buffer().also { sent.writeTo(it) }, sent.contentType()!!.parameter("boundary")!!).use { r -> generateSequence { r.nextPart() }.map { it.body.readByteArray() }.toList() }
         val m = AppJson.parseToJsonElement(about.decodeToString()).jsonObject
         check(m["parents"].toString() == "[\"appDataFolder\"]")
         val labels = m["appProperties"]!!.jsonObject.mapValues { it.value.jsonPrimitive.content }
@@ -91,14 +91,13 @@ class FakeGoogle : GoogleAccess {
     var token = "t"
     val forgotten = ArrayList<String>()
     var askedFor: String? = null
-    override suspend fun begin(email: String?): GoogleAccess.Step { askedFor = email; problem?.let { throw it }; return GoogleAccess.Step.Token(token) }
-    override fun finish(answer: Intent?) = token
+    override suspend fun connect(email: String?): String { askedFor = email; problem?.let { throw it }; return token }
     override suspend fun token(email: String): String { problem?.let { throw it }; return token }
     override suspend fun forget(token: String) { forgotten += token; if (this.token == token) this.token = token + "+" }
 }
 
 /** The server of the old account. */
-class FakeOld(var records: Records = emptyMap()) : OldAccount("https://old.invalid") {
+class FakeOld(var records: Records = emptyMap()) : OldAccount("https://old.invalid", OkHttp()) {
     var problem: NetError? = null
     var asked = 0
     override suspend fun records(key: String): Records { asked++; check(key == "old-key"); problem?.let { throw it }; return records }
