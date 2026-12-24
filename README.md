@@ -163,7 +163,7 @@ files are not signed by a company yet, which is why Windows and Mac ask before t
 | Version | Highlights |
 | :-- | :-- |
 | [**0.12.0**](https://github.com/Veda-rathna/social-link/releases/tag/v0.12.0) | Windows, Linux, Mac and iPhone |
-| [0.11.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.11.0) | No account and no server: your data on your phone, and a copy in your own Google Drive |
+| 0.11.0 (released as part of 0.12.0) | No account and no server: your data on your phone, and a copy in your own Google Drive |
 | [0.10.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.10.0) | Google Calendar, and people kept up to date from your contacts |
 | [0.9.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.9.0) | Circle badges, starred people, swipes, shortcuts, sharing into the app, and a steady family tree |
 | [0.8.1](https://github.com/Veda-rathna/social-link/releases/tag/v0.8.1) | A family tree with branches and portraits, and sample data |
