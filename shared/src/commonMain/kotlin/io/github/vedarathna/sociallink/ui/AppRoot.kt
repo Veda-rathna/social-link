@@ -66,6 +66,7 @@ import io.github.vedarathna.sociallink.ui.people.*
 import io.github.vedarathna.sociallink.ui.today.*
 import io.github.vedarathna.sociallink.work.ContactSync
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -86,6 +87,8 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
     val phone = app.repo.phone.collectAsStateWithLifecycle(null).value
     var today by remember { mutableStateOf(app.today()) }
     LifecycleResumeEffect(Unit) { today = app.today(); onPauseOrDispose {} }
+    // A window can stay open over midnight.
+    LaunchedEffect(Unit) { while (true) { delay(30_000); today = app.today() } }
     val dark = isDark(phone?.theme)
     val look = Look.of(phone?.look ?: "")
     SystemBars(dark, look.colors(dark).background)
@@ -103,6 +106,7 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
                     when { target == null -> {}; target.startsWith("person/") -> { nav.tab(Route.People); nav.open(Route.Person(target.substringAfter('/'))) }
                         target.startsWith("event/") -> { nav.tab(Route.Calendar); nav.open(Route.EditEvent(target.substringAfter('/'))) }
                         target == "add/talk" -> nav.log(LogRequest()); target == "add/note" -> nav.note(); target == "add/reminder" -> nav.open(Route.EditReminder()); target == "add/person" -> nav.open(Route.EditPerson())
+                        target == "import" -> nav.open(Route.ImportContacts)
                         target == "people" -> nav.tab(Route.People); target == "calendar" -> nav.tab(Route.Calendar); target == "more" -> nav.tab(Route.More); else -> nav.tab(Route.Today) }
                     if (target != null) targetUsed()
                 }

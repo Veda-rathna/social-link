@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the iPhone app with its keychain and app group rights, starts it in the simulator and takes pictures of its screens.
-# Then builds it for real iPhones, unsigned: it has to be signed before a phone accepts it.
-# Usage: ci/iphone.sh <output folder>
+# With "file" it then also builds it for real iPhones, which takes longest. That file is unsigned:
+# it has to be signed before a phone accepts it.
+# Usage: ci/iphone.sh <output folder> [file]
 set -euo pipefail
 out=$1
 mkdir -p "$out/pictures"
@@ -56,6 +57,8 @@ data=$(xcrun simctl get_app_container "$phone" "$bundle" data)
 group=$(xcrun simctl get_app_container "$phone" "$bundle" group.io.github.vedarathna.sociallink)
 test -f "$data/Library/Application Support/SocialLink/installed" || { echo "The Keychain did not work"; exit 1; }
 python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); assert len(d["days"]) == 14 and d["days"][0]["lines"]' "$group/widget.json"
+
+[ "${2:-}" = file ] || exit 0
 
 xcodebuild -project "$project" -scheme iosApp -configuration Release -sdk iphoneos \
   -destination generic/platform=iOS -derivedDataPath "$build" \

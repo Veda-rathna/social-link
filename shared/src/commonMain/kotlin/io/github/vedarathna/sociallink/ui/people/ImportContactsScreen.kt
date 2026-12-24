@@ -46,7 +46,11 @@ fun ImportContactsScreen() {
     var allowed by remember { mutableStateOf(contacts.allowed()) }
     LifecycleResumeEffect(Unit) { allowed = contacts.allowed(); onPauseOrDispose {} }
     var book by remember { mutableStateOf<List<PhoneContact>?>(null) }
-    LaunchedEffect(allowed) { if (allowed) book = withContext(Dispatchers.Default) { contacts.read() } }
+
+    val fromFile = app.platform.features.contactFile
+    var turn by remember { mutableIntStateOf(0) }
+    val another = app.platform.pickers.permission(Permission.CONTACTS) { if (it == Answer.YES) { allowed = true; book = null; turn++ } }
+    LaunchedEffect(allowed, turn) { if (allowed) book = withContext(Dispatchers.Default) { contacts.read() } }
 
     var query by rememberSaveable { mutableStateOf("") }
     var chosen by rememberSaveable { mutableStateOf(listOf<String>()) }
@@ -93,6 +97,7 @@ fun ImportContactsScreen() {
     val low = roomForBottomButton
     Column(Modifier.fillMaxSize()) {
         ScreenBar(stringResource(Res.string.import_title), onBack = { nav.back() }) {
+            if (fromFile && allowed) TextButton({ another() }, Modifier.heightIn(min = 48.dp).padding(end = 8.dp), enabled = !busy) { Text(stringResource(Res.string.import_other_file)) }
             if (!low && fresh.isNotEmpty()) MainButton(if (chosen.isEmpty()) stringResource(Res.string.add) else stringResource(Res.string.import_add, chosen.size), ::add, Modifier.padding(end = 8.dp).animateContentSize(), enabled = chosen.isNotEmpty() && !busy)
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {

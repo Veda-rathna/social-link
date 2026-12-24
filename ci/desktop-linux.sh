@@ -12,7 +12,7 @@ sudo apt-get install -y "$deb"
 package=$(dpkg-deb -f "$deb" Package)
 program=$(dpkg -L "$package" | grep -E '^/opt/[^/]+/bin/[^/]+$' | head -1)
 echo "Installed $package, program: $program"
-menu=$(grep -lF "$program" /usr/share/applications/*.desktop | head -1 || true)
+menu=$(sudo grep -rlF "$program" /usr/share /usr/local/share --include='*.desktop' | head -1 || true)
 [ -n "$menu" ] || { echo "The package has no menu entry"; exit 1; }
 grep -E '^(Name|Exec|Icon|Categories)=' "$menu"
 

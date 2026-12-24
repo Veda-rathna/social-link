@@ -35,6 +35,34 @@ Keep the key outside this repository. Its alias must be `sociallink`.
 
 The tests run on the computer, without a phone or an emulator. Many of them also draw the real screens and save them in `app/build/shots/`. Open those pictures to check the layout. GitHub runs the same tests on every push to `main` and keeps the pictures with the run.
 
+## Windows, Linux and Mac
+
+```bash
+./gradlew :desktopApp:run
+./gradlew :desktopApp:packageDistributionForCurrentOS
+```
+
+The second command makes the installer for the system you run it on: `.msi` on Windows, `.deb` and `.rpm` on Linux (needs `rpm` and `fakeroot`), `.dmg` on a Mac. They are written to `desktopApp/build/compose/binaries/main/`. The installers are not signed, so Windows and Mac show a warning the first time.
+
+A Mac package may not have a version that starts with 0, so 0.11.0 is written inside it as 1.11.0.
+
+The icons in `packaging/icons/` come from the Android icon. To draw them again: `node tools/app-icons.mjs`.
+
+## Try every system on GitHub
+
+The workflow "All platforms" builds the app, installs it, starts it and keeps pictures of its screens with the run. Mac time costs about ten times as much of the free allowance as Linux time, so choose what to run:
+
+- Write `[test linux]`, `[test windows]`, `[test mac]`, `[test iphone]` or `[test all]` in the message of the last commit of a push. Add `[iphone file]` to also build the unsigned file for real iPhones.
+- Or open Actions > All platforms > Run workflow. This works once the workflow is on `main`.
+
+The scripts are in `ci/`. They start the app with these settings:
+
+| Setting | What it does |
+| --- | --- |
+| `SOCIALLINK_DATA_DIR` | Keeps all data in this folder (computers only) |
+| `SOCIALLINK_SAMPLE=1` | Skips the welcome screens and loads the sample data |
+| `SOCIALLINK_TAB` | Opens `today`, `people`, `calendar` or `more` first |
+
 ## README pictures
 
 The pictures in `docs/screenshots/` are made from the test screens, with sample data. To draw them again, run the tests first. The script needs Node.js 20.11 or newer and Playwright with Chromium.

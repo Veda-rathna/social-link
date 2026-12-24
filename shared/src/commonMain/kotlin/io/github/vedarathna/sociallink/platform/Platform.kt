@@ -6,6 +6,7 @@ import io.github.vedarathna.sociallink.data.Http
 import io.github.vedarathna.sociallink.data.PhoneBook
 import io.github.vedarathna.sociallink.data.PhoneCalendar
 import io.github.vedarathna.sociallink.data.PhoneContact
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * What the shared app needs from the device it runs on. Android, desktop and iPhone each have one, and hand it over in AppContainer.
@@ -31,7 +32,14 @@ interface Platform {
     /** Opens a page of the system's settings. False when there is no such page. */
     fun openSettings(page: SettingsPage): Boolean
     fun allowed(permission: Permission): Boolean
+    /** Switches that only this device has, for the reminder settings. */
+    val switches: List<DeviceSwitch> get() = emptyList()
+    /** The person clears this device: files that the app keeps beside its data go too. */
+    suspend fun clear() {}
 }
+
+/** A setting of the device itself. [set] returns false when it did not work. */
+class DeviceSwitch(val title: StringResource, val detail: StringResource, val get: () -> Boolean, val set: (Boolean) -> Boolean)
 
 /** Parts of the app that depend on the device. */
 class Features(
@@ -59,6 +67,10 @@ class Features(
     val widget: Boolean = true,
     /** Other apps can share text, pictures and contacts into this one. */
     val shareInto: Boolean = true,
+    /** Contacts come from a file the person exported, see [Permission.CONTACTS]. The screens then offer to choose another one. */
+    val contactFile: Boolean = false,
+    /** Calendars come from a file or a private address and can only be read, see [Permission.CALENDAR]. [PhoneCalendar.asFile] takes the place of writing. */
+    val calendarFile: Boolean = false,
     /** Swiping rows and holding them for a menu are the natural way to use them. */
     val touch: Boolean = true,
 )
