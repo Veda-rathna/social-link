@@ -115,7 +115,7 @@ On tablets the tab bar becomes a side rail, and a person opens beside the list.
 
 - **Made for a large window:** a side bar, two columns, and a month you can read at a glance
 - **Contacts from a file:** import a .vcf or .csv file, with photos
-- **Calls:** a computer cannot call, so the button copies the number
+- **Calls:** on a Mac the button hands the number to its calling app. On Windows and Linux it copies the number
 
 ### On an iPhone
 
