@@ -7,8 +7,6 @@ import WidgetKit
 // title: the summary beside the date; on a day without lines it is the line under "empty", such as the next date.
 // empty: the headline of a day without lines; with no days at all, the whole message. late (optional): time to call.
 
-private let appGroup = "group.io.github.vedarathna.sociallink"
-
 struct Line: Decodable {
     var text = "", detail = "", target = "today"
     var late = false
@@ -57,7 +55,7 @@ struct WidgetFile: Decodable {
     }
 
     static func load() -> WidgetFile? {
-        guard let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup),
+        guard let folder = AppGroup.folder,
               let data = try? Data(contentsOf: folder.appendingPathComponent("widget.json")) else { return nil }
         return try? JSONDecoder().decode(WidgetFile.self, from: data)
     }
@@ -86,7 +84,7 @@ struct Provider: TimelineProvider {
     private static func entry(_ file: WidgetFile?, at date: Date) -> DueEntry {
         guard let file, !file.days.isEmpty else {
             let empty = file?.empty ?? ""
-            return DueEntry(date: date, message: empty.isEmpty ? "Open the app to start" : empty)
+            return DueEntry(date: date, message: !empty.isEmpty ? empty : AppGroup.folder == nil ? "Signed without its app group" : "Open the app to start")
         }
         let today = key(date)
         if let day = file.days.first(where: { $0.date == today }), !day.lines.isEmpty {

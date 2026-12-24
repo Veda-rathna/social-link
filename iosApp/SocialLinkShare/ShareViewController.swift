@@ -6,8 +6,6 @@ import UniformTypeIdentifiers
 // shared.json {"text":"...","image":"<file name in the same folder>","vcard":"<the card's text>"}, one of the three set.
 // An extension may not open its app, so it asks the person to do that.
 
-private let appGroup = "group.io.github.vedarathna.sociallink"
-
 @objc(ShareViewController)
 final class ShareViewController: UIViewController {
     private let message = UILabel()
@@ -38,6 +36,11 @@ final class ShareViewController: UIViewController {
         ])
 
         Task { @MainActor in
+            guard AppGroup.folder != nil else {
+                message.text = "Sharing into Social Link does not work, because the app was signed without its app group."
+                done.isEnabled = true
+                return
+            }
             let saved = await save()
             message.text = saved ? "Saved. Open Social Link to finish." : "That could not be read."
             done.isEnabled = true
@@ -48,7 +51,7 @@ final class ShareViewController: UIViewController {
     private func save() async -> Bool {
         let items = (extensionContext?.inputItems as? [NSExtensionItem]) ?? []
         let providers = items.flatMap { $0.attachments ?? [] }
-        guard let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return false }
+        guard let group = AppGroup.folder else { return false }
         let folder = group.appendingPathComponent("shared", isDirectory: true)
         // Only the latest share waits for the app.
         try? FileManager.default.removeItem(at: folder)

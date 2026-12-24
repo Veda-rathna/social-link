@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the iPhone app with its keychain and app group rights, starts it in the simulator and takes pictures of its screens.
-# With "file" it then also builds it for real iPhones, which takes longest. That file is unsigned:
-# it has to be signed before a phone accepts it.
+# With "file" it then also builds it for real iPhones, which takes longest. No Apple account has signed that file:
+# it has to be signed before a phone accepts it. It carries the rights each part needs, because signing tools take them from there.
 # Usage: ci/iphone.sh <output folder> [file]
 set -euo pipefail
 out=$1
@@ -32,7 +32,7 @@ xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --b
 
 for look in light dark; do
   xcrun simctl ui "$phone" appearance "$look"
-  for tab in welcome today people calendar more; do
+  for tab in welcome today people calendar more person/demo_arun add/person add/reminder; do
     xcrun simctl uninstall "$phone" "$bundle" 2>/dev/null || true
     xcrun simctl install "$phone" "$app"
     if [ "$tab" = welcome ]; then
@@ -41,7 +41,7 @@ for look in light dark; do
       started=$(SIMCTL_CHILD_SOCIALLINK_SAMPLE=1 SIMCTL_CHILD_SOCIALLINK_TAB=$tab xcrun simctl launch "$phone" "$bundle")
     fi
     sleep 8
-    xcrun simctl io "$phone" screenshot "$out/pictures/$tab-$look.png"
+    xcrun simctl io "$phone" screenshot "$out/pictures/${tab//\//-}-$look.png"
     # A simulator app is an ordinary Mac process, so its number tells whether it is still running.
     if ! kill -0 "${started##* }" 2>/dev/null; then
       echo "The app closed by itself on: $tab ($look)"
@@ -51,6 +51,12 @@ for look in light dark; do
     fi
   done
 done
+
+# What the pictures do not show: the Keychain works (the app writes "installed" only after using it), and the widget gets its data.
+data=$(xcrun simctl get_app_container "$phone" "$bundle" data)
+group=$(xcrun simctl get_app_container "$phone" "$bundle" group.io.github.vedarathna.sociallink)
+test -f "$data/Library/Application Support/SocialLink/installed" || { echo "The Keychain did not work"; exit 1; }
+python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); assert len(d["days"]) == 14 and d["days"][0]["lines"]' "$group/widget.json"
 
 [ "${2:-}" = file ] || exit 0
 
@@ -62,4 +68,14 @@ xcodebuild -project "$project" -scheme iosApp -configuration Release -sdk iphone
   }
 mkdir -p "$build/Payload"
 cp -R "$(find "$build/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)" "$build/Payload/"
+app=$(echo "$build"/Payload/*.app)
+# "-" signs for no account. The parts inside come first, because the app's signature covers them.
+for part in SocialLinkWidget SocialLinkShare; do
+  codesign --force --sign - --entitlements "iosApp/$part/$part.entitlements" --generate-entitlement-der "$app/PlugIns/$part.appex"
+done
+codesign --force --sign - --entitlements iosApp/iosApp/iosApp.entitlements --generate-entitlement-der "$app"
+codesign --verify --deep --strict "$app"
+for part in "$app" "$app"/PlugIns/*.appex; do
+  codesign --display --entitlements - --xml "$part" 2>/dev/null | grep -q group.io.github.vedarathna.sociallink || { echo "No app group in $part"; exit 1; }
+done
 (cd "$build" && zip -qry "$out/SocialLink-unsigned.ipa" Payload)
