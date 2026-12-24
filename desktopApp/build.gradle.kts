@@ -28,7 +28,7 @@ compose.desktop {
                 shortcut = true
                 perUserInstall = true
                 // Never change this: Windows uses it to replace an older version instead of adding a second one.
-                upgradeUuid = ""
+                upgradeUuid = "d9a719f1-8f0c-4d43-b305-b1e435260048"
             }
             macOS {
                 iconFile.set(icons.file("mac.icns"))
