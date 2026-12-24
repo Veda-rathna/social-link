@@ -23,6 +23,20 @@ Inside `shared/src/`, under `io/github/vedarathna/sociallink/`:
 
 Texts, the font and the sample pictures are in `shared/src/commonMain/composeResources/`. In `app/`, `device/` is Android's side of `Platform`, `work/` its background work and notifications, and `widget/` the Home Screen widget.
 
+## Large windows
+
+From 900 dp wide (`roomy` in `ui/kit/Wide.kt`) the screens use a side bar, two columns, and windows in the middle instead of sheets from the bottom. The spacing is in that file: 32 dp around a page, 24 dp between columns, 12 dp between cards, and a title starts where its cards start. A phone never gets this layout.
+
+`ScreenTest` in `desktopApp/` opens every screen in a small and a large window, and draws any screen you name:
+
+```
+./gradlew :desktopApp:test --tests '*ScreenTest.shots' -Pshots="People,Person:arun@1240x820;Calendar@1920x1080@dark" -Ppictures=/tmp/pictures
+```
+
+The desktop program says "computer" where the phone says "phone": `strings_wording.xml`, joined up in `DesktopWords.kt`. `WordsTest` finds texts that still need one.
+
+Contacts on a computer come from a .vcf or .csv file, and calendars from a private address or an .ics file, because there is no contacts or calendar app to ask.
+
 ## Adding to the shared code
 
 - Use kotlinx-datetime and okio, not `java.*`, in `commonMain`. Helpers for dates are in `time/`.

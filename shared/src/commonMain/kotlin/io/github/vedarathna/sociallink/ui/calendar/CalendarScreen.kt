@@ -202,7 +202,7 @@ private fun MonthGrid(month: YearMonth, phone: List<PhoneEvent>, selected: Local
 }
 
 /** What of the window's height is not the days. */
-private const val AROUND_GRID = 180
+private const val AROUND_GRID = 212
 /** A day at least this wide has its entries written in it, a narrower one has dots. */
 private val WRITTEN_DAY = 72.dp
 
