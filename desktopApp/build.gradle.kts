@@ -103,8 +103,9 @@ tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageT
         // Built on Ubuntu, the rpm cannot find out by itself which system libraries it needs. These names work on Fedora and openSUSE.
         if (targetFormat == TargetFormat.Rpm) freeArgs.addAll(
             "--linux-package-deps",
+            // Without spaces: the plugin writes these words into a file for jpackage, where a space would end the word.
             listOf("libX11.so.6", "libXext.so.6", "libXi.so.6", "libXrender.so.1", "libXtst.so.6", "libGL.so.1", "libfontconfig.so.1")
-                .joinToString(", ") { "$it()(64bit)" },
+                .joinToString(",") { "$it()(64bit)" },
         )
     }
 }
