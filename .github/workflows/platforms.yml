@@ -85,6 +85,8 @@ jobs:
             desktopApp/build/compose/binaries/main/msi/*.msi
           retention-days: 3
           compression-level: 0
+      - name: Let go of the downloaded parts, so that they can be kept for the next run
+        run: ./gradlew --stop
 
   mac:
     if: inputs.mac || contains(github.event.head_commit.message, '[test mac]') || contains(github.event.head_commit.message, '[test all]')
