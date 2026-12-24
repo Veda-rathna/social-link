@@ -13,7 +13,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import io.github.vedarathna.sociallink.platform.Answer
+import io.github.vedarathna.sociallink.platform.NewFile
 import io.github.vedarathna.sociallink.platform.Permission
+import io.github.vedarathna.sociallink.rules.calendarEntries
+import androidx.compose.runtime.saveable.rememberSaveable
 import io.github.vedarathna.sociallink.platform.SettingsPage
 import io.github.vedarathna.sociallink.res.*
 import io.github.vedarathna.sociallink.data.CalendarInfo
@@ -47,6 +51,8 @@ fun CalendarSettingsScreen() {
     val shown = phone.calendarShown && allowed
     val adding = phone.calendarTo.isNotEmpty() && allowed
     val writable = calendars.orEmpty().filter { it.canWrite }
+    val fromFile = app.platform.features.calendarFile
+    val sources = app.platform.pickers.permission(Permission.CALENDAR) { if (it == Answer.YES) { allowed = source.allowed(); turn++ } }
     ListScreen(stringResource(Res.string.gcal_title), onBack = { nav.back() }) {
         if (allowed && calendars?.isEmpty() == true) item {
             Panel(Modifier.padding(bottom = CardGap)) {
@@ -67,10 +73,12 @@ fun CalendarSettingsScreen() {
                         val id = c.id; val on = id !in phone.calendarHidden
                         CalendarLine(c, Modifier.toggleable(on, role = Role.Checkbox) { v -> change { it.copy(calendarHidden = if (v) it.calendarHidden - id else it.calendarHidden + id) } }) { Checkbox(on, null) }
                     }
+                    if (fromFile) SoftButton(stringResource(Res.string.gcal_sources), { sources() }, CardPadding.padding(vertical = 8.dp).fillMaxWidth())
                 }
             }
         }
-        item {
+        if (fromFile) item { SaveCalendarPanel() }
+        else item {
             Panel(Modifier.padding(bottom = CardGap), PaddingValues(vertical = 8.dp)) {
                 val none = stringResource(Res.string.gcal_no_writable)
                 Box(CardPadding) { SwitchRow(stringResource(Res.string.gcal_add), adding, { on ->
@@ -96,6 +104,27 @@ fun CalendarSettingsScreen() {
             }
         }
         item { Text(stringResource(Res.string.gcal_note), Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+/** Birthdays and events as a file, for a calendar that this device cannot write to. */
+@Composable
+private fun SaveCalendarPanel() {
+    val app = LocalApp.current
+    val nav = LocalNav.current
+    val phone = LocalPhone.current
+    val data = LocalData.current
+    val today = LocalRules.current.today
+    var dates by rememberSaveable { mutableStateOf(phone.calendarDates) }
+    var events by rememberSaveable { mutableStateOf(phone.calendarEvents) }
+    val save = app.platform.pickers.save { done -> if (done != null) nav.say(text(if (done) Res.string.gcal_file_saved else Res.string.backup_failed)) }
+    TitledPanel(stringResource(Res.string.gcal_file)) {
+        Column(CardPadding.padding(bottom = 8.dp)) {
+            Text(stringResource(Res.string.gcal_file_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SwitchRow(stringResource(Res.string.gcal_dates), dates, { dates = it }, stringResource(Res.string.gcal_dates_detail))
+            SwitchRow(stringResource(Res.string.gcal_events), events, { events = it }, stringResource(Res.string.gcal_events_detail))
+            SoftButton(stringResource(Res.string.gcal_file_save), { save(NewFile("social-link.ics", "text/calendar") { app.platform.calendar.asFile(calendarEntries(data, today, dates, events)) }) }, Modifier.fillMaxWidth(), enabled = dates || events)
+        }
     }
 }
 

@@ -26,7 +26,7 @@ class AppContainer(val repo: Repo, val scope: CoroutineScope, val platform: Plat
         // Goes to Google Drive now while the app is open, if it is connected. Work in the background does it later when there is no connection.
         repo.onChange = { repo.syncSoon(); platform.reminders.dataChanged() }
         repo.onSynced = { platform.reminders.synced() }
-        repo.beforeClear = { CalendarSync.leave(this) }
+        repo.beforeClear = { CalendarSync.leave(this); platform.clear() }
         scope.launch { repo.load(); platform.reminders.start() }
     }
 }

@@ -14,7 +14,7 @@ enum class ContactResult { OPENED, NO_APP, UNCLEAR_NUMBER }
 
 /** Calls [c], or copies the number on a device that cannot call. */
 fun Nav.call(app: AppContainer, c: Contact) {
-    if (app.platform.features.call) report(callPerson(app, c)) else { copy(c.phone); say(text(Res.string.number_copied, c.phone)) }
+    if (app.platform.features.call) report(callPerson(app, c)) else { copy(c.phone); ask(app, c, "call"); say(text(Res.string.number_copied, c.phone)) }
 }
 
 /** Opens the phone dialler with the number filled in. The user presses call. Afterwards the app asks "Did you talk?". */

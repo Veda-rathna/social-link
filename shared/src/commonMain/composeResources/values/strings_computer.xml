@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts that only the program for Windows, Linux and Mac shows. -->
+<resources>
+    <string name="import_other_file">Choose another file</string>
+    <string name="gcal_sources">Add or remove calendars</string>
+    <string name="gcal_file">Put birthdays in your calendar</string>
+    <string name="gcal_file_text">Saves a calendar file. Open it with Google Calendar (Settings, Import), Outlook or Apple Calendar. Save and import it again after changes here.</string>
+    <string name="gcal_file_save">Save calendar file</string>
+    <string name="gcal_file_saved">Calendar file saved</string>
+    <string name="switch_failed">That did not work. Please try again.</string>
+
+    <string name="pc_file_empty">No people could be read from that file.</string>
+    <string name="pc_file_contacts">Choose a contacts file</string>
+    <string name="pc_file_picture">Choose a picture</string>
+    <string name="pc_file_open">Choose a file</string>
+    <string name="pc_file_save">Save as</string>
+    <string name="pc_drop">Drop a picture or a contacts file here</string>
+    <string name="pc_drop_unknown">Social Link can take pictures, and contacts as a .vcf or .csv file.</string>
+
+    <string name="pc_cal_title">Your calendars</string>
+    <string name="pc_cal_help">In Google Calendar on the web, open Settings, choose your calendar, and copy “Secret address in iCal format”. Anyone with that address can read the calendar, so it is kept only on this computer.</string>
+    <string name="pc_cal_address">Calendar address</string>
+    <string name="pc_cal_add">Add this address</string>
+    <string name="pc_cal_file">Choose a calendar file</string>
+    <string name="pc_cal_remove">Remove %1$s</string>
+    <string name="pc_cal_not_address">The address has to begin with https:// or webcal://</string>
+    <string name="pc_cal_unreadable">There is no calendar at that place. Check it and try again.</string>
+    <string name="pc_cal_offline">There is no connection to that calendar.</string>
+    <string name="pc_cal_from_file">From a file, does not update</string>
+    <string name="pc_cal_from_web">Updates by itself</string>
+
+    <string name="pc_keep">Keep running when the window is closed</string>
+    <string name="pc_keep_detail">Reminders come only while Social Link is running.</string>
+    <string name="pc_login">Start when I sign in</string>
+    <string name="pc_login_detail">Starts quietly, without opening the window.</string>
+    <string name="pc_still_title">Social Link is still running</string>
+    <string name="pc_still_text">Your reminders will keep coming. You can change this under More, Reminders.</string>
+    <string name="pc_open">Open Social Link</string>
+    <string name="pc_quit">Quit</string>
+</resources>

@@ -143,6 +143,7 @@ fun AddMenu(personId: String?, onClose: () -> Unit) {
     val nav = LocalNav.current
     val person = personId?.let { LocalData.current.contact(it) }
     val people = listOfNotNull(person?.id)
+    val features = LocalApp.current.platform.features
     Sheet(onClose) {
         Column {
             SheetRow(Icons.Rounded.Call, if (person == null) stringResource(Res.string.add_log) else stringResource(Res.string.add_log_with, person.first)) { onClose(); nav.log(LogRequest(people)) }
@@ -150,8 +151,8 @@ fun AddMenu(personId: String?, onClose: () -> Unit) {
             SheetRow(Icons.Rounded.Alarm, if (person == null) stringResource(Res.string.add_reminder) else stringResource(Res.string.add_reminder_with, person.first)) { onClose(); nav.open(Route.EditReminder(people)) }
             SheetRow(Icons.Rounded.Event, if (person == null) stringResource(Res.string.add_event) else stringResource(Res.string.add_event_with, person.first)) { onClose(); nav.open(Route.EditEvent(people = people)) }
             SheetRow(Icons.Rounded.PersonAdd, stringResource(Res.string.add_person)) { onClose(); nav.open(Route.EditPerson()) }
-            SheetRow(Icons.Rounded.Contacts, stringResource(Res.string.import_title)) { onClose(); nav.open(Route.ImportContacts) }
-            SheetRow(Icons.Rounded.DocumentScanner, stringResource(Res.string.add_scan)) { onClose(); nav.open(Route.EditPerson(scan = true)) }
+            if (features.contacts) SheetRow(Icons.Rounded.Contacts, stringResource(Res.string.import_title)) { onClose(); nav.open(Route.ImportContacts) }
+            if (features.cardScan) SheetRow(Icons.Rounded.DocumentScanner, stringResource(Res.string.add_scan)) { onClose(); nav.open(Route.EditPerson(scan = true)) }
         }
     }
 }
