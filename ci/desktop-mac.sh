@@ -22,9 +22,10 @@ for tab in welcome today people calendar more; do
   settings=(SOCIALLINK_DATA_DIR="$data")
   [ "$tab" = welcome ] || settings+=(SOCIALLINK_SAMPLE=1 SOCIALLINK_TAB="$tab")
   env "${settings[@]}" "$program" >"$shots/$tab.log" 2>&1 & started=$!
-  sleep 15
+  sleep "${START_SECONDS:-15}"
   screencapture -x "$shots/$tab.png"
   if ! kill -0 "$started" 2>/dev/null; then echo "The program closed by itself on: $tab"; cat "$shots/$tab.log"; exit 1; fi
   kill "$started"; wait "$started" 2>/dev/null || true
-  if grep -E 'Exception|Error:' "$shots/$tab.log"; then echo "The program reported a fault on: $tab"; cat "$shots/$tab.log"; exit 1; fi
+  # Without a graphics card the drawing library says so once, then draws with the processor instead.
+  if grep -v 'skiko.RenderException' "$shots/$tab.log" | grep -E 'Exception|Error:'; then echo "The program reported a fault on: $tab"; cat "$shots/$tab.log"; exit 1; fi
 done

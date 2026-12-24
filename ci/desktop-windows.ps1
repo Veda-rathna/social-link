@@ -34,7 +34,8 @@ foreach ($tab in "welcome", "today", "people", "calendar", "more") {
     if ($app.HasExited) { Get-Content $out, $err; throw "The program closed by itself on: $tab" }
     taskkill /PID $app.Id /T /F | Out-Null
     Start-Sleep 1
-    $faults = Select-String -Path $out, $err -Pattern "Exception|Error:"
+    # Without a graphics card the drawing library says so once, then draws with the processor instead.
+    $faults = Select-String -Path $out, $err -Pattern "Exception|Error:" | Where-Object Line -NotMatch "skiko.RenderException"
     if ($faults) { Get-Content $out, $err; throw "The program reported a fault on: $tab" }
 }
 

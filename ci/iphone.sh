@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the iPhone app, starts it in the simulator and takes pictures of its screens.
+# Builds the iPhone app with its keychain and app group rights, starts it in the simulator and takes pictures of its screens.
 # Then builds it for real iPhones, unsigned: it has to be signed before a phone accepts it.
 # Usage: ci/iphone.sh <output folder>
 set -euo pipefail
@@ -18,7 +18,12 @@ print(phones[-1]["udid"])')
 xcrun simctl boot "$phone" &
 
 xcodebuild -project "$project" -scheme iosApp -configuration Debug -sdk iphonesimulator \
-  -destination "id=$phone" -derivedDataPath "$build" -quiet build
+  -destination "id=$phone" -derivedDataPath "$build" \
+  -resultBundlePath "$out/pictures/simulator.xcresult" \
+  CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build >"$out/pictures/simulator-build.log" 2>&1 || {
+    grep -E 'error:|FAILED' "$out/pictures/simulator-build.log" | sort -u | head -80
+    exit 1
+  }
 wait
 xcrun simctl bootstatus "$phone"
 app=$(find "$build/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
@@ -47,8 +52,11 @@ for look in light dark; do
 done
 
 xcodebuild -project "$project" -scheme iosApp -configuration Release -sdk iphoneos \
-  -destination generic/platform=iOS -derivedDataPath "$build" -quiet \
-  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build
+  -destination generic/platform=iOS -derivedDataPath "$build" \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build >"$out/pictures/iphone-build.log" 2>&1 || {
+    grep -E 'error:|FAILED' "$out/pictures/iphone-build.log" | sort -u | head -80
+    exit 1
+  }
 mkdir -p "$build/Payload"
 cp -R "$(find "$build/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)" "$build/Payload/"
 (cd "$build" && zip -qry "$out/SocialLink-unsigned.ipa" Payload)
