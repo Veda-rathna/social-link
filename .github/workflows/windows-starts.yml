@@ -1,0 +1,46 @@
+name: Windows starts
+
+# Temporary: starts the installer of an earlier run many times, to find out why the window sometimes stays away.
+on:
+  push:
+    branches: [claude/project-thread-ljxe2t]
+    paths: [".github/workflows/windows-starts.yml"]
+
+permissions: { contents: read, actions: read }
+
+jobs:
+  starts:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21" }
+      - uses: actions/download-artifact@v8
+        with: { name: windows-installer, path: msi, run-id: 51503721430, github-token: "${{ github.token }}" }
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          $msi = (Get-ChildItem msi -Recurse -Filter *.msi).FullName
+          Start-Process msiexec -ArgumentList "/i `"$msi`" /qn" -Wait
+          $program = @("$env:LOCALAPPDATA\Social Link", "$env:LOCALAPPDATA\Programs\Social Link", "$env:ProgramFiles\Social Link") | ForEach-Object { "$_\Social Link.exe" } | Where-Object { Test-Path $_ } | Select-Object -First 1
+          $env:SOCIALLINK_SAMPLE = "1"; $env:SOCIALLINK_TAB = "today"
+          foreach ($i in 1..45) {
+            $env:SOCIALLINK_DATA_DIR = Join-Path $env:RUNNER_TEMP "data-$i"
+            $app = Start-Process $program -PassThru -RedirectStandardOutput "out\$i.log" -RedirectStandardError "out\$i-err.log"
+            $clock = [Diagnostics.Stopwatch]::StartNew()
+            $dumps = 0
+            while (-not ($w = Get-Process "Social Link" -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -NE 0) -and $clock.Elapsed.TotalSeconds -lt 30) {
+              Start-Sleep -Milliseconds 200
+              if ($clock.Elapsed.TotalSeconds -gt (8 + 12 * $dumps)) {
+                $dumps++
+                Get-Process "Social Link" -ErrorAction SilentlyContinue | ForEach-Object { "PID $($_.Id)"; & "$env:JAVA_HOME\bin\jcmd.exe" $_.Id Thread.print 2>&1 } | Out-File -Append "out\$i-threads.txt"
+              }
+            }
+            "{0}: {1} after {2:n1}, processes {3}, ended {4}" -f $i, $(if ($w) { "window" } else { "NOTHING" }), $clock.Elapsed.TotalSeconds, @(Get-Process "Social Link" -ErrorAction SilentlyContinue).Count, $app.HasExited
+            Start-Sleep 2
+            taskkill /PID $app.Id /T /F | Out-Null
+            Start-Sleep 1
+          }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: starts, path: out, retention-days: 3 }
