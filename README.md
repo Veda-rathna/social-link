@@ -11,7 +11,7 @@ A personal contact app, fully native, built with Kotlin and Jetpack Compose.
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=12271d)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=12271d)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=12271d)](https://developer.android.com/compose)
-[![Tests](https://img.shields.io/badge/tests-299-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
+[![Tests](https://img.shields.io/badge/tests-300-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
 
 [**Download**](#download) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Design](#design) &nbsp;·&nbsp; [Build](#build-from-source) &nbsp;·&nbsp; [Architecture](#architecture) &nbsp;·&nbsp; [Testing](#testing)
 
@@ -214,6 +214,8 @@ flowchart LR
     Rules --> Widget["widget/<br>home screen"]
 ```
 
+The screens, data and sync are written once in `shared/`. `app/` (Android), `desktopApp/` (Windows, Linux, Mac) and `iosApp/` (iPhone) add what each system does its own way.
+
 | Package | What lives there |
 | :-- | :-- |
 | `data/` | The records, the local database, saving, and the copy in Google Drive |
@@ -232,7 +234,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules a change should 
 | Area | Library |
 | :-- | :-- |
 | Language | Kotlin 2.5.0, coroutines, kotlinx.serialization |
-| UI | Jetpack Compose (BOM 2026.12), Material 3, Navigation 3 |
+| UI | Compose Multiplatform 1.13, Material 3, Navigation 3 |
 | Storage | Room 3, DataStore |
 | Google Drive | OkHttp 5, Google Play services sign-in |
 | Background work | WorkManager, AlarmManager |
@@ -249,7 +251,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules a change should 
 ./gradlew :app:testDebugUnitTest
 ```
 
-The 299 tests cover the rules, the calendar and contact sync, saving to Google Drive from up to three phones, and the contrast of every theme.
+The 300 Android tests cover the rules, the calendar and contact sync, saving to Google Drive from up to three phones, and the contrast of every theme.
 
 ### Screenshots from the tests
 

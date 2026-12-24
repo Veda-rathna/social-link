@@ -111,7 +111,7 @@ fun MovedSheet() {
 }
 
 /** Every record on the phone, as one JSON file. */
-internal fun backupText(s: Snapshot): String {
+fun backupText(s: Snapshot): String {
     val items = listOf(s.contacts, s.interactions, s.events, s.circles, s.relations, s.gifts, s.memories).flatten().map { it.json } + s.settings.json
     return JsonObject(emptyMap()).edit("app" to "social-link", "exported" to Clock.System.now().toString(), "items" to items).toString()
 }

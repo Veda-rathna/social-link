@@ -188,8 +188,8 @@ class SyncTest {
     // ---- on this phone ----
 
     private class Kept(val dao: RecordDao, val store: DataStore<Preferences>, val old: FakeOld)
-    private fun open(k: Kept) = Repo(k.dao, Prefs(k.store, PlainVault, "91"), Cloud(google, { "phone" }) { drive.http }, k.old, CoroutineScope(Dispatchers.Default))
-    private fun kept(name: String) = Kept(AppDb.open(ApplicationProvider.getApplicationContext<Context>(), name).records(), newPrefs(), FakeOld())
+    private fun open(k: Kept) = Repo(k.dao, Prefs(k.store, PlainVault, "91"), Cloud(google, { "phone" }, OkHttp(drive.http)), k.old, CoroutineScope(Dispatchers.Default))
+    private fun kept(name: String) = Kept(openDb(ApplicationProvider.getApplicationContext<Context>(), name).records(), newPrefs(), FakeOld())
 
     @Test fun changesSurviveARestart() = runBlocking<Unit> {
         val k = kept("restart.db"); open(k).apply { load(); change(Sample.items().values.toList()); connect("t"); drive.offline = true; change(listOf(arun(this).with("city" to "Salem"))) }

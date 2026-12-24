@@ -6,6 +6,7 @@ name: All platforms
 # except the Linux job on pull requests. To start a run, either
 #   - write one or more of these in the message of the last commit you push:
 #     [test linux] [test windows] [test mac] [test iphone] [test all]
+#     Add [iphone file] to also build the file for real iPhones; it takes about 8 Mac minutes more.
 #   - or, once this file is on main: Actions > All platforms > Run workflow.
 
 on:
@@ -41,15 +42,23 @@ jobs:
       - name: Tools for the packages and the pictures
         run: sudo apt-get update -q && sudo apt-get install -yq rpm fakeroot xvfb imagemagick
       - name: Unit tests
+        timeout-minutes: 15
         run: ./gradlew :shared:desktopTest :desktopApp:test
       - name: Build the installer
+        if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
+        id: installer
         run: ./gradlew :desktopApp:packageDistributionForCurrentOS
       - name: Install and start it
+        if: "!cancelled() && steps.installer.outcome == 'success'"
         run: ci/desktop-linux.sh desktopApp/build/compose/binaries/main/deb/*.deb pictures
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: linux-pictures, path: pictures, retention-days: 3, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: linux-test-reports, path: "*/build/reports/tests", retention-days: 3, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: "!cancelled() && steps.installer.outcome == 'success'"
         with:
           name: linux-installers
           path: |
@@ -69,16 +78,24 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "21", cache: gradle }
       - name: Unit tests
+        timeout-minutes: 15
         run: ./gradlew :shared:desktopTest :desktopApp:test
       - name: Build the installer
+        if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
+        id: installer
         run: ./gradlew :desktopApp:packageDistributionForCurrentOS
       - name: Install and start it
+        if: "!cancelled() && steps.installer.outcome == 'success'"
         shell: pwsh
         run: ci/desktop-windows.ps1 (Get-Item desktopApp/build/compose/binaries/main/msi/*.msi).FullName pictures
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: windows-pictures, path: pictures, retention-days: 3, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: windows-test-reports, path: "*/build/reports/tests", retention-days: 3, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: "!cancelled() && steps.installer.outcome == 'success'"
         with:
           name: windows-installer
           path: |
@@ -99,15 +116,23 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "21", cache: gradle }
       - name: Unit tests
+        timeout-minutes: 15
         run: ./gradlew :desktopApp:test
       - name: Build the installer
+        if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
+        id: installer
         run: ./gradlew :desktopApp:packageDistributionForCurrentOS
       - name: Install and start it
+        if: "!cancelled() && steps.installer.outcome == 'success'"
         run: ci/desktop-mac.sh desktopApp/build/compose/binaries/main/dmg/*.dmg pictures
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: mac-pictures, path: pictures, retention-days: 3, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: mac-test-reports, path: "*/build/reports/tests", retention-days: 3, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: "!cancelled() && steps.installer.outcome == 'success'"
         with:
           name: mac-installer
           path: |
@@ -132,7 +157,7 @@ jobs:
       - name: Unit tests on the simulator
         run: ./gradlew :shared:iosSimulatorArm64Test
       - name: Build the app and start it
-        run: ci/iphone.sh iphone
+        run: ci/iphone.sh iphone ${{ (inputs.iphone || contains(github.event.head_commit.message, '[iphone file]')) && 'file' || '' }}
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: iphone-pictures, path: iphone/pictures, retention-days: 3, if-no-files-found: ignore }
@@ -142,4 +167,5 @@ jobs:
           path: |
             iphone/*.ipa
           retention-days: 3
+          if-no-files-found: ignore
           compression-level: 0
