@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts that are different on an iPhone. ios/IosWording.kt says which usual text each one replaces. -->
+<resources>
+    <string name="ios_photos">Choose from your photos</string>
+    <string name="ios_import_ask">Your iPhone will ask for access. Your contacts stay on this phone. Only the people you choose are added.</string>
+    <string name="ios_import_refused">Access to contacts is off. Turn it on for Social Link in the Settings app.</string>
+    <string name="ios_calendar">Calendar</string>
+    <string name="ios_calendar_add">What you save here also appears in the calendar you choose. If that is a Google or iCloud calendar, you see it on your other devices too.</string>
+    <string name="ios_calendar_note">This uses the calendars that are already on your phone, so there is no second sign-in. Your calendar is read on this phone only, and nothing from it is saved here unless you log it. A change made in the calendar does not change Social Link. When you turn this off, what was added is taken out again.</string>
+    <string name="ios_calendar_none">To see your Google calendar here, add your Google account to the Calendar app in the Settings app of your phone. Then come back here.</string>
+    <string name="ios_calendar_refused">Access to the calendar is off. Give Social Link full access to Calendars in the Settings app.</string>
+    <string name="ios_help_calendar">Yes, once your Google account is added to the Calendar app of your phone. You do that in the Settings app. Then open More, and Calendar. You can see your calendar here, and add birthdays and events to it.</string>
+    <string name="ios_help_remind">Check that Morning summary is on and notifications are allowed. Nothing is sent on a day with nothing to say. Open the app at least once a month: the phone gets the notifications of the coming 30 days each time.</string>
+    <string name="ios_help_widget">Touch and hold an empty part of your Home Screen, tap Edit and then Add Widget, find Social Link, and choose a size.</string>
+    <string name="ios_look_note">The top bar in each picture shows someone it is time to call.</string>
+</resources>
