@@ -157,10 +157,14 @@ jobs:
       - name: Unit tests on the simulator
         run: ./gradlew :shared:iosSimulatorArm64Test
       - name: Build the app and start it
+        if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
         run: ci/iphone.sh iphone ${{ (inputs.iphone || contains(github.event.head_commit.message, '[iphone file]')) && 'file' || '' }}
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: iphone-pictures, path: iphone/pictures, retention-days: 3, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: iphone-test-results, path: shared/build/test-results/iosSimulatorArm64Test, retention-days: 3, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
         with:
           name: iphone-unsigned
