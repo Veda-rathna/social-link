@@ -1,8 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ksp)
     alias(libs.plugins.roborazzi)
 }
 
@@ -61,21 +59,16 @@ android {
 }
 
 dependencies {
+    // The screens, the data and the sync, the same on every platform.
+    implementation(project(":shared"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
-    implementation(libs.compose.icons)
     debugImplementation(libs.compose.tooling)
-    implementation(libs.navigation3.runtime)
-    implementation(libs.navigation3.ui)
-    implementation(libs.adaptive.nav3)
     implementation(libs.lifecycle.compose)
     implementation(libs.activity.compose)
     implementation(libs.core)
     implementation(libs.splash)
-    implementation(libs.room.runtime)
-    implementation(libs.sqlite.framework)
-    ksp(libs.room.compiler)
     implementation(libs.work)
     implementation(libs.datastore)
     implementation(libs.glance)

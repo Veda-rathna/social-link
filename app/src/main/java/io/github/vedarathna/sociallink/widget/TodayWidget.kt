@@ -37,7 +37,11 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.color.ColorProvider
 import io.github.vedarathna.sociallink.MainActivity
-import io.github.vedarathna.sociallink.R
+import io.github.vedarathna.sociallink.res.*
+import io.github.vedarathna.sociallink.time.formatDate
+import io.github.vedarathna.sociallink.ui.kit.text
+import io.github.vedarathna.sociallink.work.WidgetModel
+import io.github.vedarathna.sociallink.work.widgetModel
 import io.github.vedarathna.sociallink.data.PhoneSettings
 import io.github.vedarathna.sociallink.data.Snapshot
 import io.github.vedarathna.sociallink.rules.TodayItem
@@ -52,9 +56,7 @@ import io.github.vedarathna.sociallink.work.containerOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import kotlinx.datetime.LocalDate
 
 /** A widget that is already on screen only redraws when something it reads changes. This is for a new day. */
 object WidgetRefresh {
@@ -90,8 +92,8 @@ class TodayWidgetReceiver : GlanceAppWidgetReceiver() {
 @Composable
 private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings, today: LocalDate, @Suppress("UNUSED_PARAMETER") tick: Int) {
     val look = Look.of(phone.look)
-    fun color(pick: (ColorScheme) -> Color) = ColorProvider(pick(look.colors(false, context)), pick(look.colors(true, context)))
-    val text = color { it.onSurface }
+    fun color(pick: (ColorScheme) -> Color) = ColorProvider(pick(look.colors(false)), pick(look.colors(true)))
+    val ink = color { it.onSurface }
     val soft = color { it.onSurfaceVariant }
     val size = LocalSize.current
     // A row is about 52 dp; the header and the "more" line need about 64 dp.
@@ -104,23 +106,23 @@ private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings
             .padding(horizontal = 14.dp, vertical = 10.dp).clickable(open),
     ) {
         Row(GlanceModifier.fillMaxWidth()) {
-            Text(today.format(DateTimeFormatter.ofPattern("EEE d", Locale.getDefault())), style = TextStyle(text, 16.sp, FontWeight.Bold), maxLines = 1)
+            Text(formatDate(today, "EEE d"), style = TextStyle(ink, 16.sp, FontWeight.Bold), maxLines = 1)
             if (model is WidgetModel.Due) {
                 Spacer(GlanceModifier.width(10.dp))
-                Text(summaryText(context, model.counts), GlanceModifier.defaultWeight().padding(top = 2.dp), TextStyle(soft, 13.sp), maxLines = 1)
+                Text(summaryText(model.counts), GlanceModifier.defaultWeight().padding(top = 2.dp), TextStyle(soft, 13.sp), maxLines = 1)
             }
         }
         when (model) {
-            WidgetModel.NotStarted -> Message(context.getString(R.string.widget_start), null, text, soft)
+            WidgetModel.NotStarted -> Message(text(Res.string.widget_start), null, ink, soft)
             is WidgetModel.Clear -> Message(
-                context.getString(R.string.nothing_title),
+                text(Res.string.nothing_title),
                 when (val n = model.next) {
-                    is TodayItem.Date -> context.getString(R.string.nothing_next, n.item.contact.name, n.item.date.label.lowercase(), dayMonth(n.item.on))
-                    is TodayItem.Reminder -> context.getString(R.string.nothing_next_event, n.event.title, dayMonth(n.event.date!!))
-                    is TodayItem.Upcoming -> context.getString(R.string.nothing_next_event, n.event.title, dayMonth(n.event.date!!))
-                    else -> context.getString(R.string.nothing_ever)
+                    is TodayItem.Date -> text(Res.string.nothing_next, n.item.contact.name, n.item.date.label.lowercase(), dayMonth(n.item.on))
+                    is TodayItem.Reminder -> text(Res.string.nothing_next_event, n.event.title, dayMonth(n.event.date!!))
+                    is TodayItem.Upcoming -> text(Res.string.nothing_next_event, n.event.title, dayMonth(n.event.date!!))
+                    else -> text(Res.string.nothing_ever)
                 },
-                text, soft,
+                ink, soft,
             )
             is WidgetModel.Due -> {
                 model.rows.forEach { row ->
@@ -129,14 +131,14 @@ private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings
                     Spacer(GlanceModifier.height(4.dp))
                     Row((if (late) GlanceModifier.background(color { it.tertiaryContainer }).cornerRadius(14.dp).padding(start = 10.dp) else GlanceModifier).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(GlanceModifier.defaultWeight()) {
-                            Text(itemTitle(context, data, row.item), style = TextStyle(text, 14.sp, FontWeight.Medium), maxLines = 1)
-                            Text(itemDetail(context, today, row.item), style = TextStyle(if (late) color { it.onTertiaryContainer } else soft, 12.sp), maxLines = 1)
+                            Text(itemTitle(data, row.item), style = TextStyle(ink, 14.sp, FontWeight.Medium), maxLines = 1)
+                            Text(itemDetail(today, row.item), style = TextStyle(if (late) color { it.onTertiaryContainer } else soft, 12.sp), maxLines = 1)
                         }
                         val c = row.contact
                         if (c != null && (row.call || row.wish)) {
                             Spacer(GlanceModifier.width(8.dp))
                             Button(
-                                context.getString(if (row.wish) R.string.widget_wish else R.string.call),
+                                text(if (row.wish) Res.string.widget_wish else Res.string.call),
                                 actionStartActivity(if (row.wish) ContactActivity.wish(context, c.id, (row.item as TodayItem.Date).item.date.key) else ContactActivity.call(context, c.id)),
                                 GlanceModifier.height(48.dp),
                                 colors = ButtonDefaults.buttonColors(color { it.primary }, color { it.onPrimary }),
@@ -145,15 +147,15 @@ private fun WidgetContent(context: Context, data: Snapshot, phone: PhoneSettings
                         }
                     }
                 }
-                if (model.more > 0) Text(context.resources.getQuantityString(R.plurals.widget_more, model.more, model.more), GlanceModifier.padding(top = 4.dp), TextStyle(soft, 12.sp), maxLines = 1)
+                if (model.more > 0) Text(text(Res.plurals.widget_more, model.more, model.more), GlanceModifier.padding(top = 4.dp), TextStyle(soft, 12.sp), maxLines = 1)
             }
         }
     }
 }
 
 @Composable
-private fun Message(title: String, detail: String?, text: androidx.glance.unit.ColorProvider, soft: androidx.glance.unit.ColorProvider) {
+private fun Message(title: String, detail: String?, ink: androidx.glance.unit.ColorProvider, soft: androidx.glance.unit.ColorProvider) {
     Spacer(GlanceModifier.height(12.dp))
-    Text(title, style = TextStyle(text, 15.sp, FontWeight.Medium), maxLines = 2)
+    Text(title, style = TextStyle(ink, 15.sp, FontWeight.Medium), maxLines = 2)
     if (detail != null) Text(detail, GlanceModifier.padding(top = 4.dp), TextStyle(soft, 13.sp), maxLines = 3)
 }
