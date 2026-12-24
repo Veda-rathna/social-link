@@ -1,0 +1,193 @@
+package io.github.vedarathna.sociallink.ui.more
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import io.github.vedarathna.sociallink.platform.NewFile
+import io.github.vedarathna.sociallink.platform.PickedFile
+import io.github.vedarathna.sociallink.res.*
+import io.github.vedarathna.sociallink.time.*
+import kotlin.time.Clock
+import io.github.vedarathna.sociallink.data.*
+import io.github.vedarathna.sociallink.ui.auth.Busy
+import io.github.vedarathna.sociallink.ui.auth.ErrorLine
+import io.github.vedarathna.sociallink.ui.auth.rememberGoogleConnect
+import io.github.vedarathna.sociallink.ui.kit.*
+import io.github.vedarathna.sociallink.ui.nav.*
+import io.github.vedarathna.sociallink.ui.people.Sheet
+import io.github.vedarathna.sociallink.ui.people.SheetTitle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+
+/** Google Drive, and the backup file. */
+@Composable
+fun YourDataScreen() {
+    val app = LocalApp.current
+    val nav = LocalNav.current
+    val phone = LocalPhone.current
+    val sync by app.repo.sync.collectAsState()
+    val done = stringResource(Res.string.drive_connected)
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    var clearing by rememberSaveable { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    val google = rememberGoogleConnect(phone.google.ifEmpty { null }) { nav.say(done) }
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+
+    ListScreen(stringResource(Res.string.data_screen), onBack = { nav.back() }) {
+        item {
+            TitledPanel(stringResource(Res.string.drive_title)) {
+                Column(CardPadding.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (phone.google.isEmpty()) {
+                        Text(stringResource(Res.string.drive_off), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(Res.string.drive_off_text), style = MaterialTheme.typography.bodyLarge, color = muted)
+                    } else {
+                        Text(phone.google, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            when {
+                                phone.signInAgain -> stringResource(Res.string.drive_again_text)
+                                sync.error != null -> sync.error!!
+                                sync.running -> stringResource(Res.string.more_saving)
+                                sync.waiting > 0 -> pluralStringResource(Res.plurals.more_waiting, sync.waiting, sync.waiting)
+                                else -> stringResource(Res.string.drive_last, localTimeOf(phone.lastSync).let { shortDate(it.date) + ", " + clockTime(it.time) })
+                            }, style = MaterialTheme.typography.bodyLarge, color = if (phone.signInAgain || sync.error != null) MaterialTheme.colorScheme.error else muted,
+                        )
+                    }
+                    google.error?.let { ErrorLine(it) }
+                    if (google.busy || busy) Busy(stringResource(if (busy) Res.string.auth_working else Res.string.drive_connecting))
+                    if (phone.google.isEmpty() || phone.signInAgain)
+                        MainButton(stringResource(if (phone.signInAgain) Res.string.drive_again else Res.string.drive_connect), google.start, Modifier.fillMaxWidth(), enabled = !google.busy && !busy)
+                    else SoftButton(stringResource(Res.string.drive_now), { app.scope.launch { app.repo.syncNow() } }, Modifier.fillMaxWidth(), enabled = !sync.running && !busy)
+                    if (phone.google.isNotEmpty()) SoftButton(stringResource(Res.string.drive_disconnect), { leaving = true }, Modifier.fillMaxWidth(), enabled = !google.busy && !busy)
+                }
+                if (phone.google.isNotEmpty()) ItemRow(stringResource(Res.string.drive_clear), detail = stringResource(Res.string.drive_clear_detail), onClick = { if (!busy && !google.busy) clearing = true })
+            }
+        }
+        item { BackupPanel() }
+        item {
+            TitledPanel(stringResource(Res.string.about_private)) {
+                Text(stringResource(Res.string.about_private_text), CardPadding.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = muted)
+            }
+        }
+    }
+    fun work(block: suspend () -> Unit) { busy = true; app.scope.launch { try { block() } finally { busy = false } } }
+    if (leaving) ConfirmDialog(stringResource(Res.string.drive_leave_title), stringResource(Res.string.drive_leave_text), stringResource(Res.string.drive_disconnect), { leaving = false; work { app.repo.disconnect() } }, { leaving = false })
+    if (clearing) {
+        var text = stringResource(Res.string.drive_clear_text)
+        if (sync.waiting > 0) text = pluralStringResource(Res.plurals.drive_lose, sync.waiting, sync.waiting) + " " + text
+        ConfirmDialog(stringResource(Res.string.drive_clear_title), text, stringResource(Res.string.drive_clear_yes), { clearing = false; work { app.repo.clearPhone(); nav.tab(Route.Today) } }, { clearing = false })
+    }
+}
+
+/** Once after the update from 0.10: says where the data is now. */
+@Composable
+fun MovedSheet() {
+    val app = LocalApp.current
+    val nav = LocalNav.current
+    fun close() { app.scope.launch { app.repo.prefs.update { it.copy(justMoved = false) } } }
+    Sheet({ close() }) {
+        SheetTitle(stringResource(Res.string.moved_title))
+        Text(stringResource(Res.string.moved_text), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(Res.string.moved_circles), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        MainButton(stringResource(Res.string.moved_drive), { close(); nav.open(Route.YourData) }, Modifier.fillMaxWidth())
+        SoftButton(stringResource(Res.string.moved_later), { close() }, Modifier.fillMaxWidth())
+    }
+}
+
+/** Every record on the phone, as one JSON file. */
+internal fun backupText(s: Snapshot): String {
+    val items = listOf(s.contacts, s.interactions, s.events, s.circles, s.relations, s.gifts, s.memories).flatten().map { it.json } + s.settings.json
+    return JsonObject(emptyMap()).edit("app" to "social-link", "exported" to Clock.System.now().toString(), "items" to items).toString()
+}
+
+/** The records of a backup file, or null when it is not one. */
+private suspend fun readBackup(file: PickedFile): Records? = runCatching {
+    val text = contentOf(file)?.takeIf { it.size <= MAX_BACKUP } ?: return null
+    recordsOf(AppJson.parseToJsonElement(text.decodeToString()).jsonObject).filterValues { it.str("kind") in KINDS }.ifEmpty { null }
+}.getOrNull()
+
+private const val MAX_BACKUP = 40_000_000
+private val KINDS = setOf("contact", "inter", "event", "group", "rel", "gift", "memory", "settings")
+
+@Composable
+private fun BackupPanel() {
+    val app = LocalApp.current
+    val nav = LocalNav.current
+    val data = LocalData.current
+    val today = LocalRules.current.today
+    val saved = stringResource(Res.string.backup_saved)
+    val failed = stringResource(Res.string.backup_failed)
+    val wrong = stringResource(Res.string.backup_wrong)
+    val noApp = stringResource(Res.string.no_app)
+    var found by remember { mutableStateOf<Records?>(null) }
+    val pickers = app.platform.pickers
+    val save = pickers.save { ok -> if (ok != null) nav.say(if (ok) saved else failed) }
+    // Some file apps give a saved .json another type.
+    val pick = pickers.file(listOf("application/json", "text/*", "application/octet-stream"), listOf("json")) { file ->
+        if (file != null) app.scope.launch { found = withContext(Dispatchers.Default) { readBackup(file) }; if (found == null) nav.say(wrong) }
+    }
+    TitledPanel(stringResource(Res.string.backup_title)) {
+        Column(CardPadding.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(Res.string.backup_text), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SoftButton(stringResource(Res.string.backup_save), { if (!save(NewFile("social-link-backup-$today.json", "application/json") { backupText(data) })) nav.say(noApp) }, Modifier.fillMaxWidth())
+            SoftButton(stringResource(Res.string.backup_restore), { if (!pick()) nav.say(noApp) }, Modifier.fillMaxWidth())
+        }
+    }
+    found?.let { f ->
+        val people = f.values.count { it.str("kind") == "contact" }
+        ConfirmDialog(stringResource(Res.string.backup_restore_title), pluralStringResource(Res.plurals.backup_restore_text, people, people), stringResource(Res.string.backup_restore_yes), { found = null; app.run({ nav.say(it) }) { restore(f) } }, { found = null })
+    }
+}
+
+@Composable
+fun HelpScreen() {
+    val nav = LocalNav.current
+    var open by rememberSaveable { mutableStateOf(listOf<Int>()) }
+    val f = LocalApp.current.platform.features
+    val questions = listOfNotNull(
+        Res.string.help_q_call to Res.string.help_a_call, Res.string.help_q_remind to Res.string.help_a_remind, Res.string.help_q_reminder to Res.string.help_a_reminder, Res.string.help_q_offline to Res.string.help_a_offline,
+        Res.string.help_q_whatsapp to Res.string.help_a_whatsapp, Res.string.help_q_family to Res.string.help_a_family, (Res.string.help_q_widget to Res.string.help_a_widget).takeIf { f.widget },
+        (Res.string.help_q_quick to Res.string.help_a_quick).takeIf { f.touch }, (Res.string.help_q_gcal to Res.string.help_a_gcal).takeIf { f.calendar }, (Res.string.help_q_csync to Res.string.help_a_csync).takeIf { f.contacts }, (Res.string.help_q_share to Res.string.help_a_share).takeIf { f.shareInto }, Res.string.help_q_private to Res.string.help_a_private,
+    )
+    ListScreen(stringResource(Res.string.help_title), onBack = { nav.back() }) {
+        questions.forEachIndexed { i, (q, a) ->
+            item {
+                val shown = i in open
+                Panel(Modifier.padding(bottom = CardGap), PaddingValues(0.dp)) {
+                    Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { open = if (shown) open - i else open + i }.heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(q), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.width(12.dp))
+                        val turn by animateFloatAsState(if (shown) 180f else 0f, label = "arrow")
+                        Icon(Icons.Rounded.ExpandMore, null, Modifier.rotate(turn))
+                    }
+                    Reveal(shown) { Text(stringResource(a), Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AboutScreen() {
+    val nav = LocalNav.current
+    ListScreen(stringResource(Res.string.about_title), onBack = { nav.back() }) {
+        item { Panel(Modifier.padding(bottom = CardGap), PaddingValues(vertical = 4.dp)) { ItemRow(stringResource(Res.string.app_name), detail = stringResource(Res.string.about_version, LocalApp.current.platform.version)) } }
+        item {
+            TitledPanel(stringResource(Res.string.about_private)) {
+                Text(stringResource(Res.string.about_private_text), CardPadding.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}

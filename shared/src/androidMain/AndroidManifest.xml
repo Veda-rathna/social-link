@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <provider android:name="io.github.vedarathna.sociallink.platform.AppContext" android:authorities="${applicationId}.context" android:exported="false" />
+    </application>
+</manifest>
