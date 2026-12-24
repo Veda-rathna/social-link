@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds the iPhone app with its keychain and app group rights, starts it in the simulator and takes pictures of its screens.
-# Then builds it for real iPhones, unsigned: it has to be signed before a phone accepts it.
-# Usage: ci/iphone.sh <output folder>
+# With "file" it then also builds it for real iPhones, which takes longest. That file is unsigned:
+# it has to be signed before a phone accepts it.
+# Usage: ci/iphone.sh <output folder> [file]
 set -euo pipefail
 out=$1
 mkdir -p "$out/pictures"
@@ -50,6 +51,8 @@ for look in light dark; do
     fi
   done
 done
+
+[ "${2:-}" = file ] || exit 0
 
 xcodebuild -project "$project" -scheme iosApp -configuration Release -sdk iphoneos \
   -destination generic/platform=iOS -derivedDataPath "$build" \
