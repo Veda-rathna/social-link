@@ -7,4 +7,3 @@ dependencyResolutionManagement {
 }
 rootProject.name = "SocialLink"
 include(":app")
-include(":shared", ":desktopApp")
