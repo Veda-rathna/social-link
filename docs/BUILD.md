@@ -52,7 +52,7 @@ The icons in `packaging/icons/` come from the Android icon. To draw them again: 
 
 The workflow "All platforms" builds the app, installs it, starts it and keeps pictures of its screens with the run. Mac time costs about ten times as much of the free allowance as Linux time, so choose what to run:
 
-- Write `[test linux]`, `[test windows]`, `[test mac]`, `[test iphone]` or `[test all]` in the message of the last commit of a push.
+- Write `[test linux]`, `[test windows]`, `[test mac]`, `[test iphone]` or `[test all]` in the message of the last commit of a push. Add `[iphone file]` to also build the unsigned file for real iPhones.
 - Or open Actions > All platforms > Run workflow. This works once the workflow is on `main`.
 
 The scripts are in `ci/`. They start the app with these settings:
