@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink
 
+import io.github.vedarathna.sociallink.time.*
 import io.github.vedarathna.sociallink.data.Cat
 import io.github.vedarathna.sociallink.data.Snapshot
 import io.github.vedarathna.sociallink.data.edit
@@ -14,18 +15,17 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
 
 /** Plain JVM tests of the decisions in rules/Rules.kt. */
 class RulesTest {
-    private val today: LocalDate = LocalDate.of(2026, 12, 22)
+    private val today: LocalDate = LocalDate(2026, 12, 22)
 
     private fun rec(id: String, kind: String, vararg f: Pair<String, Any?>): JsonObject =
         JsonObject(emptyMap()).edit("id" to id, "kind" to kind, *f)
 
     /** Start of the day, [n] days before today, in the phone's time zone (as the app stores "added"). */
-    private fun addedDaysAgo(n: Long): Long = today.minusDays(n).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    private fun addedDaysAgo(n: Int): Long = today.minusDays(n).startMillis()
 
     /** A person added today, so not late unless a test says otherwise. */
     private fun person(id: String, name: String, vararg f: Pair<String, Any?>): JsonObject =
@@ -33,19 +33,19 @@ class RulesTest {
 
     private fun rules(vararg recs: JsonObject, day: LocalDate = today): Rules = Rules(Snapshot(recs.toList()), day)
     private fun Rules.contactOf(id: String) = s.contact(id)!!
-    private fun on(n: Long): LocalDate = today.plusDays(n)
+    private fun on(n: Int): LocalDate = today.plusDays(n)
 
     // ---- birthdays and special dates ----
 
     @Test fun birthdayToday() {
-        val d = rules(person("a", "Arun Kumar", "birthday" to LocalDate.of(1994, 12, 22))).upcomingDates(7).single()
+        val d = rules(person("a", "Arun Kumar", "birthday" to LocalDate(1994, 12, 22))).upcomingDates(7).single()
         assertEquals(0, d.daysLeft)
         assertEquals(today, d.on)
         assertEquals(32, d.years)
     }
 
     @Test fun birthdayTomorrow() {
-        val r = rules(person("a", "Arun Kumar", "birthday" to LocalDate.of(1994, 12, 23)))
+        val r = rules(person("a", "Arun Kumar", "birthday" to LocalDate(1994, 12, 23)))
         val d = r.upcomingDates(7).single()
         assertEquals(1, d.daysLeft)
         assertEquals(on(1), d.on)
@@ -53,37 +53,37 @@ class RulesTest {
     }
 
     @Test fun passedBirthdayRollsToNextYear() {
-        val r = rules(person("a", "Arun Kumar", "birthday" to LocalDate.of(1990, 12, 21)))
+        val r = rules(person("a", "Arun Kumar", "birthday" to LocalDate(1990, 12, 21)))
         assertTrue(r.upcomingDates(30).isEmpty())
         val next = r.nextDate(r.contactOf("a"))!!
-        assertEquals(LocalDate.of(2027, 12, 21), next.on)
+        assertEquals(LocalDate(2027, 12, 21), next.on)
         assertEquals(364, next.daysLeft)
         assertEquals(37, next.years)
     }
 
     @Test fun ageIsForTheDayTheDateFalls() {
         // Birthday on 5 January: the next one is in 2027, so the age is 33, not today's.
-        val d = rules(person("a", "Arun Kumar", "birthday" to LocalDate.of(1994, 1, 5))).upcomingDates(30).single()
-        assertEquals(LocalDate.of(2027, 1, 5), d.on)
+        val d = rules(person("a", "Arun Kumar", "birthday" to LocalDate(1994, 1, 5))).upcomingDates(30).single()
+        assertEquals(LocalDate(2027, 1, 5), d.on)
         assertEquals(33, d.years)
     }
 
     @Test fun leapDayInLeapYearFallsOn29February() {
-        val r = rules(person("a", "Leap Person", "birthday" to LocalDate.of(2024, 2, 29)), day = LocalDate.of(2028, 2, 28))
+        val r = rules(person("a", "Leap Person", "birthday" to LocalDate(2024, 2, 29)), day = LocalDate(2028, 2, 28))
         val next = r.nextDate(r.contactOf("a"))!!
-        assertEquals(LocalDate.of(2028, 2, 29), next.on)
+        assertEquals(LocalDate(2028, 2, 29), next.on)
         assertEquals(1, next.daysLeft)
     }
 
     @Test fun leapDayInOtherYearsFallsOn1March() {
-        assertEquals(LocalDate.of(2027, 3, 1), nextOccurrence(LocalDate.of(2024, 2, 29), LocalDate.of(2027, 2, 1)))
-        assertEquals(LocalDate.of(2027, 3, 1), nextOccurrence(LocalDate.of(2024, 2, 29), LocalDate.of(2027, 3, 1)))
+        assertEquals(LocalDate(2027, 3, 1), nextOccurrence(LocalDate(2024, 2, 29), LocalDate(2027, 2, 1)))
+        assertEquals(LocalDate(2027, 3, 1), nextOccurrence(LocalDate(2024, 2, 29), LocalDate(2027, 3, 1)))
         // After 1 March has passed, the next date is 29 February of the next leap year.
-        assertEquals(LocalDate.of(2028, 2, 29), nextOccurrence(LocalDate.of(2024, 2, 29), LocalDate.of(2027, 3, 2)))
+        assertEquals(LocalDate(2028, 2, 29), nextOccurrence(LocalDate(2024, 2, 29), LocalDate(2027, 3, 2)))
     }
 
     @Test fun year1900MeansAgeIsUnknown() {
-        val d = rules(person("d", "Divya", "birthday" to LocalDate.of(1900, 12, 22))).upcomingDates(0).single()
+        val d = rules(person("d", "Divya", "birthday" to LocalDate(1900, 12, 22))).upcomingDates(0).single()
         assertNull(d.years)
     }
 
@@ -174,7 +174,7 @@ class RulesTest {
     // ---- done and snoozed reminders ----
 
     @Test fun doneAndSnoozedRemindersAreHidden() {
-        val birthday = person("a", "Arun Kumar", "birthday" to LocalDate.of(1994, 12, 23))
+        val birthday = person("a", "Arun Kumar", "birthday" to LocalDate(1994, 12, 23))
         assertEquals(1, rules(birthday).dueDates().size)
         assertTrue(rules(birthday, rec("rs_a|bday|2026", "rstate", "done" to true)).dueDates().isEmpty())
         assertTrue(rules(birthday, rec("rs_a|bday|2026", "rstate", "snooze" to on(2))).dueDates().isEmpty())
@@ -188,7 +188,7 @@ class RulesTest {
     // ---- a person's own offsets ----
 
     @Test fun ownOffsetsReplaceSettingsOffsets() {
-        val seven = LocalDate.of(1994, 12, 29) // 7 days ahead
+        val seven = LocalDate(1994, 12, 29) // 7 days ahead
         val own = rules(person("a", "Arun Kumar", "birthday" to seven, "offsets" to listOf(3)))
         assertTrue(own.dueDates().isEmpty())
         assertTrue(own.morningLines().isEmpty())
@@ -260,7 +260,7 @@ class RulesTest {
     @Test fun oneCardForEachPerson() {
         val r = rules(
             person("a", "Arun Kumar", "added" to addedDaysAgo(400)),
-            person("b", "Divya S", "added" to addedDaysAgo(400), "birthday" to LocalDate.of(1994, 12, 22)),
+            person("b", "Divya S", "added" to addedDaysAgo(400), "birthday" to LocalDate(1994, 12, 22)),
             person("c", "John Peter", "added" to addedDaysAgo(400)),
             rec("m1", "inter", "type" to "call", "status" to "missed", "date" to on(-2), "people" to listOf("a")),
         )
@@ -284,8 +284,8 @@ class RulesTest {
 
     @Test fun morningLinesTexts() {
         val r = rules(
-            person("s", "Selvi Raman", "birthday" to LocalDate.of(1994, 12, 22)),
-            person("m", "Meena Lakshmi", "birthday" to LocalDate.of(1995, 12, 25)),
+            person("s", "Selvi Raman", "birthday" to LocalDate(1994, 12, 22)),
+            person("m", "Meena Lakshmi", "birthday" to LocalDate(1995, 12, 25)),
             rec("e1", "event", "title" to "Dinner with friends", "date" to today, "time" to "18:30"),
             rec("e2", "event", "title" to "College reunion", "date" to on(1)),
             rec("e3", "event", "title" to "Tea with John", "date" to on(-1)),

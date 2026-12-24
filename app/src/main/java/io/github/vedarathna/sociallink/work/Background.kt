@@ -44,7 +44,7 @@ object Background {
         Notifications.channels(context)
         scope.launch { reschedule(context, app) }
         updateWidget(context)
-        updateCalendar(context, app)
+        updateCalendar(app)
     }
 
     /** A record changed on the phone: send it when there is a connection, and refresh reminders and the widget. */
@@ -62,7 +62,7 @@ object Background {
         // Clearing the phone must not leave names behind.
         scope.launch { if (!app.repo.phone.first().welcomeDone) Notifications.cancelAll(context); ReminderAlarm.update(context, app) }
         updateWidget(context)
-        updateCalendar(context, app)
+        updateCalendar(app)
     }
 
     /** New data came from Google Drive: refresh reminders and the widget. */
@@ -70,7 +70,7 @@ object Background {
         val app = containerOf(context) ?: return
         scope.launch { reschedule(context, app) }
         updateWidget(context)
-        updateCalendar(context, app)
+        updateCalendar(app)
     }
 
     /** A reminder setting changed: move the morning summary. */
@@ -79,9 +79,6 @@ object Background {
         scope.launch { reschedule(context, app) }
         updateWidget(context)
     }
-
-    /** Posts a test notification now. */
-    fun sendTest(context: Context) = Notifications.test(context)
 
     internal suspend fun reschedule(context: Context, app: AppContainer) {
         SummaryScheduler.schedule(context, app.repo.phone.first())
@@ -103,9 +100,9 @@ object Background {
 
     /** Writes birthdays and events to the phone's calendar a moment after the last change, if the user wants that. */
     @Synchronized
-    fun updateCalendar(context: Context, app: AppContainer) {
+    fun updateCalendar(app: AppContainer) {
         calendarJob?.cancel()
-        calendarJob = scope.launch { delay(2000); scope.launch { CalendarSync.run(context, app) } }
+        calendarJob = scope.launch { delay(2000); scope.launch { CalendarSync.run(app) } }
     }
 
     private fun work(context: Context, block: WorkManager.() -> Unit) {

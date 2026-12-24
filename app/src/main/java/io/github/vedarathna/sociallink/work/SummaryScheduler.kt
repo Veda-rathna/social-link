@@ -7,8 +7,9 @@ import android.content.Intent
 import io.github.vedarathna.sociallink.AppContainer
 import io.github.vedarathna.sociallink.data.PhoneSettings
 import io.github.vedarathna.sociallink.rules.Rules
+import io.github.vedarathna.sociallink.time.*
 import kotlinx.coroutines.flow.first
-import java.time.ZonedDateTime
+import kotlinx.datetime.LocalDateTime
 
 /** Inexact alarms: the morning summary, and a widget refresh just after midnight. */
 internal object SummaryScheduler {
@@ -21,7 +22,7 @@ internal object SummaryScheduler {
         context, 0, Intent(context, SummaryReceiver::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    fun schedule(context: Context, phone: PhoneSettings, now: ZonedDateTime = ZonedDateTime.now()) {
+    fun schedule(context: Context, phone: PhoneSettings, now: LocalDateTime = localTimeOf(nowMillis())) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
         if (!phone.remindersOn) {
             alarms.cancel(intent(context, SUMMARY)); store(context).edit().remove("pending").apply(); return
@@ -31,9 +32,9 @@ internal object SummaryScheduler {
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, intent(context, SUMMARY))
     }
 
-    fun scheduleMidnight(context: Context, now: ZonedDateTime = ZonedDateTime.now()) {
+    fun scheduleMidnight(context: Context, now: LocalDateTime = localTimeOf(nowMillis())) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
-        val time = now.toLocalDate().plusDays(1).atStartOfDay(now.zone).plusSeconds(5).toInstant().toEpochMilli()
+        val time = now.date.plusDays(1).startMillis() + 5000
         // Not a wake-up alarm: a sleeping phone shows no widget.
         alarms.setAndAllowWhileIdle(AlarmManager.RTC, time, intent(context, MIDNIGHT))
     }

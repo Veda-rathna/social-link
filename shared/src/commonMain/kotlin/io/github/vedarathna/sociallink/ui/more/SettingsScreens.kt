@@ -53,7 +53,7 @@ fun ReminderSettingsScreen() {
     val permission = device.pickers.permission(Permission.NOTIFICATIONS) { answer ->
         val ok = answer == Answer.YES
         denied = !ok
-        allowed = ok
+        allowed = device.allowed(Permission.NOTIFICATIONS)
         change { it.copy(remindersOn = ok) }
     }
 

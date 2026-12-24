@@ -1,17 +1,17 @@
 package io.github.vedarathna.sociallink
 
+import io.github.vedarathna.sociallink.time.*
 import kotlinx.serialization.json.JsonObject
 import io.github.vedarathna.sociallink.data.edit
 import io.github.vedarathna.sociallink.data.str
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
 
 /** Made-up people used by the tests and the screen pictures. */
 object Sample {
     internal fun item(id: String, kind: String, vararg f: Pair<String, Any?>) = JsonObject(emptyMap()).edit("id" to id, "kind" to kind, *f)
-    private fun d(n: Int): LocalDate = TODAY.plusDays(n.toLong())
+    private fun d(n: Int): LocalDate = TODAY.plusDays(n)
     private fun bd(n: Int, year: Int) = d(n).withYear(year)
-    private val added = TODAY.minusDays(400).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    private val added = TODAY.minusDays(400).startMillis()
     private fun person(id: String, name: String, cats: List<String>, vararg f: Pair<String, Any?>) =
         item(id, "contact", "name" to name, "cats" to cats, "cat" to cats[0], "added" to added, *f)
 

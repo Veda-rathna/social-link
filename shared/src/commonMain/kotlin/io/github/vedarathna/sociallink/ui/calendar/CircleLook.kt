@@ -65,7 +65,7 @@ private const val ICON = "icon:"
 private const val PLAIN = "none"
 
 /** The first whole character as a person sees it, so an emoji made of several parts stays in one piece. */
-internal fun firstSign(s: String): String = firstCharacter(s.trim())
+fun firstSign(s: String): String = firstCharacter(s.trim())
 
 /** A circle's own sign: a [shape] in its colour with the first letter, an emoji, an icon or nothing inside. [mark] is what the record keeps. */
 @Composable
