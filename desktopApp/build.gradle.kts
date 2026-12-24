@@ -93,3 +93,12 @@ tasks.test {
     systemProperty("shots", providers.gradleProperty("shots").getOrElse(""))
     maxHeapSize = "2g"
 }
+
+// Our own menu entry on Linux, so that links and contact files can open in the program. jpackage has no setting for it.
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().configureEach {
+    if (targetFormat == TargetFormat.Deb || targetFormat == TargetFormat.Rpm) {
+        val entry = rootProject.layout.projectDirectory.dir("packaging/linux")
+        inputs.dir(entry)
+        freeArgs.addAll("--resource-dir", entry.asFile.path)
+    }
+}

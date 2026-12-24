@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=APPLICATION_NAME
+Comment=APPLICATION_DESCRIPTION
+Exec=APPLICATION_LAUNCHER %U
+Icon=APPLICATION_ICON
+Terminal=false
+Type=Application
+Categories=Office;ContactManagement;
+MimeType=x-scheme-handler/sociallink;text/vcard;text/csv;
+StartupWMClass=io-github-vedarathna-sociallink-desktop-MainKt

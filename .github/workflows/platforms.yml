@@ -53,6 +53,9 @@ jobs:
       - name: Install and start it
         if: "!cancelled() && steps.installer.outcome == 'success'"
         run: ci/desktop-linux.sh desktopApp/build/compose/binaries/main/deb/*.deb pictures
+      - name: Install and start it on Fedora
+        if: "!cancelled() && steps.installer.outcome == 'success'"
+        run: ci/desktop-fedora.sh desktopApp/build/compose/binaries/main/rpm/*.rpm pictures
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: linux-pictures, path: pictures, retention-days: 3, if-no-files-found: ignore }
