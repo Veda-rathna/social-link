@@ -520,7 +520,6 @@
 					"$(inherited)",
 					"-framework",
 					SocialLinkShared,
-					"-lsqlite3",
 					"-lz",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.vedarathna.sociallink;
@@ -573,7 +572,6 @@
 					"$(inherited)",
 					"-framework",
 					SocialLinkShared,
-					"-lsqlite3",
 					"-lz",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.vedarathna.sociallink;
