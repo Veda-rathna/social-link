@@ -6,4 +6,7 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "SocialLink"
-include(":app")
+// The app for Android, and what every platform shares.
+include(":app", ":shared")
+// Windows, Linux and Mac. The iPhone app is in iosApp/ and is built with Xcode.
+if (file("desktopApp/build.gradle.kts").exists()) include(":desktopApp")
