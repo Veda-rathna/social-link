@@ -2,6 +2,7 @@
 
 package io.github.vedarathna.sociallink.ios
 
+import io.github.vedarathna.sociallink.data.urlPart
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
@@ -160,7 +161,7 @@ object GoogleSignIn {
 
     private val FORM = mapOf("Content-Type" to "application/x-www-form-urlencoded")
 
-    private fun query(fields: Map<String, String>) = fields.entries.joinToString("&") { "${encode(it.key)}=${encode(it.value)}" }
+    private fun query(fields: Map<String, String>) = fields.entries.joinToString("&") { "${urlPart(it.key)}=${urlPart(it.value)}" }
     private fun form(fields: Map<String, String>) = query(fields).encodeToByteArray()
 
     private suspend fun post(fields: Map<String, String>, retry: Boolean): JsonObject {

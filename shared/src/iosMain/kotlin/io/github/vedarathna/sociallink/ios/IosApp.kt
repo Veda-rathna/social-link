@@ -2,30 +2,25 @@
 
 package io.github.vedarathna.sociallink.ios
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.vedarathna.sociallink.AppContainer
 import io.github.vedarathna.sociallink.data.*
 import io.github.vedarathna.sociallink.platform.warn
-import io.github.vedarathna.sociallink.rules.whatsAppNumber
-import io.github.vedarathna.sociallink.time.nowMillis
+import io.github.vedarathna.sociallink.platform.PickedFile
+import io.github.vedarathna.sociallink.res.Res
+import io.github.vedarathna.sociallink.ui.AppRoot
+import io.github.vedarathna.sociallink.ui.Shared
+import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.today.wishText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
 import platform.Foundation.NSProcessInfo
@@ -46,12 +41,13 @@ object IosApp {
     /** Where a notification, the widget or the icon's menu asked to go. */
     private var target by mutableStateOf<String?>(null)
     /** What another app left with its Share button. */
-    private var shared by mutableStateOf<SharedContent?>(null)
+    private var shared by mutableStateOf<Shared?>(null)
     private var syncing: Job? = null
 
     /** Before the app has finished launching: iOS accepts these registrations only until then. */
     fun start() {
         runCatching { Keychain.clearAfterReinstall() }.onFailure { warn("Old keys not removed", it) }
+        useIosWording()
         NotificationTaps.install(::tapped)
         BackgroundRefresh.register { val ok = app.repo.syncNow(); reminders.refresh(); ok }
         scope.launch { platform.learnNotifications() }
@@ -62,14 +58,12 @@ object IosApp {
 
     /** For the pictures that are taken of a test build: made-up people and no welcome. Never touches data that is there. */
     private suspend fun showSample() {
-        if (app.repo.ready().contacts.isEmpty()) app.actions.addSample()
+        if (app.repo.ready().contacts.isEmpty()) app.actions.addSample { name -> photoText(Res.readBytes("files/sample/$name.webp")) }
         app.repo.prefs.update { it.copy(welcomeDone = true) }
     }
 
-    /** A plain test screen, until the shared screens are here. */
     fun viewController(): UIViewController = ComposeUIViewController {
-        val data by app.repo.snapshot.collectAsState()
-        BasicText("Social Link\n${target ?: "no target"}\n\n" + data?.contacts?.joinToString("\n") { it.name }.orEmpty(), Modifier.background(Color.White).safeDrawingPadding().fillMaxSize())
+        AppRoot(app, target, { target = null }, shared, { shared = null })
     }
 
     fun open(url: String) { DeepLink.parse(url)?.let { target = it } }
@@ -77,7 +71,7 @@ object IosApp {
 
     /** Changes from another phone come in when the app opens and every two minutes while it is open. */
     fun becameActive() {
-        AppGroup.takeShared()?.let { shared = it }
+        AppGroup.takeShared()?.let { s -> shared = Shared(s.text, s.image?.let { PickedFile("photo.jpg", it) }, s.vcard?.let { PickedFile("card.vcf", it.encodeToByteArray()) }) }
         scope.launch { platform.learnNotifications() }
         syncing?.cancel()
         syncing = scope.launch { while (true) { scope.launch { app.repo.syncNow() }.join(); delay(120_000) } }
@@ -95,11 +89,8 @@ object IosApp {
         val event = if (tap.target.startsWith("event/")) data.event(id) else null
         when (tap.action) {
             NotificationAction.OPEN -> target = tap.target
-            NotificationAction.CALL -> data.contact(id)?.let { c -> if (platform.open("tel:" + c.phone)) ask(c, "call") else target = tap.target }
-            NotificationAction.WISH -> data.contact(id)?.let { c ->
-                val number = whatsAppNumber(c.phone, app.repo.phone.first().countryCode)
-                if (number != null && Open.whatsApp(number, wishText(tap.dateKey, c.first))) ask(c, "message") else target = tap.target
-            }
+            NotificationAction.CALL -> data.contact(id)?.let { c -> if (callPerson(app, c) != ContactResult.OPENED) target = tap.target }
+            NotificationAction.WISH -> data.contact(id)?.let { c -> if (whatsApp(app, c, wishText(tap.dateKey, c.first)) != ContactResult.OPENED) target = tap.target }
             NotificationAction.DONE -> if (event != null) app.actions.remindDone(event) else if (tap.doneKey.isNotEmpty()) app.actions.reminderDone(tap.doneKey)
             NotificationAction.TOMORROW -> if (event != null) app.actions.remindTomorrow(event)
             NotificationAction.LATER -> app.actions.catchUpLater(id)
@@ -107,7 +98,4 @@ object IosApp {
         // iOS may stop the app right after this, so what was planned is changed now and not a moment later.
         if (tap.action != NotificationAction.OPEN) reminders.refresh()
     }
-
-    /** Afterwards the app asks "Did you talk?". */
-    private suspend fun ask(c: Contact, type: String) = app.repo.prefs.update { it.copy(askAbout = c.id, askType = type, askAt = nowMillis()) }
 }

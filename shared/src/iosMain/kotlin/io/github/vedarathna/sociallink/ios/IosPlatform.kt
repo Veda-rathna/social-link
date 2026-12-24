@@ -1,4 +1,4 @@
-@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class, kotlinx.cinterop.BetaInteropApi::class)
 
 package io.github.vedarathna.sociallink.ios
 
@@ -19,9 +19,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import platform.Foundation.NSBundle
 import platform.Foundation.NSLocale
+import platform.Foundation.NSString
 import platform.Foundation.NSURL
 import platform.Foundation.countryCode
+import platform.Foundation.create
 import platform.Foundation.currentLocale
+import platform.Foundation.stringByRemovingPercentEncoding
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationOpenNotificationSettingsURLString
 import platform.UIKit.UIApplicationOpenSettingsURLString
@@ -54,11 +57,10 @@ class IosPlatform(private val scope: CoroutineScope, override val reminders: Rem
     suspend fun learnNotifications() { notifications = Notifications.status() == NotificationStatus.ALLOWED }
 
     override fun open(address: String): Boolean {
-        // Only digits and a leading +: other signs could make the phone do more than call.
-        val url = NSURL.URLWithString(if (address.startsWith("tel:")) "tel:" + dialable(address.removePrefix("tel:")) else address) ?: return false
-        if (!UIApplication.sharedApplication.canOpenURL(url)) return false
-        UIApplication.sharedApplication.openURL(url, emptyMap<Any?, Any>(), null)
-        return true
+        // Only digits and a leading +: other signs could make the phone do more than call. The number comes percent-encoded.
+        val number = if (address.startsWith("tel:")) address.removePrefix("tel:").decodeURLPart() else null
+        val url = NSURL.URLWithString(if (number == null) address else "tel:" + dialable(number)) ?: return false
+        return openAddress(url)
     }
 
     override fun openSettings(page: SettingsPage): Boolean = when (page) {
@@ -74,6 +76,21 @@ class IosPlatform(private val scope: CoroutineScope, override val reminders: Rem
         Permission.EXACT_TIME -> true
     }
 }
+
+private fun openAddress(url: NSURL): Boolean {
+    val app = UIApplication.sharedApplication
+    return app.canOpenURL(url).also { if (it) app.openURL(url, emptyMap<Any?, Any>(), null) }
+}
+private fun openAddress(address: String): Boolean = NSURL.URLWithString(address)?.let(::openAddress) ?: false
+
+/** The digits, in any script, and a leading +. */
+private fun dialable(number: String): String {
+    val digits = number.mapNotNull { if (it.isDigit()) it.digitToInt() else null }.joinToString("")
+    return if (number.trim().startsWith("+")) "+$digits" else digits
+}
+
+/** "%2B91" is "+91". */
+private fun String.decodeURLPart(): String = (NSString.create(string = this)).stringByRemovingPercentEncoding ?: this
 
 private class IosGoogle(private val http: Http) : GoogleAccess {
     private suspend fun <T> plain(block: suspend () -> T): T = try { block() } catch (e: GoogleError) { throw NetError(e.status, e.message!!) }
@@ -140,7 +157,7 @@ private class IosPickers(private val book: IosPhoneBook, private val learnNotifi
         when (val shot = DevicePhotos.take()) {
             is CameraShot.Taken -> picture(shot.bytes)
             // iOS asks for the camera only once, so the way to change that is shown.
-            CameraShot.Refused -> { Open.appSettings(); null }
+            CameraShot.Refused -> { openAddress(UIApplicationOpenSettingsURLString); null }
             CameraShot.Cancelled, CameraShot.NoCamera -> null
         }
     }
