@@ -115,9 +115,13 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = { dat
     }
 
     /** Adds the sample people. When the person already has a family tree of their own, the sample family stands next to it. */
-    suspend fun addSample(photo: (String) -> String = { "" }): Done {
+    suspend fun addSample(photo: suspend (String) -> String = { "" }): Done {
         val own = s.relations.any { it.type in Family.PLACING && ME in listOf(it.a, it.b) && !it.id.startsWith(SAMPLE) }
-        return saved(Message.SAMPLE_ADDED, "", *sampleItems(today(), if (own) SAMPLE + "vikram" else ME, photo).toTypedArray())
+        val root = if (own) SAMPLE + "vikram" else ME
+        val names = LinkedHashSet<String>()
+        sampleItems(today(), root) { names += it; "" }
+        val photos = names.associateWith { photo(it) }
+        return saved(Message.SAMPLE_ADDED, "", *sampleItems(today(), root) { photos.getValue(it) }.toTypedArray())
     }
 
     /** Takes out every sample record, and whatever was added since that is only about sample people. */
