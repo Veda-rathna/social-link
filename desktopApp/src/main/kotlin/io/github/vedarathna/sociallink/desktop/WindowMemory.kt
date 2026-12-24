@@ -9,6 +9,7 @@ import androidx.compose.ui.window.WindowState
 import io.github.vedarathna.sociallink.desktop.system.writePrivate
 import java.awt.GraphicsEnvironment
 import java.awt.Rectangle
+import java.awt.Toolkit
 import java.io.File
 import java.util.Properties
 
@@ -49,9 +50,13 @@ class WindowMemory(private val file: File) {
     }
 
     private companion object {
+        /** The screens without the taskbar, dock or menu bar. */
         fun screens(): List<Rectangle> = runCatching {
             val e = GraphicsEnvironment.getLocalGraphicsEnvironment()
-            (listOf(e.defaultScreenDevice) + e.screenDevices).distinct().map { it.defaultConfiguration.bounds }
+            (listOf(e.defaultScreenDevice) + e.screenDevices).distinct().map { d ->
+                val edge = Toolkit.getDefaultToolkit().getScreenInsets(d.defaultConfiguration)
+                d.defaultConfiguration.bounds.apply { x += edge.left; y += edge.top; width -= edge.left + edge.right; height -= edge.top + edge.bottom }
+            }
         }.getOrDefault(emptyList())
     }
 }
