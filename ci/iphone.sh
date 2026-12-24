@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the iPhone app with its keychain and app group rights, starts it in the simulator and takes pictures of its screens.
-# With "file" it then also builds it for real iPhones, which takes longest. That file is unsigned:
-# it has to be signed before a phone accepts it.
+# With "file" it then also builds it for real iPhones, which takes longest. No Apple account has signed that file:
+# it has to be signed before a phone accepts it. It carries the rights each part needs, because signing tools take them from there.
 # Usage: ci/iphone.sh <output folder> [file]
 set -euo pipefail
 out=$1
@@ -68,4 +68,14 @@ xcodebuild -project "$project" -scheme iosApp -configuration Release -sdk iphone
   }
 mkdir -p "$build/Payload"
 cp -R "$(find "$build/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)" "$build/Payload/"
+app=$(echo "$build"/Payload/*.app)
+# "-" signs for no account. The parts inside come first, because the app's signature covers them.
+for part in SocialLinkWidget SocialLinkShare; do
+  codesign --force --sign - --entitlements "iosApp/$part/$part.entitlements" --generate-entitlement-der "$app/PlugIns/$part.appex"
+done
+codesign --force --sign - --entitlements iosApp/iosApp/iosApp.entitlements --generate-entitlement-der "$app"
+codesign --verify --deep --strict "$app"
+for part in "$app" "$app"/PlugIns/*.appex; do
+  codesign --display --entitlements - --xml "$part" 2>/dev/null | grep -q group.io.github.vedarathna.sociallink || { echo "No app group in $part"; exit 1; }
+done
 (cd "$build" && zip -qry "$out/SocialLink-unsigned.ipa" Payload)

@@ -156,6 +156,21 @@ jobs:
           key: konan-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Unit tests on the simulator
         run: ./gradlew :shared:iosSimulatorArm64Test
+      - name: What this Mac reads on the test's visiting card
+        if: failure() # tells a fault in the app from a simulator that cannot read text
+        run: |
+          cat > "$RUNNER_TEMP/card.swift" <<'SWIFT'
+          import Foundation
+          import Vision
+          for level in [VNRequestTextRecognitionLevel.accurate, .fast] {
+              let request = VNRecognizeTextRequest()
+              request.recognitionLevel = level
+              request.usesLanguageCorrection = false
+              try VNImageRequestHandler(url: URL(fileURLWithPath: "/tmp/sociallink-card.png")).perform([request])
+              print(level == .fast ? "fast" : "accurate", (request.results ?? []).compactMap { $0.topCandidates(1).first?.string })
+          }
+          SWIFT
+          mkdir -p iphone/pictures && cp /tmp/sociallink-card.png iphone/pictures/ && swift "$RUNNER_TEMP/card.swift"
       - name: Build the app and start it
         if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
         run: ci/iphone.sh iphone ${{ (inputs.iphone || contains(github.event.head_commit.message, '[iphone file]')) && 'file' || '' }}

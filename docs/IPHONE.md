@@ -35,3 +35,11 @@ The lasting key from Google stays in the phone's Keychain and never goes to anot
 - **The share button** may not open the app. It keeps what was shared until the app is opened.
 - **Calendar**: EventKit cannot list every event, so the app looks ten years back and ahead, and looks up the events it added by their id. "Open in calendar" goes to the day.
 - **Visiting cards** are read with Apple's Vision, on the phone itself.
+
+## A file for sideloading
+
+A push whose last commit message has `[test iphone] [iphone file]` also builds `SocialLink-unsigned.ipa`. A signing tool puts your own Apple account's signature on it.
+
+- The file is signed for no account, but it carries the app group each part needs. Signing tools read that list and ask Apple for those rights.
+- The tools rename the group for each account. The app, the widget and the share button look up the new name in the profile the tool adds (`iosApp/Shared/AppGroup.swift` and `SharedIn.kt`).
+- Without a group the app still works, but the widget and the share button do not, and both say so.

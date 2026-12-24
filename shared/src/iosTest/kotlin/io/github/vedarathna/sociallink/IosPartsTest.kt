@@ -46,6 +46,8 @@ class IosPartsTest {
         val ways = "accurate ${textLines(image, VNRequestTextRecognitionLevelAccurate)}, fast ${textLines(image, VNRequestTextRecognitionLevelFast)}, ${CGImageGetWidth(image)} px wide, ${picture.size} bytes"
         CGImageRelease(image)
         println("Card reading: $ways")
+        // The simulator writes to the Mac's own disk, so that the Mac can try the same card.
+        writeFile("/tmp/sociallink-card.png", picture)
         val lines = assertNotNull(cardLines(picture), ways)
         assertEquals("Arun Kumar", lines.firstOrNull(), ways)
         val c = readCard(lines)
@@ -64,6 +66,14 @@ class IosPartsTest {
     @Test fun somethingElseIsNoPicture() { assertNull(readable("not a picture".encodeToByteArray())); assertNull(readable(ByteArray(0))) }
 
     @Test fun sha256IsRight() = assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", sha256("abc".encodeToByteArray()).joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') })
+
+    @Test fun renamedAppGroupIsFoundInTheProfile() {
+        fun profile(rights: String) = byteArrayOf(0x30, -126, 0, -1) + """<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>Name</key><string>é</string><key>Entitlements</key><dict>$rights</dict></dict></plist>""".encodeToByteArray() + byteArrayOf(-96, -128, 0)
+        val group = "group.io.github.vedarathna.sociallink.ABCDE12345"
+        assertEquals(listOf(group), profileGroups(profile("<key>com.apple.security.application-groups</key><array><string>$group</string></array>")))
+        assertEquals(emptyList(), profileGroups(profile("")))
+        assertEquals(emptyList(), profileGroups("nothing".encodeToByteArray()))
+    }
 
     @Test fun onlyKnownLinksOpen() {
         assertEquals("person/abc", DeepLink.parse("sociallink://open/person/abc"))
