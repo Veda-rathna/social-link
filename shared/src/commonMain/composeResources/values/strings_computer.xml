@@ -37,4 +37,5 @@
     <string name="pc_still_text">Your reminders will keep coming. You can change this under More, Reminders.</string>
     <string name="pc_open">Open Social Link</string>
     <string name="pc_quit">Quit</string>
+    <string name="people_choose">Choose someone from the list</string>
 </resources>

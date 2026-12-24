@@ -28,6 +28,8 @@ import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.*
@@ -83,7 +85,7 @@ private val tabs = listOf(
 
 /**
  * Chooses between the first-use steps and the app itself, and gives every screen the current data.
- * [target] is where something outside the app asked to go: "today", "people", "calendar", "more", "person/<id>", "event/<id>", or "add/" with "talk", "note", "reminder" or "person".
+ * [target] is where something outside the app asked to go: "today", "people", "calendar", "more", "person/<id>", "event/<id>", or "search", "import", "add/" with "talk", "note", "reminder" or "person".
  */
 @Composable
 fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = {}, shared: Shared? = null, sharedUsed: () -> Unit = {}, start: List<Route> = listOf(Route.Today)) {
@@ -110,6 +112,7 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
                     when { target == null -> {}; target.startsWith("person/") -> { nav.tab(Route.People); nav.open(Route.Person(target.substringAfter('/'))) }
                         target.startsWith("event/") -> { nav.tab(Route.Calendar); nav.open(Route.EditEvent(target.substringAfter('/'))) }
                         target == "add/talk" -> nav.log(LogRequest()); target == "add/note" -> nav.note(); target == "add/reminder" -> nav.open(Route.EditReminder()); target == "add/person" -> nav.open(Route.EditPerson())
+                        target == "search" -> { nav.tab(Route.People); nav.searches++ }
                         target == "import" -> nav.open(Route.ImportContacts)
                         target == "people" -> nav.tab(Route.People); target == "calendar" -> nav.tab(Route.Calendar); target == "more" -> nav.tab(Route.More); else -> nav.tab(Route.Today) }
                     if (target != null) targetUsed()
@@ -144,7 +147,11 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     val tab = tabs.lastOrNull { it.route in stack } ?: tabs[0]
     val isTab = tabs.any { it.route == top }
     val due = LocalRules.current.let { remember(it) { it.dueNow(TodayFilter.ALL).size } }
-    val listDetail = rememberListDetailSceneStrategy<NavKey>()
+    // In a large window the list keeps one width beside the person. The pages bring their own margins.
+    val panes = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo()).let {
+        if (roomy) it.copy(maxHorizontalPartitions = if (windowWidth >= TWO_PANES) 2 else 1, horizontalPartitionSpacerSize = 0.dp, defaultPanePreferredWidth = ListWidth) else it
+    }
+    val listDetail = rememberListDetailSceneStrategy<NavKey>(directive = panes)
     var height by remember { mutableIntStateOf(0) }
     var bar by remember { mutableStateOf(Rect.Zero) }
     // A message goes away as soon as anything else on the screen is touched. The touch still does what it was meant to do.
@@ -176,7 +183,7 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
                 predictivePopTransitionSpec = { slide(false, false) },
                 entryProvider = entryProvider {
                     entry<Route.Today> { TodayScreen() }
-                    entry<Route.People>(metadata = ListDetailSceneStrategy.listPane()) { PeopleScreen() }
+                    entry<Route.People>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { NobodyChosen() })) { PeopleScreen() }
                     entry<Route.Calendar> { CalendarScreen() }
                     entry<Route.More> { MoreScreen() }
                     entry<Route.Due> { DueScreen(it.filter) }
@@ -217,6 +224,16 @@ private fun slide(forward: Boolean, tab: Boolean): ContentTransform {
     val side = if (forward) 1 else -1
     val enter = fadeIn(tween(180, 60))
     return (if (tab) enter else enter + slideInHorizontally(tween(260)) { it / 10 * side }) togetherWith fadeOut(tween(90))
+}
+
+/** From this width on, a large window shows a person beside the list. */
+private const val TWO_PANES = 1080
+private val ListWidth = 408.dp
+
+/** Beside the list of people while nobody is open. */
+@Composable
+private fun NobodyChosen() = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    if (roomy && LocalData.current.contacts.isNotEmpty()) Text(stringResource(Res.string.people_choose), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** The side bar of a large window: adding something, the four tabs, and whether everything is saved. */

@@ -83,6 +83,8 @@ class Nav(private val stack: MutableList<NavKey>) {
     /** Counts taps on the tab that is already open. Its list then goes back to the top. */
     var topTaps by mutableIntStateOf(0)
         private set
+    /** Counts how often searching was asked for from outside the list, for example with a key. */
+    var searches by mutableIntStateOf(0)
     /** Where the buttons at the bottom of the screen start, so that a message stays above them. */
     val bottoms = mutableStateMapOf<Any, Float>()
     /** The latest thing to announce in the snackbar, with Undo when the action can be undone. */

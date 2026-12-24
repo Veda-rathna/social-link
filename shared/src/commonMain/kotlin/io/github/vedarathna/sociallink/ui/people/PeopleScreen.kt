@@ -71,6 +71,8 @@ fun PeopleScreen() {
     fun leaveSearch() { query = ""; ready = ""; searching = false; focus.clearFocus() }
     BackHandler(searching || query.isNotEmpty() || ready.isNotEmpty()) { leaveSearch() }
 
+    LaunchedEffect(nav.searches) { if (nav.searches > 0) { searching = true; nav.searches = 0 } }
+
     val suggesting = searching && query.isBlank() && ready.isEmpty()
     val results = remember(data, rules, query, ready, cats, lateOnly, sort) {
         val list = data.contacts.filter { c ->
