@@ -38,4 +38,5 @@
     <string name="pc_open">Open Social Link</string>
     <string name="pc_quit">Quit</string>
     <string name="people_choose">Choose someone from the list</string>
+    <string name="pc_refresh">Refresh</string>
 </resources>

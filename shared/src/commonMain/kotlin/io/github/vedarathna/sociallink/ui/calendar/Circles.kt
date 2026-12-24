@@ -1,8 +1,10 @@
 package io.github.vedarathna.sociallink.ui.calendar
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Workspaces
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,10 +21,13 @@ import io.github.vedarathna.sociallink.ui.nav.*
 fun CirclesScreen() {
     val data = LocalData.current
     val nav = LocalNav.current
-    ListScreen(stringResource(Res.string.ci_title), onBack = { nav.back() }) {
+    val large = roomy
+    ListScreen(stringResource(Res.string.ci_title), onBack = { nav.back() }, actions = {
+        if (large && data.circles.isNotEmpty()) MainButton(stringResource(Res.string.ci_new), { nav.open(Route.EditCircle()) }, icon = Icons.Rounded.Add)
+    }) {
         if (data.circles.isEmpty()) item {
             EmptyState(Icons.Rounded.Workspaces, stringResource(Res.string.ci_empty), stringResource(Res.string.ci_empty_text), action = stringResource(Res.string.ci_new), onAction = { nav.open(Route.EditCircle()) })
-        } else item { MainButton(stringResource(Res.string.ci_new), { nav.open(Route.EditCircle()) }, Modifier.fillMaxWidth().padding(bottom = CardGap)) }
+        } else if (!large) item { MainButton(stringResource(Res.string.ci_new), { nav.open(Route.EditCircle()) }, Modifier.fillMaxWidth().padding(bottom = CardGap)) }
         cardItems("own", data.circles, { it.id }) { g ->
             val people = g.members.count { data.contact(it) != null }
             ItemRow(g.name, detail = pluralStringResource(Res.plurals.ci_people, people, people), onClick = { nav.open(Route.CircleDetail(g.id)) }, leading = { CircleBadge(g) })
@@ -43,26 +48,47 @@ fun CircleScreen(id: String) {
     val members = remember(data, g) { g.members.mapNotNull { data.contact(it) }.sortedBy { it.name.lowercase() } }
     val events = remember(data, id, today) { data.events.filter { it.group == id && it.date != null && it.date >= today } }
     val seeAll = stringResource(Res.string.see_all)
-    ListScreen(g.name, onBack = { nav.back() }, actions = {
+    val large = roomy
+    // Events and members next to each other when there are both and the window is wide.
+    val two = large && windowWidth >= 1080 && events.isNotEmpty()
+    val add = { nav.open(Route.EditEvent(people = g.members, circleId = id)) }
+    val actions: @Composable RowScope.() -> Unit = {
+        if (large) MainButton(stringResource(Res.string.cal_add_event), add, icon = Icons.Rounded.Add)
         Overflow(
             stringResource(Res.string.edit) to { nav.open(Route.EditCircle(id)) },
             stringResource(Res.string.delete) to { app.run({ nav.say(it) }) { delete(g, g.name) }; nav.back() },
         )
-    }) {
-        item { Row(Modifier.padding(start = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    }
+    val about: @Composable () -> Unit = {
+        Row(Modifier.padding(start = if (large) 0.dp else 8.dp, bottom = if (large) 16.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
             CircleBadge(g, 56.dp); Spacer(Modifier.width(16.dp))
             Text(g.desc.ifEmpty { pluralStringResource(Res.plurals.ci_people, members.size, members.size) }, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } }
-        item { MainButton(stringResource(Res.string.cal_add_event), { nav.open(Route.EditEvent(people = g.members, circleId = id)) }, Modifier.fillMaxWidth().padding(top = 4.dp, bottom = CardGap)) }
+        }
+    }
+    val coming: LazyListScope.() -> Unit = {
         if (events.isNotEmpty()) {
             cardItems("events", if (allEvents) events else events.take(3), { it.id }, title = { CardTitle(stringResource(Res.string.ci_events), action = if (events.size > 3 && !allEvents) seeAll else null, onAction = { allEvents = true }) }) { EventRow(it, showDate = true) }
         }
+    }
+    val who: LazyListScope.() -> Unit = {
         cardItems("members", if (allMembers) members else members.take(8), { it.id }, title = { CardTitle(stringResource(Res.string.ci_members), action = if (members.size > 8 && !allMembers) seeAll else null, onAction = { allMembers = true }) },
             end = if (members.isNotEmpty()) null else { { Text(stringResource(Res.string.ci_no_members), CardPadding.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) } }) { c ->
             val last = data.lastTalked(c.id)
             ItemRow(c.name, detail = if (last == null) stringResource(Res.string.ci_no_talk) else stringResource(Res.string.ci_last_talk, relativeDay(last).lowercase()),
                 onClick = { nav.open(Route.Person(c.id)) }, trailing = photoOf(c))
         }
+    }
+    if (two) Page(TwoColumns) {
+        Column(Modifier.fillMaxSize()) {
+            ScreenBar(g.name, onBack = { nav.back() }, actions = actions)
+            Box(Modifier.fillMaxWidth().wrapContentWidth().pageWidth().fillMaxWidth().padding(horizontal = pageMargin).padding(top = 8.dp)) { about() }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { TwoLists(coming, who) }
+        }
+    } else ListScreen(g.name, onBack = { nav.back() }, actions = actions) {
+        item { about() }
+        if (!large) item { MainButton(stringResource(Res.string.cal_add_event), add, Modifier.fillMaxWidth().padding(top = 4.dp, bottom = CardGap)) }
+        coming()
+        who()
     }
 }
 
