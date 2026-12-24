@@ -6,6 +6,8 @@ name: All platforms
 # except the Linux job on pull requests. To start a run, either
 #   - write one or more of these in the message of the last commit you push:
 #     [test linux] [test windows] [test mac] [test iphone] [test all]
+#     Add [keep files] to keep the installers with the run for 3 days. They are about 100 MB each, and the free
+#     plan stores 500 MB.
 #     Add [iphone file] to also build the file for real iPhones; it takes about 8 Mac minutes more.
 #   - or, once this file is on main: Actions > All platforms > Run workflow.
 
@@ -51,6 +53,9 @@ jobs:
       - name: Install and start it
         if: "!cancelled() && steps.installer.outcome == 'success'"
         run: ci/desktop-linux.sh desktopApp/build/compose/binaries/main/deb/*.deb pictures
+      - name: Install and start it on Fedora
+        if: "!cancelled() && steps.installer.outcome == 'success'"
+        run: ci/desktop-fedora.sh desktopApp/build/compose/binaries/main/rpm/*.rpm pictures
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: linux-pictures, path: pictures, retention-days: 3, if-no-files-found: ignore }
@@ -58,7 +63,7 @@ jobs:
         if: failure()
         with: { name: linux-test-reports, path: "*/build/reports/tests", retention-days: 3, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
-        if: "!cancelled() && steps.installer.outcome == 'success'"
+        if: "!cancelled() && steps.installer.outcome == 'success' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[keep files]'))"
         with:
           name: linux-installers
           path: |
@@ -95,7 +100,7 @@ jobs:
         if: failure()
         with: { name: windows-test-reports, path: "*/build/reports/tests", retention-days: 3, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
-        if: "!cancelled() && steps.installer.outcome == 'success'"
+        if: "!cancelled() && steps.installer.outcome == 'success' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[keep files]'))"
         with:
           name: windows-installer
           path: |
@@ -132,7 +137,7 @@ jobs:
         if: failure()
         with: { name: mac-test-reports, path: "*/build/reports/tests", retention-days: 3, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
-        if: "!cancelled() && steps.installer.outcome == 'success'"
+        if: "!cancelled() && steps.installer.outcome == 'success' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[keep files]'))"
         with:
           name: mac-installer
           path: |
