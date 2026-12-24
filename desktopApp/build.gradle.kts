@@ -16,6 +16,7 @@ dependencies {
     implementation(libs.coroutines.swing)
     implementation(libs.jna.platform)
     testImplementation(libs.junit)
+    testImplementation("org.jetbrains.compose.ui:ui-test-junit4:${libs.versions.composeMultiplatform.get()}") { exclude("com.google.truth") }
     testImplementation(libs.coroutines.test)
 }
 
@@ -85,3 +86,10 @@ val writeGoogleClient = tasks.register<WriteGoogleClient>("writeGoogleClient") {
     dir = layout.buildDirectory.dir("generated/googleClient")
 }
 sourceSets.main { resources.srcDir(writeGoogleClient) }
+
+tasks.test {
+    // One set of sample data and one picture folder; see ScreenTest.
+    systemProperty("pictures", providers.gradleProperty("pictures").getOrElse(layout.buildDirectory.dir("pictures").get().asFile.path))
+    systemProperty("shots", providers.gradleProperty("shots").getOrElse(""))
+    maxHeapSize = "2g"
+}
