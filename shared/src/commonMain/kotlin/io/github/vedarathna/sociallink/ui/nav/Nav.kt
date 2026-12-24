@@ -83,6 +83,8 @@ class Nav(private val stack: MutableList<NavKey>) {
     /** Counts taps on the tab that is already open. Its list then goes back to the top. */
     var topTaps by mutableIntStateOf(0)
         private set
+    /** Counts how often searching was asked for from outside the list, for example with a key. */
+    var searches by mutableIntStateOf(0)
     /** Where the buttons at the bottom of the screen start, so that a message stays above them. */
     val bottoms = mutableStateMapOf<Any, Float>()
     /** The latest thing to announce in the snackbar, with Undo when the action can be undone. */
@@ -90,6 +92,8 @@ class Nav(private val stack: MutableList<NavKey>) {
         private set
 
     val top: NavKey? get() = stack.lastOrNull()
+    /** The screen right under [r], or null. */
+    fun under(r: NavKey): NavKey? = stack.getOrNull(stack.lastIndexOf(r) - 1)
     fun open(r: Route) { if (stack.lastOrNull() != r) stack.add(r) }
     /** Replaces the current screen, for example after saving a new person. */
     fun replace(r: Route) { stack.removeAt(stack.lastIndex); stack.add(r) }

@@ -28,10 +28,16 @@ import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -79,7 +85,7 @@ private val tabs = listOf(
 
 /**
  * Chooses between the first-use steps and the app itself, and gives every screen the current data.
- * [target] is where something outside the app asked to go: "today", "people", "calendar", "more", "person/<id>", "event/<id>", or "add/" with "talk", "note", "reminder" or "person".
+ * [target] is where something outside the app asked to go: "today", "people", "calendar", "more", "person/<id>", "event/<id>", or "search", "import", "add/" with "talk", "note", "reminder" or "person".
  */
 @Composable
 fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = {}, shared: Shared? = null, sharedUsed: () -> Unit = {}, start: List<Route> = listOf(Route.Today)) {
@@ -106,6 +112,7 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
                     when { target == null -> {}; target.startsWith("person/") -> { nav.tab(Route.People); nav.open(Route.Person(target.substringAfter('/'))) }
                         target.startsWith("event/") -> { nav.tab(Route.Calendar); nav.open(Route.EditEvent(target.substringAfter('/'))) }
                         target == "add/talk" -> nav.log(LogRequest()); target == "add/note" -> nav.note(); target == "add/reminder" -> nav.open(Route.EditReminder()); target == "add/person" -> nav.open(Route.EditPerson())
+                        target == "search" -> { nav.tab(Route.People); nav.searches++ }
                         target == "import" -> nav.open(Route.ImportContacts)
                         target == "people" -> nav.tab(Route.People); target == "calendar" -> nav.tab(Route.Calendar); target == "more" -> nav.tab(Route.More); else -> nav.tab(Route.Today) }
                     if (target != null) targetUsed()
@@ -140,7 +147,11 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     val tab = tabs.lastOrNull { it.route in stack } ?: tabs[0]
     val isTab = tabs.any { it.route == top }
     val due = LocalRules.current.let { remember(it) { it.dueNow(TodayFilter.ALL).size } }
-    val listDetail = rememberListDetailSceneStrategy<NavKey>()
+    // In a large window the list keeps one width beside the person. The pages bring their own margins.
+    val panes = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo()).let {
+        if (roomy) it.copy(maxHorizontalPartitions = if (windowWidth >= TWO_PANES) 2 else 1, horizontalPartitionSpacerSize = 0.dp, defaultPanePreferredWidth = ListWidth) else it
+    }
+    val listDetail = rememberListDetailSceneStrategy<NavKey>(directive = panes)
     var height by remember { mutableIntStateOf(0) }
     var bar by remember { mutableStateOf(Rect.Zero) }
     // A message goes away as soon as anything else on the screen is touched. The touch still does what it was meant to do.
@@ -148,7 +159,8 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
         awaitEachGesture { val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial); if (down.position !in bar) snack.currentSnackbarData?.dismiss() }
     }
     Row(Modifier.fillMaxSize().then(touches)) {
-        if (wide) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, header = { Box(Modifier.padding(top = 12.dp)) { AddButton { nav.addMenuOpen = true } } }) {
+        if (roomy) SideBar(tab, due, phone, { nav.addMenuOpen = true }) { nav.tapTab(it.route) }
+        else if (wide) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, header = { Box(Modifier.padding(top = 12.dp)) { AddButton { nav.addMenuOpen = true } } }) {
             Spacer(Modifier.height(12.dp))
             tabs.forEach { t -> NavigationRailItem(tab == t, { nav.tapTab(t.route) }, { Icon(if (tab == t) t.icon else t.plain, null) }, label = { Text(stringResource(t.label)) }) }
         }
@@ -171,7 +183,7 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
                 predictivePopTransitionSpec = { slide(false, false) },
                 entryProvider = entryProvider {
                     entry<Route.Today> { TodayScreen() }
-                    entry<Route.People>(metadata = ListDetailSceneStrategy.listPane()) { PeopleScreen() }
+                    entry<Route.People>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { NobodyChosen() })) { PeopleScreen() }
                     entry<Route.Calendar> { CalendarScreen() }
                     entry<Route.More> { MoreScreen() }
                     entry<Route.Due> { DueScreen(it.filter) }
@@ -212,6 +224,44 @@ private fun slide(forward: Boolean, tab: Boolean): ContentTransform {
     val side = if (forward) 1 else -1
     val enter = fadeIn(tween(180, 60))
     return (if (tab) enter else enter + slideInHorizontally(tween(260)) { it / 10 * side }) togetherWith fadeOut(tween(90))
+}
+
+/** From this width on, a large window shows a person beside the list. */
+internal const val TWO_PANES = 1080
+private val ListWidth = 408.dp
+
+/** Beside the list of people while nobody is open. */
+@Composable
+private fun NobodyChosen() = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    if (roomy && LocalData.current.contacts.isNotEmpty()) Text(stringResource(Res.string.people_choose), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** The side bar of a large window: adding something, the four tabs, and whether everything is saved. */
+@Composable
+private fun SideBar(chosen: Tab, due: Int, phone: PhoneSettings, onAdd: () -> Unit, onPick: (Tab) -> Unit) {
+    val app = LocalApp.current
+    val nav = LocalNav.current
+    val sync by app.repo.sync.collectAsState()
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.width(232.dp).fillMaxHeight().background(colors.surfaceContainerLow).padding(16.dp)) {
+        Text(stringResource(Res.string.app_name), Modifier.padding(start = 12.dp, top = 12.dp, bottom = 20.dp), style = MaterialTheme.typography.titleLarge)
+        MainButton(stringResource(Res.string.add), onAdd, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add)
+        Spacer(Modifier.height(20.dp))
+        tabs.forEach { t ->
+            val on = t == chosen
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(MaterialTheme.shapes.small).background(if (on) colors.primaryContainer else Color.Transparent)
+                .selectable(on, role = Role.Tab) { onPick(t) }.height(48.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                val ink = if (on) colors.onPrimaryContainer else colors.onSurfaceVariant
+                Icon(if (on) t.icon else t.plain, null, tint = ink)
+                Text(stringResource(t.label), Modifier.weight(1f).padding(horizontal = 12.dp), color = ink, style = MaterialTheme.typography.labelLarge)
+                if (t.route == Route.Today && due > 0) Text(if (due > 99) "99+" else due.toString(), color = ink, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        val problem = phone.signInAgain || sync.error != null
+        Text(syncText(sync, phone), Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { nav.tab(Route.More); nav.open(Route.YourData) }.padding(12.dp),
+            style = MaterialTheme.typography.bodyMedium, color = if (problem) colors.error else colors.onSurfaceVariant)
+    }
 }
 
 @Composable

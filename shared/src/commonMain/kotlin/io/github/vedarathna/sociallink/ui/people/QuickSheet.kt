@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink.ui.people
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
@@ -18,11 +19,11 @@ fun QuickSheet(id: String, onClose: () -> Unit) {
     val app = LocalApp.current
     val c = LocalData.current.contact(id)
     if (c == null) { LaunchedEffect(Unit) { onClose() }; return }
-    Sheet(onClose) {
+    Sheet(onClose, width = 400.dp) {
         SheetTitle(c.name)
         Column {
             if (c.phone.isNotBlank()) {
-                SheetRow(Icons.Rounded.Call, stringResource(Res.string.call)) { onClose(); nav.call(app, c) }
+                SheetRow(callIcon, stringResource(Res.string.call)) { onClose(); nav.call(app, c) }
                 SheetRow(Icons.AutoMirrored.Rounded.Chat, stringResource(Res.string.whatsapp)) { onClose(); app.scope.launch { nav.report(whatsApp(app, c)) } }
             }
             SheetRow(Icons.Rounded.Check, stringResource(Res.string.log_a_talk)) { onClose(); nav.log(LogRequest(listOf(id))) }

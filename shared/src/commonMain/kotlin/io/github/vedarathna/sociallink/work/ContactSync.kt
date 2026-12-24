@@ -20,23 +20,25 @@ import kotlinx.serialization.json.JsonObject
 object ContactSync {
     private const val NOTE = "contacts"
     private val lock = Mutex()
+    /** In the background, so that no run holds the lock while it waits for the screen. */
+    private suspend fun <T> locked(block: suspend () -> T): T = withContext(Dispatchers.Default) { lock.withLock { block() } }
 
     /** Person id to the contact they belong to. */
     fun links(app: AppContainer): Flow<Map<String, ContactLink>> = app.repo.prefs.note(NOTE).map { t -> t?.let { runCatching { AppJson.decodeFromString<Map<String, ContactLink>>(it) }.getOrNull() }.orEmpty() }
     private suspend fun save(app: AppContainer, links: Map<String, ContactLink>) = app.repo.prefs.setNote(NOTE, AppJson.encodeToString(links))
 
     /** Links a person to [contact], or with null leaves them alone from now on. */
-    suspend fun choose(app: AppContainer, person: String, contact: PhoneContact?) = lock.withLock {
+    suspend fun choose(app: AppContainer, person: String, contact: PhoneContact?) = locked {
         val others = links(app).first().filter { (id, l) -> id != person && (contact == null || l.key != contact.key) }
         save(app, others + (person to ContactLink(contact?.key.orEmpty(), contact?.id.orEmpty())))
     }
     /** Goes back to finding the contact by itself. */
-    suspend fun reset(app: AppContainer, person: String) = lock.withLock { save(app, links(app).first() - person) }
+    suspend fun reset(app: AppContainer, person: String) = locked { save(app, links(app).first() - person) }
 
     /** Returns what changed, with an undo, or null when nothing did. */
-    suspend fun run(app: AppContainer): Done? = lock.withLock {
+    suspend fun run(app: AppContainer): Done? = locked {
         val phone = app.repo.phone.first()
-        if (!phone.welcomeDone || !phone.contactSync || !app.platform.features.contacts || !app.platform.contacts.allowed()) return@withLock null
+        if (!phone.welcomeDone || !phone.contactSync || !app.platform.features.contacts || !app.platform.contacts.allowed()) return@locked null
         runCatching { withContext(Dispatchers.Default) { compare(app) } }.onFailure { warn("Contacts not read", it) }.getOrNull()
     }
 

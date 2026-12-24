@@ -1,5 +1,7 @@
 package io.github.vedarathna.sociallink.ui.kit
 
+import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.selected
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
@@ -54,7 +56,7 @@ fun sinceTalk(c: Contact): String = LocalData.current.lastTalked(c.id)?.let { re
  * [detail] replaces the days since the last talk, and [menu] adds a button before the call button.
  */
 @Composable
-fun PersonBar(c: Contact, modifier: Modifier = Modifier, detail: String? = null, menu: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+fun PersonBar(c: Contact, modifier: Modifier = Modifier, detail: String? = null, menu: (@Composable () -> Unit)? = null, chosen: Boolean = false, onClick: () -> Unit) {
     val rules = LocalRules.current
     val app = LocalApp.current
     val nav = LocalNav.current
@@ -70,7 +72,8 @@ fun PersonBar(c: Contact, modifier: Modifier = Modifier, detail: String? = null,
     val log = { nav.log(LogRequest(listOf(c.id))) }
     val callText = stringResource(Res.string.call); val logText = stringResource(Res.string.log_a_talk); val quickText = stringResource(Res.string.quick_menu); val starText = stringResource(Res.string.star_on)
     val reachable = c.phone.isNotBlank()
-    Swipes(modifier.padding(horizontal = 16.dp, vertical = 4.dp), if (reachable) Swipe(Icons.Rounded.Call, callText, call) else null, Swipe(Icons.Rounded.Check, logText, log)) { Row(
+    val large = io.github.vedarathna.sociallink.ui.kit.roomy
+    Swipes(modifier.padding(horizontal = 16.dp, vertical = 4.dp), if (reachable) Swipe(callIcon, callText, call) else null, Swipe(Icons.Rounded.Check, logText, log)) { Row(
         Modifier.pressed(taps, 0.985f).fillMaxWidth().clip(MaterialTheme.shapes.medium)
             .drawBehind {
                 drawRect(track)
@@ -78,6 +81,9 @@ fun PersonBar(c: Contact, modifier: Modifier = Modifier, detail: String? = null,
                 if (w > 0f) drawRoundRect(fill, Offset(if (rtl) size.width - w else 0f, 0f), Size(w, size.height), CornerRadius(16.dp.toPx()))
             }
             .combinedClickable(taps, ripple(), onLongClickLabel = quickText, onLongClick = { nav.quick = c.id }, onClick = onClick)
+            // A mouse opens the quick menu with its right button. In a large window the person who is open has an outline.
+            .then(if (large) Modifier.rightClick { nav.quick = c.id } else Modifier)
+            .then(if (chosen) Modifier.border(2.dp, colors.primary, MaterialTheme.shapes.medium).semantics { selected = true } else Modifier)
             .semantics { customActions = listOfNotNull(if (reachable) CustomAccessibilityAction(callText) { call(); true } else null, CustomAccessibilityAction(logText) { log(); true }) }
             .heightIn(min = 64.dp).padding(start = 12.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -93,7 +99,7 @@ fun PersonBar(c: Contact, modifier: Modifier = Modifier, detail: String? = null,
         val roomy = windowWidth >= 360 && LocalDensity.current.fontScale <= 1.3f
         if (roomy || (menu == null && !late)) photoOf(c)?.let { Spacer(Modifier.width(8.dp)); it(); Spacer(Modifier.width(8.dp)) }
         menu?.invoke()
-        if (late && c.phone.isNotBlank()) ActionTile(Icons.Rounded.Call, stringResource(Res.string.call_name, c.name), strong = true, onClick = call)
+        if (late && c.phone.isNotBlank()) ActionTile(callIcon, stringResource(Res.string.call_name, c.name), strong = true, onClick = call)
     } }
 }
 

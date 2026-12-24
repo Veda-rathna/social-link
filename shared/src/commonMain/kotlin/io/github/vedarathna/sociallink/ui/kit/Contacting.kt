@@ -1,16 +1,24 @@
 package io.github.vedarathna.sociallink.ui.kit
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.runtime.Composable
 import io.github.vedarathna.sociallink.AppContainer
 import io.github.vedarathna.sociallink.data.Contact
 import io.github.vedarathna.sociallink.data.urlPart
 import io.github.vedarathna.sociallink.res.*
 import io.github.vedarathna.sociallink.rules.whatsAppNumber
 import io.github.vedarathna.sociallink.time.*
+import io.github.vedarathna.sociallink.ui.nav.LocalApp
 import io.github.vedarathna.sociallink.ui.nav.Nav
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 enum class ContactResult { OPENED, NO_APP, UNCLEAR_NUMBER }
+
+/** The picture for calling, or for copying the number where that is what happens. */
+val callIcon @Composable get() = if (LocalApp.current.platform.features.call) Icons.Rounded.Call else Icons.Rounded.ContentCopy
 
 /** Calls [c], or copies the number on a device that cannot call. */
 fun Nav.call(app: AppContainer, c: Contact) {

@@ -55,6 +55,7 @@ class DesktopPlatform(
     }
     override suspend fun clear() { contacts.clear(); calendar.clear() }
 
+    @OptIn(ExperimentalLayoutApi::class)
     private inner class DesktopPickers : Pickers {
         @Composable private fun open(title: String, extensions: List<String>, onPicked: (PickedFile?) -> Unit): Start {
             val scope = rememberCoroutineScope()
@@ -135,8 +136,10 @@ class DesktopPlatform(
                         TextBox(address, { address = it; error = null }, stringResource(Res.string.pc_cal_address), maxLength = 2000)
                         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
                         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                        SoftButton(stringResource(Res.string.pc_cal_add), { if (FileCalendars.asHttps(address) == null) error = text(Res.string.pc_cal_not_address) else work { calendar.addAddress(address) } }, Modifier.fillMaxWidth(), enabled = !busy && address.isNotBlank())
-                        SoftButton(stringResource(Res.string.pc_cal_file), { file() }, Modifier.fillMaxWidth(), enabled = !busy)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SoftButton(stringResource(Res.string.pc_cal_add), { if (FileCalendars.asHttps(address) == null) error = text(Res.string.pc_cal_not_address) else work { calendar.addAddress(address) } }, enabled = !busy && address.isNotBlank())
+                            SoftButton(stringResource(Res.string.pc_cal_file), { file() }, enabled = !busy)
+                        }
                     }
                 },
                 confirmButton = { MainButton(stringResource(Res.string.done), onClose) },

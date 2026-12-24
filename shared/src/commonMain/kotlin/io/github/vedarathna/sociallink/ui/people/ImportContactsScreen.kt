@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink.ui.people
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import io.github.vedarathna.sociallink.time.*
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -98,10 +99,13 @@ fun ImportContactsScreen() {
     Column(Modifier.fillMaxSize()) {
         ScreenBar(stringResource(Res.string.import_title), onBack = { nav.back() }) {
             if (fromFile && allowed) TextButton({ another() }, Modifier.heightIn(min = 48.dp).padding(end = 8.dp), enabled = !busy) { Text(stringResource(Res.string.import_other_file)) }
-            if (!low && fresh.isNotEmpty()) MainButton(if (chosen.isEmpty()) stringResource(Res.string.add) else stringResource(Res.string.import_add, chosen.size), ::add, Modifier.padding(end = 8.dp).animateContentSize(), enabled = chosen.isNotEmpty() && !busy)
+            if (!low && fresh.isNotEmpty()) MainButton(if (chosen.isEmpty()) stringResource(Res.string.add) else stringResource(Res.string.import_add, chosen.size), ::add, Modifier.padding(end = if (roomy) 0.dp else 8.dp).animateContentSize(), enabled = chosen.isNotEmpty() && !busy)
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace)) {
+            val state = rememberLazyListState()
+            val large = roomy
+            val room = if (large) pagePadding() else PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace)
+            LazyColumn((if (large) Modifier.pageWidth() else Modifier.widthIn(max = MaxContentWidth)).fillMaxSize(), state, contentPadding = room) {
                 if (!allowed) { item("ask") { AskForContacts { allowed = true } }; return@LazyColumn }
                 progress?.let { part -> item("progress") {
                     val done by animateFloatAsState(part, label = "progress")
@@ -145,6 +149,7 @@ fun ImportContactsScreen() {
                     }
                 }
             }
+            if (large) ScrollBar(state, Modifier.align(Alignment.CenterEnd))
         }
         if (low && allowed && fresh.isNotEmpty()) BottomButton(if (chosen.isEmpty()) stringResource(Res.string.add) else stringResource(Res.string.import_add, chosen.size), ::add, chosen.isNotEmpty() && !busy)
     }
@@ -164,7 +169,11 @@ private fun AskForContacts(onAllowed: () -> Unit) {
     val nav = LocalNav.current
     var refused by rememberSaveable { mutableStateOf(false) }
     val ask = device.pickers.permission(Permission.CONTACTS) { if (it == Answer.YES) onAllowed() else refused = it == Answer.BLOCKED }
-    EmptyState(Icons.Rounded.Contacts, stringResource(Res.string.import_ask), stringResource(if (refused) Res.string.import_refused else Res.string.import_ask_text), action = stringResource(if (refused) Res.string.set_battery_open else Res.string.import_allow)) {
+    // A computer reads a file that the person chooses, and asks for nothing else.
+    val file = device.features.contactFile
+    EmptyState(Icons.Rounded.Contacts, stringResource(if (file) Res.string.computer_import_title else Res.string.import_ask),
+        stringResource(if (file) Res.string.computer_import_text else if (refused) Res.string.import_refused else Res.string.import_ask_text),
+        action = stringResource(if (file) Res.string.pc_file_contacts else if (refused) Res.string.set_battery_open else Res.string.import_allow)) {
         if (!refused) ask() else if (!device.openSettings(SettingsPage.APP)) nav.say(text(Res.string.no_app))
     }
 }

@@ -41,8 +41,9 @@ object CalendarSync {
     private suspend fun state(app: AppContainer) = app.repo.prefs.note(NOTE).first()?.let { runCatching { AppJson.decodeFromString<State>(it) }.getOrNull() }
     private suspend fun forget(calendar: CalendarSource, state: State) { val inside = calendar.inside(state.calendar); calendar.write(state.calendar, remove = state.events.values.map { it.first }.filter { it in inside }) }
 
-    private suspend fun work(app: AppContainer, block: suspend (CalendarSource) -> Unit) = lock.withLock {
+    /** The lock is taken in the background too, so that one run never waits for the screen while another waits for it. */
+    private suspend fun work(app: AppContainer, block: suspend (CalendarSource) -> Unit) = withContext(Dispatchers.Default) { lock.withLock {
         val calendar = app.platform.calendar
-        if (app.platform.features.calendar && calendar.allowed()) withContext(Dispatchers.Default) { runCatching { block(calendar) }.onFailure { warn("Calendar not updated", it) } }
-    }
+        if (app.platform.features.calendar && calendar.allowed()) runCatching { block(calendar) }.onFailure { warn("Calendar not updated", it) }
+    } }
 }

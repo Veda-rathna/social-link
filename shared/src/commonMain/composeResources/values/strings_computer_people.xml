@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts about people that only a large window or a computer shows. -->
+<resources>
+    <string name="computer_family_hint">Click a person to add their family. Scroll to zoom, drag to move.</string>
+    <string name="computer_import_title">Add people from a file</string>
+    <string name="computer_import_text">Export your contacts from Google Contacts, your phone or Outlook as a .vcf or .csv file, then choose it here. Only the people you pick are added.</string>
+</resources>

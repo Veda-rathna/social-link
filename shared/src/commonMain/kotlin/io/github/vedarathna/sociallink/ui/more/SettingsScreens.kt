@@ -90,7 +90,7 @@ fun ReminderSettingsScreen() {
         item { TitledPanel(stringResource(Res.string.set_birthdays)) { DayChips(listOf(0, 1, 3, 7, 14, 30), settings.offsets) { share("offsets" to it) } } }
         item { TitledPanel(stringResource(Res.string.set_events)) { DayChips(listOf(0, 1, 3, 7), settings.eventOffsets) { share("eventOffsets" to it) } } }
 
-        item { SoftButton(stringResource(Res.string.set_test), { device.reminders.test(); nav.say(testSent) }, Modifier.padding(top = 4.dp).fillMaxWidth()) }
+        item { SoftButton(stringResource(Res.string.set_test), { device.reminders.test(); nav.say(testSent) }, Modifier.padding(top = 4.dp).buttonWidth()) }
         if (device.features.batterySettings) item {
             Panel(Modifier.padding(top = 16.dp)) {
                 Text(stringResource(Res.string.set_battery_title), style = MaterialTheme.typography.titleMedium)
@@ -141,7 +141,7 @@ fun CategorySettingsScreen() {
     }
 
     ListScreen(stringResource(Res.string.cat_title), onBack = { nav.back() }) {
-        item { Text(stringResource(Res.string.cat_explain), Modifier.padding(horizontal = 8.dp).padding(bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text(stringResource(Res.string.cat_explain), Modifier.padding(horizontal = textEdge).padding(bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         cardItems("cat", order, { it.key }) { c ->
             val i = order.indexOf(c)
             ItemRow(c.label, detail = keepText(settings.keepDays(c)), onClick = { editing = c.key },
@@ -153,7 +153,7 @@ fun CategorySettingsScreen() {
                 })
         }
         item {
-            TextButton({ app.run({ nav.say(it) }) { save(settings.with("catOrder" to Cat.entries.map { it.key }, "keepDays" to keepWith(Cat.entries.associate { it.key to it.defaultKeep }))) } }, Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
+            TextButton({ app.run({ nav.say(it) }) { save(settings.with("catOrder" to Cat.entries.map { it.key }, "keepDays" to keepWith(Cat.entries.associate { it.key to it.defaultKeep }))) } }, Modifier.padding(top = 8.dp, start = if (roomy) 4.dp else 0.dp).heightIn(min = 48.dp)) {
                 Text(stringResource(Res.string.cat_reset))
             }
         }
@@ -172,12 +172,12 @@ private fun DaysSheet(c: Cat, current: Int, onDismiss: () -> Unit, onPick: (Int)
     val presets = listOf(0, 7, 14, 30)
     var custom by rememberSaveable { mutableStateOf(if (current in presets) "" else current.toString()) }
     val typed = custom.toIntOrNull()?.takeIf { it in 1..365 }
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    Overlay(onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(c.label, style = MaterialTheme.typography.titleLarge)
             Choices(presets, current, { keepText(it) }, onPick)
             TextBox(custom, { v -> custom = v.filter { it.isDigit() } }, stringResource(Res.string.cat_custom), helper = stringResource(Res.string.cat_custom_helper), keyboard = KeyboardType.Number, maxLength = 3)
-            MainButton(stringResource(Res.string.cat_custom_use), { typed?.let(onPick) }, Modifier.fillMaxWidth(), enabled = typed != null)
+            MainButton(stringResource(Res.string.cat_custom_use), { typed?.let(onPick) }, Modifier.endButton(), enabled = typed != null)
         }
     }
 }

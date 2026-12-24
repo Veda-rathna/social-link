@@ -33,7 +33,7 @@ fun DueScreen(filter: String) {
         }.map { it.first to it.second() }.filter { it.second.isNotEmpty() }
     }
     ListScreen(stringResource(Res.string.due_title), onBack = { nav.back() }) {
-        item(key = "filters") { Choices(filters.map { it.first }, chosen, { k -> stringResource(filters.first { it.first == k }.second) }, { chosen = it }, Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) }
+        item(key = "filters") { Choices(filters.map { it.first }, chosen, { k -> stringResource(filters.first { it.first == k }.second) }, { chosen = it }, Modifier.padding(horizontal = if (roomy) 0.dp else 4.dp, vertical = 4.dp)) }
         if (groups.isEmpty()) item(key = "empty") { EmptyState(Icons.Rounded.CheckCircle, stringResource(Res.string.due_empty_title), stringResource(Res.string.due_empty_text)) }
         groups.forEach { (title, list) ->
             cardItems("due$chosen${title.key}", list, { it.key }, title = { CardTitle(stringResource(title), list.size.toString()) }, divider = title != Res.string.filter_call) { TodayRow(it, buttons = chosen != "up") }

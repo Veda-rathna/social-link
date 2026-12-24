@@ -1,5 +1,8 @@
 package io.github.vedarathna.sociallink.ui.people
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import org.jetbrains.compose.resources.StringResource
 import io.github.vedarathna.sociallink.time.*
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -77,36 +80,16 @@ fun PersonScreen(id: String) {
     var addingPhoto by rememberSaveable(id) { mutableStateOf(false) }
     val gifts = data.giftsFor(id)
 
-    Column(Modifier.fillMaxSize()) {
-        ScreenBar("", onBack = { nav.back() }) {
-            StarButton(c)
-            AddAction()
-            var menu by remember { mutableStateOf(false) }
-            Box {
-                IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(Res.string.more_options)) }
-                DropdownMenu(menu, { menu = false }) {
-                    @Composable fun option(text: StringResource, icon: androidx.compose.ui.graphics.vector.ImageVector, danger: Boolean = false, run: () -> Unit) =
-                        DropdownMenuItem({ Text(stringResource(text)) }, { menu = false; run() }, leadingIcon = { Icon(icon, null) },
-                            colors = if (danger) MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error, leadingIconColor = MaterialTheme.colorScheme.error) else MenuDefaults.itemColors())
-                    option(Res.string.edit, Icons.Rounded.Edit) { nav.open(Route.EditPerson(id)) }
-                    option(if (c.photo.isEmpty()) Res.string.edit_add_photo else Res.string.edit_change_photo, Icons.Rounded.AddAPhoto) { addingPhoto = true }
-                    if (c.email.isNotBlank()) option(Res.string.email, Icons.Rounded.Email) {
-                        if (emailPerson(app, c) == ContactResult.NO_APP) nav.say(text(Res.string.no_app))
-                    }
-                    option(Res.string.add_note, Icons.Rounded.EditNote) { nav.note(id) }
-                    option(Res.string.add_reminder, Icons.Rounded.Alarm) { nav.open(Route.EditReminder(people = listOf(id))) }
-                    option(Res.string.person_add_event, Icons.Rounded.Event) { nav.open(Route.EditEvent(people = listOf(id))) }
-                    option(Res.string.person_add_memory, Icons.Rounded.PhotoCamera) { nav.open(Route.EditMemory(id)) }
-                    if (gifts.isEmpty()) option(Res.string.person_add_gift_menu, Icons.Rounded.CardGiftcard) { addingGift = true }
-                    if (Cat.FAMILY in c.cats || remember(data) { id in Family.of(data).members }) option(Res.string.family_title, Icons.Rounded.AccountTree) { nav.open(Route.FamilyTree(id)) }
-                    option(Res.string.person_link, Icons.Rounded.Link) { nav.open(Route.LinkPeople(id)) }
-                    option(Res.string.delete, Icons.Rounded.Delete, danger = true) {
-                        app.run({ nav.say(it) }) { deleteContact(c) }
-                        nav.closeAll { it == Route.Person(id) || it == Route.EditPerson(id) }
-                    }
-                }
-            }
-        }
+    val actions: @Composable RowScope.() -> Unit = { PersonActions(c, gifts.isEmpty(), onPhoto = { addingPhoto = true }, onGift = { addingGift = true }) }
+    val talk: @Composable () -> Unit = {
+        ComingUp(c)
+        if (gifts.isNotEmpty() || addingGift) Gifts(c, gifts, focusField = addingGift && gifts.isEmpty())
+        if (c.notes.isNotBlank()) Notes(c)
+    }
+
+    if (roomy) WidePerson(c, actions, onPhoto = { addingPhoto = true }, before = talk)
+    else Column(Modifier.fillMaxSize()) {
+        ScreenBar("", onBack = { nav.back() }, actions = actions)
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = EndSpace)) {
                 item("header") { Header(c) { addingPhoto = true } }
@@ -120,6 +103,86 @@ fun PersonScreen(id: String) {
         }
     }
     if (addingPhoto) PhotoSheet(c.photo, { addingPhoto = false }, true, { personPhoto(it) }) { p -> app.run({ nav.say(it) }) { setPhoto(app.repo.snapshot.value?.contact(id) ?: c, p) } }
+}
+
+/**
+ * A person in a large window. Beside the list there is no arrow, and the buttons stand on the line of the name.
+ * A page that is wide enough has two columns: what to do and what is coming on the left, what has been on the right.
+ */
+@Composable
+private fun WidePerson(c: Contact, actions: @Composable RowScope.() -> Unit, onPhoto: () -> Unit, before: @Composable () -> Unit) {
+    val nav = LocalNav.current
+    val beside = listBeside
+    val arrow = !(beside && nav.under(Route.Person(c.id)) == Route.People)
+    val state = rememberLazyListState()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val two = maxWidth >= TwoColumnsFrom
+        // The list has its own margin on the side they share, so that the two make one gap between columns.
+        val start = if (beside) 12.dp else pageMargin
+        val end = pageMargin
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Page(if (two) TwoColumns else OneColumn) {
+                Column(Modifier.pageWidth().fillMaxSize()) {
+                    if (arrow) ScreenBar("", onBack = { nav.back() }, margins = start to end, actions = actions)
+                    Row(Modifier.fillMaxWidth().padding(start = start, end = end, top = if (arrow) 0.dp else 16.dp).heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (c.photo.isNotEmpty()) { PersonPhoto(c, 72.dp, onPhoto); Spacer(Modifier.width(16.dp)) }
+                        Name(c, MaterialTheme.typography.displaySmall, Modifier.weight(1f).padding(vertical = 8.dp))
+                        if (!arrow) { Spacer(Modifier.width(8.dp)); actions() }
+                    }
+                    LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = start, end = end, top = 12.dp, bottom = 32.dp)) {
+                        if (two) item("columns") {
+                            Row(horizontalArrangement = Arrangement.spacedBy(ColumnGap)) {
+                                Column(Modifier.weight(1f)) { TalkCard(c); before() }
+                                Column(Modifier.weight(1f)) { Timeline(c); Memories(c); Closed(c) }
+                            }
+                        } else item("column") {
+                            Column { TalkCard(c); before(); Timeline(c); Memories(c); Closed(c) }
+                        }
+                    }
+                }
+            }
+        }
+        ScrollBar(state, Modifier.align(Alignment.CenterEnd))
+    }
+}
+
+/** From this width on, the page of a person has two columns. */
+private val TwoColumnsFrom = 860.dp
+
+/** The buttons of a person's page: star, and the menu with everything else. */
+@Composable
+private fun RowScope.PersonActions(c: Contact, noGifts: Boolean, onPhoto: () -> Unit, onGift: () -> Unit) {
+    val data = LocalData.current
+    val nav = LocalNav.current
+    val app = LocalApp.current
+    val id = c.id
+    StarButton(c)
+    AddAction()
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(Res.string.more_options)) }
+        DropdownMenu(menu, { menu = false }) {
+            @Composable fun option(text: StringResource, icon: androidx.compose.ui.graphics.vector.ImageVector, danger: Boolean = false, run: () -> Unit) =
+                DropdownMenuItem({ Text(stringResource(text)) }, { menu = false; run() }, leadingIcon = { Icon(icon, null) },
+                    colors = if (danger) MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error, leadingIconColor = MaterialTheme.colorScheme.error) else MenuDefaults.itemColors())
+            option(Res.string.edit, Icons.Rounded.Edit) { nav.open(Route.EditPerson(id)) }
+            option(if (c.photo.isEmpty()) Res.string.edit_add_photo else Res.string.edit_change_photo, Icons.Rounded.AddAPhoto, run = onPhoto)
+            if (c.email.isNotBlank()) option(Res.string.email, Icons.Rounded.Email) {
+                if (emailPerson(app, c) == ContactResult.NO_APP) nav.say(text(Res.string.no_app))
+            }
+            option(Res.string.add_note, Icons.Rounded.EditNote) { nav.note(id) }
+            option(Res.string.add_reminder, Icons.Rounded.Alarm) { nav.open(Route.EditReminder(people = listOf(id))) }
+            option(Res.string.person_add_event, Icons.Rounded.Event) { nav.open(Route.EditEvent(people = listOf(id))) }
+            option(Res.string.person_add_memory, Icons.Rounded.PhotoCamera) { nav.open(Route.EditMemory(id)) }
+            if (noGifts) option(Res.string.person_add_gift_menu, Icons.Rounded.CardGiftcard, run = onGift)
+            if (Cat.FAMILY in c.cats || remember(data) { id in Family.of(data).members }) option(Res.string.family_title, Icons.Rounded.AccountTree) { nav.open(Route.FamilyTree(id)) }
+            option(Res.string.person_link, Icons.Rounded.Link) { nav.open(Route.LinkPeople(id)) }
+            option(Res.string.delete, Icons.Rounded.Delete, danger = true) {
+                app.run({ nav.say(it) }) { deleteContact(c) }
+                nav.closeAll { it == Route.Person(id) || it == Route.EditPerson(id) }
+            }
+        }
+    }
 }
 
 /** The star of a person, filled when it is on. */
@@ -142,26 +205,48 @@ internal fun Gone(route: Route, stillThere: (Snapshot) -> Boolean) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** The name, then what they are to you. */
+@Composable
+private fun Name(c: Contact, style: TextStyle, modifier: Modifier = Modifier) {
+    val rules = LocalRules.current
+    Column(modifier) {
+        // Focusable so that opening the tablet's second pane never lands on the gift field and opens the keyboard.
+        // The name shrinks before it breaks or is cut off.
+        BasicText(c.name, Modifier.focusable().semantics { heading() }, style = style.copy(color = LocalContentColor.current, lineHeight = 1.1.em, lineBreak = LineBreak.Heading), maxLines = if (c.name.trim().contains(' ')) 3 else 1, overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(18.sp, style.fontSize, 1.sp))
+        Text((listOf(c.nick) + rules.ranked(c).map { it.label }).filter { it.isNotBlank() }.joinToString(", "), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The photo, which can be tapped to change it. */
+@Composable
+private fun PersonPhoto(c: Contact, size: Dp, onClick: () -> Unit) {
+    val taps = remember { MutableInteractionSource() }
+    Photo(c, size, Modifier.pressed(taps).clip(MaterialTheme.shapes.medium).clickable(taps, ripple(), role = Role.Button, onClickLabel = stringResource(Res.string.edit_change_photo), onClick = onClick))
+}
+
 @Composable
 private fun Header(c: Contact, onPhoto: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Name(c, MaterialTheme.typography.displayLarge, Modifier.weight(1f))
+        if (c.photo.isNotEmpty()) { Spacer(Modifier.width(16.dp)); PersonPhoto(c, 88.dp, onPhoto) }
+    }
+    TalkCard(c)
+}
+
+/** How long it has been, and the ways to get in touch. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TalkCard(c: Contact) {
     val rules = LocalRules.current
     val data = LocalData.current
     val nav = LocalNav.current
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            // Focusable so that opening the tablet's second pane never lands on the gift field and opens the keyboard.
-            // The name shrinks before it breaks or is cut off.
-            BasicText(c.name, Modifier.focusable().semantics { heading() }, style = MaterialTheme.typography.displayLarge.copy(color = LocalContentColor.current, lineHeight = 1.1.em, lineBreak = LineBreak.Heading), maxLines = if (c.name.trim().contains(' ')) 3 else 1, overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(18.sp, MaterialTheme.typography.displayLarge.fontSize, 1.sp))
-            Text((listOf(c.nick) + rules.ranked(c).map { it.label }).filter { it.isNotBlank() }.joinToString(", "), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = soft)
-        }
-        if (c.photo.isNotEmpty()) { Spacer(Modifier.width(16.dp)); val taps = remember { MutableInteractionSource() }
-            Photo(c, 88.dp, Modifier.pressed(taps).clip(MaterialTheme.shapes.medium).clickable(taps, ripple(), role = Role.Button, onClickLabel = stringResource(Res.string.edit_change_photo), onClick = onPhoto)) }
-    }
+    // With a mouse the buttons keep their own width.
+    val large = roomy
+    val tall = if (large) 48.dp else 56.dp
     Panel(Modifier.padding(bottom = CardGap)) {
         val last = data.lastTalked(c.id)
         val goal = rules.keepDays(c)
@@ -182,10 +267,10 @@ private fun Header(c: Contact, onPhoto: () -> Unit) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val log = { nav.log(LogRequest(listOf(c.id))) }
             if (hasPhone) {
-                MainButton(stringResource(Res.string.call), { nav.call(app, c) }, Modifier.weight(1f).heightIn(min = 56.dp))
-                SoftButton(stringResource(Res.string.whatsapp), { scope.launch { nav.report(whatsApp(app, c)) } }, Modifier.heightIn(min = 56.dp))
-                SoftButton(stringResource(Res.string.log_talk), log, Modifier.heightIn(min = 56.dp))
-            } else MainButton(stringResource(Res.string.log_talk), log, Modifier.weight(1f).heightIn(min = 56.dp))
+                MainButton(stringResource(Res.string.call), { nav.call(app, c) }, (if (large) Modifier.widthIn(min = 160.dp) else Modifier.weight(1f)).heightIn(min = tall))
+                SoftButton(stringResource(Res.string.whatsapp), { scope.launch { nav.report(whatsApp(app, c)) } }, Modifier.heightIn(min = tall))
+                SoftButton(stringResource(Res.string.log_talk), log, Modifier.heightIn(min = tall))
+            } else MainButton(stringResource(Res.string.log_talk), log, (if (large) Modifier.widthIn(min = 160.dp) else Modifier.weight(1f)).heightIn(min = tall))
         }
         if (!hasPhone) TextButton({ nav.open(Route.EditPerson(c.id)) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.person_add_phone)) }
     }

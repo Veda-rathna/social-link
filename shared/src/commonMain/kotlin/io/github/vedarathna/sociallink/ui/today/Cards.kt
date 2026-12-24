@@ -70,7 +70,7 @@ private fun actsFor(item: TodayItem, person: Contact?): Acts {
             menu = listOf(Choice(stringResource(Res.string.dismiss)) { act { eventDismiss(item.event) } })
         }
         is TodayItem.MissedCall -> {
-            if (phone != null) main = Choice(stringResource(Res.string.call_back), Icons.Rounded.Call) { call(phone) }
+            if (phone != null) main = Choice(stringResource(Res.string.call_back), callIcon) { call(phone) }
             other = Choice(stringResource(Res.string.we_talked)) { act { calledBack(item.interaction) } }
             menu = listOf(
                 Choice(stringResource(Res.string.remind_tomorrow)) { act { callBackTomorrow(item.interaction) } },

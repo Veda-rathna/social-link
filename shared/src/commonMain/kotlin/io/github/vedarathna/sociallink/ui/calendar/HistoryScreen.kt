@@ -47,7 +47,7 @@ fun HistoryScreen() {
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
     val months = remember(data, filter, today) { history(data, filter, today) }
     ListScreen(stringResource(Res.string.hi_title), onBack = { nav.back() }) {
-        item { Choices(Filter.entries, filter, { stringResource(it.label) }, { filter = it }, Modifier.padding(horizontal = 4.dp).padding(bottom = 8.dp)) }
+        item { Choices(Filter.entries, filter, { stringResource(it.label) }, { filter = it }, Modifier.padding(horizontal = if (roomy) 0.dp else 4.dp).padding(bottom = 8.dp)) }
         if (months.isEmpty()) item { EmptyState(Icons.Rounded.History, stringResource(Res.string.hi_empty), stringResource(Res.string.hi_empty_text)) }
         for ((month, list) in months) {
             cardItems("m:$month", list, { it.id }, title = { CardTitle(remember(month) { formatDate(month.firstDay, "MMMM yyyy") }) }) { x -> if (x is Interaction) TalkRow(x) else PastEventRow(x as Event) }

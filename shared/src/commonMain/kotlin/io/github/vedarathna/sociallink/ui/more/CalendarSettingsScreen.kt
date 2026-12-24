@@ -73,7 +73,7 @@ fun CalendarSettingsScreen() {
                         val id = c.id; val on = id !in phone.calendarHidden
                         CalendarLine(c, Modifier.toggleable(on, role = Role.Checkbox) { v -> change { it.copy(calendarHidden = if (v) it.calendarHidden - id else it.calendarHidden + id) } }) { Checkbox(on, null) }
                     }
-                    if (fromFile) SoftButton(stringResource(Res.string.gcal_sources), { sources() }, CardPadding.padding(vertical = 8.dp).fillMaxWidth())
+                    if (fromFile) SoftButton(stringResource(Res.string.gcal_sources), { sources() }, CardPadding.padding(vertical = 8.dp).buttonWidth())
                 }
             }
         }
@@ -103,7 +103,7 @@ fun CalendarSettingsScreen() {
                 }
             }
         }
-        item { Text(stringResource(Res.string.gcal_note), Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text(stringResource(Res.string.gcal_note), Modifier.padding(horizontal = textEdge, vertical = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -123,7 +123,7 @@ private fun SaveCalendarPanel() {
             Text(stringResource(Res.string.gcal_file_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SwitchRow(stringResource(Res.string.gcal_dates), dates, { dates = it }, stringResource(Res.string.gcal_dates_detail))
             SwitchRow(stringResource(Res.string.gcal_events), events, { events = it }, stringResource(Res.string.gcal_events_detail))
-            SoftButton(stringResource(Res.string.gcal_file_save), { save(NewFile("social-link.ics", "text/calendar") { app.platform.calendar.asFile(calendarEntries(data, today, dates, events)) }) }, Modifier.fillMaxWidth(), enabled = dates || events)
+            SoftButton(stringResource(Res.string.gcal_file_save), { save(NewFile("social-link.ics", "text/calendar") { app.platform.calendar.asFile(calendarEntries(data, today, dates, events)) }) }, Modifier.padding(top = if (roomy) 8.dp else 0.dp).buttonWidth(), enabled = dates || events)
         }
     }
 }

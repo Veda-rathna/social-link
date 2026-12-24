@@ -130,6 +130,19 @@ class CalendarAndContactsTest : ScreenTest() {
         app.repo.prefs.update { it.copy(calendarTo = "") }; CalendarSync.run(app); assertEquals(setOf("1"), calendar.rows.keys)
     }
 
+    /** Up to 0.11.0 the ids of the phone's calendar were kept as numbers. After the update nothing may be written twice. */
+    @Test fun remembersWhatAnOlderVersionWrote() = runBlocking {
+        allow(); app = testContainer(Start(Sample.items()), phone = { it.copy(calendarTo = "1") })
+        CalendarSync.run(app); val writes = calendar.writes; val n = calendar.rows.size
+        val note = app.repo.prefs.note("calendar").first()!!
+        val old = note.replace(Regex("(:)\"(\\d+)\"")) { it.groupValues[1] + it.groupValues[2] }
+        assertTrue(old != note && "\"calendar\":1" in old)
+        app.repo.prefs.setNote("calendar", old)
+        // Deleted by hand in the calendar: only the remembered state tells that it was there.
+        calendar.rows.remove(calendar.rows.keys.first())
+        CalendarSync.run(app); assertEquals(writes, calendar.writes); assertEquals(n - 1, calendar.rows.size)
+    }
+
     @Test fun clearingThePhoneTakesTheEntriesAway() = runBlocking {
         allow(); app = testContainer(Start(Sample.items()), phone = { it.copy(calendarTo = "1") }); app.repo.beforeClear = { CalendarSync.leave(app) }
         CalendarSync.run(app); assertTrue(calendar.rows.isNotEmpty())
