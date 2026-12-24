@@ -1,8 +1,12 @@
 package io.github.vedarathna.sociallink
 
+import io.github.vedarathna.sociallink.time.*
+import kotlinx.datetime.LocalDate
 import androidx.compose.ui.test.*
 import io.github.vedarathna.sociallink.data.*
 import io.github.vedarathna.sociallink.rules.ME
+import io.github.vedarathna.sociallink.res.*
+import io.github.vedarathna.sociallink.ui.kit.text
 import io.github.vedarathna.sociallink.ui.nav.Route
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.*
@@ -12,7 +16,7 @@ import org.robolectric.annotation.Config
 /** A family of three generations and more, on top of the usual sample. */
 private fun familyItems(): LinkedHashMap<String, JsonObject> = Sample.items().apply {
     val names = mapOf("dad" to "Murugan Raman", "mum" to "Kamala Devi", "wife" to "Anitha", "son" to "Kavin", "girl" to "Nila", "grandpa" to "Raman Pillai", "grandma" to "Lakshmi", "uncle" to "Senthil Raman", "aunt" to "Geetha", "cousin" to "Vignesh")
-    names.forEach { (id, n) -> put(id,  Sample.item(id, "contact", "name" to n, "cats" to listOf("family"), "keep" to if (id in listOf("dad", "wife", "uncle")) "30" else "0", "added" to java.time.LocalDate.of(2026, 12, 22).minusDays(if (id == "uncle") 60 else 15).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())) }
+    names.forEach { (id, n) -> put(id,  Sample.item(id, "contact", "name" to n, "cats" to listOf("family"), "keep" to if (id in listOf("dad", "wife", "uncle")) "30" else "0", "added" to LocalDate(2026, 12, 22).minusDays(if (id == "uncle") 60 else 15).startMillis())) }
     var n = 0
     fun rel(a: String, b: String, t: String) { val id = "fr${n++}"; put(id,  Sample.item(id, "rel", "a" to a, "b" to b, "type" to t)) }
     rel("dad", ME, "parent"); rel("mum", ME, "parent"); rel("dad", "mum", "spouse"); rel(ME, "selvi", "sibling"); rel(ME, "wife", "spouse")
@@ -84,11 +88,8 @@ class FamilyScreenTest : ScreenTest() {
     }
 
     @Test fun nothingSendsPeopleToTheWebsite() {
-        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        R.string::class.java.fields.filter { it.declaringClass == R.string::class.java }.forEach { f ->
-            val t = runCatching { c.getString(f.getInt(null)) }.getOrDefault("")
-            if (!f.name.contains("_m3") && !f.name.startsWith("common_")) assertFalse(f.name + ": " + t, t.contains("website", true))
-        }
+        assertTrue(Res.allStringResources.size > 400)
+        Res.allStringResources.values.forEach { val t = text(it, "a", "b", "c"); assertFalse(it.key + ": " + t, t.contains("website", true)) }
     }
 
     @Test @Config(qualifiers = "w320dp-h568dp-xhdpi", fontScale = 2f) fun narrowAndLarge() { openFamily(); shot("family-large"); text("You").performClick(); rule.waitForIdle(); shot("family-large-sheet") }

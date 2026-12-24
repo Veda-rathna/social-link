@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink
 
+import io.github.vedarathna.sociallink.time.*
 import android.Manifest
 import android.app.Application
 import android.content.ContentProvider
@@ -17,6 +18,7 @@ import android.provider.CalendarContract.Instances
 import androidx.compose.ui.test.*
 import androidx.test.core.app.ApplicationProvider
 import io.github.vedarathna.sociallink.data.*
+import io.github.vedarathna.sociallink.device.AndroidCalendar
 import io.github.vedarathna.sociallink.rules.*
 import io.github.vedarathna.sociallink.ui.nav.Route
 import io.github.vedarathna.sociallink.work.CalendarSync
@@ -31,22 +33,23 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /** A calendar in memory. */
 class FakeCalendar(var list: List<CalendarInfo>, var events: List<PhoneEvent> = emptyList()) : CalendarSource {
-    class Row(val calendar: Long, var entry: CalendarEntry?)
-    val rows = LinkedHashMap<Long, Row>()
+    class Row(val calendar: String, var entry: CalendarEntry?)
+    val rows = LinkedHashMap<String, Row>()
     var writes = 0
-    private var next = 1000L
-    override fun calendars() = list
-    override fun events(from: LocalDate, to: LocalDate, hidden: Set<String>) = events.filter { it.calendar.toString() !in hidden && it.start <= to && it.end >= from }
-    override fun inside(calendar: Long) = rows.filterValues { it.calendar == calendar }.mapValues { entryKey(it.value.entry?.description) }
-    override fun add(calendar: Long, e: CalendarEntry): Long { writes++; rows[next] = Row(calendar, e); return next++ }
-    override fun change(event: Long, e: CalendarEntry) { writes++; rows[event]!!.entry = e }
-    override fun remove(event: Long) { writes++; rows.remove(event) }
+    private var next = 1000
+    override suspend fun calendars() = list
+    override suspend fun events(from: LocalDate, to: LocalDate, hidden: Set<String>) = events.filter { it.calendar !in hidden && it.start <= to && it.end >= from }
+    override suspend fun inside(calendar: String) = rows.filterValues { it.calendar == calendar }.mapValues { entryKey(it.value.entry?.description) }
+    override suspend fun write(calendar: String, add: List<CalendarEntry>, change: List<Pair<String, CalendarEntry>>, remove: List<String>): Map<String, String> {
+        writes += add.size + change.size + remove.size
+        change.forEach { (id, e) -> rows[id]!!.entry = e }; remove.forEach { rows.remove(it) }
+        return add.associate { e -> e.key to (next++).toString().also { rows[it] = Row(calendar, e) } }
+    }
 }
 
 /** Google Calendar through the phone's calendar, and keeping people up to date from the phone's contacts. */
@@ -59,17 +62,15 @@ class CalendarAndContactsTest : ScreenTest() {
     private fun find(text: String) { rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text, substring = true)); settle() }
     private fun phone() = runBlocking { app.repo.phone.first() }
 
-    private val google = CalendarInfo(1, "me@example.com", "me@example.com", 0xFF4285F4.toInt(), google = true, canWrite = true, main = true)
-    private val family = CalendarInfo(2, "Family", "me@example.com", 0xFF0B8043.toInt(), google = true, canWrite = true, main = false)
-    private val holidays = CalendarInfo(3, "Holidays in India", "me@example.com", 0xFF8E24AA.toInt(), google = true, canWrite = false, main = false, feed = true)
+    private val google = CalendarInfo("1", "me@example.com", "me@example.com", 0xFF4285F4.toInt(), google = true, canWrite = true, main = true)
+    private val family = CalendarInfo("2", "Family", "me@example.com", 0xFF0B8043.toInt(), google = true, canWrite = true, main = false)
+    private val holidays = CalendarInfo("3", "Holidays in India", "me@example.com", 0xFF8E24AA.toInt(), google = true, canWrite = false, main = false, feed = true)
     private lateinit var calendar: FakeCalendar
-    private fun event(id: Long, title: String, day: LocalDate, time: String = "", endTime: String = "", place: String = "", emails: List<String> = emptyList(), end: LocalDate = day, calendar: Long = 1, color: Int = 0xFF4285F4.toInt()) =
-        PhoneEvent(id, calendar, title, day, end, time, endTime, place, color, emails, begin = id * 1000 + day.toEpochDay())
+    private fun event(id: Int, title: String, day: LocalDate, time: String = "", endTime: String = "", place: String = "", emails: List<String> = emptyList(), end: LocalDate = day, calendar: Int = 1, color: Int = 0xFF4285F4.toInt()) =
+        PhoneEvent(id.toString(), calendar.toString(), title, day, end, time, endTime, place, color, emails, begin = id * 1000 + day.toEpochDays())
 
-    private val realCalendar = PhoneCalendar.source
-    private val realBook = PhoneBook.read
-    @Before fun ready() { calendar = FakeCalendar(listOf(google, family, holidays)); PhoneCalendar.source = { calendar } }
-    @After fun back() { PhoneCalendar.source = realCalendar; PhoneBook.read = realBook }
+    @Before fun ready() { calendar = FakeCalendar(listOf(google, family, holidays)); TestPhone.calendar = calendar }
+    @After fun back() { TestPhone.calendar = null; TestPhone.book = null }
     private fun allow() = shadowOf(context).grantPermissions(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR, Manifest.permission.READ_CONTACTS)
 
     private fun person(id: String, name: String, vararg f: Pair<String, Any?>) = Sample.item(id, "contact", "name" to name, *f)
@@ -85,9 +86,9 @@ class CalendarAndContactsTest : ScreenTest() {
         )
         val all = calendarEntries(s, TODAY, dates = true, events = true).associateBy { it.key }
         assertEquals(setOf("a:bday", "a:anniv", "b:bday", "e1"), all.keys)
-        all["a:bday"]!!.run { assertEquals("Arun Kumar's birthday", title); assertEquals(LocalDate.of(2026, 4, 3), day); assertEquals("FREQ=YEARLY", rule); assertTrue(description.startsWith("Born in 1990")); assertEquals("a:bday", entryKey(description)) }
-        all["b:bday"]!!.run { assertEquals(LocalDate.of(2026, 2, 28), day); assertTrue("BYMONTHDAY=-1" in rule); assertFalse("Born" in description) }
-        assertEquals(LocalDate.of(2028, 2, 29), calendarEntries(s, LocalDate.of(2028, 5, 1), true, false).first { it.key == "b:bday" }.day)
+        all["a:bday"]!!.run { assertEquals("Arun Kumar's birthday", title); assertEquals(LocalDate(2026, 4, 3), day); assertEquals("FREQ=YEARLY", rule); assertTrue(description.startsWith("Born in 1990")); assertEquals("a:bday", entryKey(description)) }
+        all["b:bday"]!!.run { assertEquals(LocalDate(2026, 2, 28), day); assertTrue("BYMONTHDAY=-1" in rule); assertFalse("Born" in description) }
+        assertEquals(LocalDate(2028, 2, 29), calendarEntries(s, LocalDate(2028, 5, 1), true, false).first { it.key == "b:bday" }.day)
         all["e1"]!!.run { assertEquals("19:30", time); assertEquals("Home", place); assertTrue("With Arun Kumar" in description) }
         // A new year alone is no reason to write every birthday again.
         assertEquals(all["a:bday"]!!.hash, calendarEntries(s, TODAY.plusYears(1), true, true).first { it.key == "a:bday" }.hash)
@@ -96,42 +97,42 @@ class CalendarAndContactsTest : ScreenTest() {
 
     @Test fun planKeepsWhatOthersMade() {
         val a = CalendarEntry("a", "A", TODAY); val b = CalendarEntry("b", "B", TODAY); val old = CalendarEntry("c", "C", TODAY.minusDays(3))
-        planCalendar(listOf(a, b, old), emptyMap(), mapOf(1L to null, 2L to "x"), TODAY).run { assertEquals(listOf("a", "b"), add.map { it.key }); assertTrue(remove.isEmpty() && change.isEmpty()) }
+        planCalendar(listOf(a, b, old), emptyMap(), mapOf("1" to null, "2" to "x"), TODAY).run { assertEquals(listOf("a", "b"), add.map { it.key }); assertTrue(remove.isEmpty() && change.isEmpty()) }
         // Added by an earlier installation: found by its mark, not added twice.
-        planCalendar(listOf(a), emptyMap(), mapOf(5L to "a"), TODAY).run { assertTrue(add.isEmpty()); assertEquals(5L, known["a"]!!.event) }
-        val known = mapOf("a" to Added(5, a.hash), "b" to Added(6, "old"), "gone" to Added(7, "x"))
-        planCalendar(listOf(a, b), known, mapOf(5L to "a", 6L to null, 7L to "gone", 8L to "theirs"), TODAY).run { assertEquals(listOf(6L), change.map { it.first }); assertEquals(listOf(7L), remove); assertTrue(add.isEmpty()) }
+        planCalendar(listOf(a), emptyMap(), mapOf("5" to "a"), TODAY).run { assertTrue(add.isEmpty()); assertEquals("5", known["a"]!!.event) }
+        val known = mapOf("a" to Added("5", a.hash), "b" to Added("6", "old"), "gone" to Added("7", "x"))
+        planCalendar(listOf(a, b), known, mapOf("5" to "a", "6" to null, "7" to "gone", "8" to "theirs"), TODAY).run { assertEquals(listOf("6"), change.map { it.first }); assertEquals(listOf("7"), remove); assertTrue(add.isEmpty()) }
         // Deleted in the calendar by the user: stays away until it changes here.
         planCalendar(listOf(a, b), known, emptyMap(), TODAY).run { assertEquals(listOf("b"), add.map { it.key }); assertTrue("a" in this.known); assertTrue(remove.isEmpty()) }
     }
 
     @Test fun writesToTheChosenCalendar() = runBlocking {
         allow(); app = testContainer(Start(Sample.items()), phone = { it.copy(calendarTo = "1") })
-        calendar.rows[1] = FakeCalendar.Row(1, null)
-        CalendarSync.run(context, app)
+        calendar.rows["1"] = FakeCalendar.Row("1", null)
+        CalendarSync.run(app)
         val n = calendar.rows.size; val writes = calendar.writes
         assertEquals(n - 1, writes); assertTrue(n > 3); assertEquals(calendarEntries(s, TODAY, true, true).filter { it.rule.isNotEmpty() || it.day >= TODAY }.size, n - 1)
-        CalendarSync.run(context, app); assertEquals(writes, calendar.writes)
+        CalendarSync.run(app); assertEquals(writes, calendar.writes)
 
         // A new birthday, a new name, and a person who is deleted.
-        app.actions.save(newItem("contact", "c", "name" to "New One", "birthday" to "1999-01-05")); CalendarSync.run(context, app); assertEquals(n + 1, calendar.rows.size)
+        app.actions.save(newItem("contact", "c", "name" to "New One", "birthday" to "1999-01-05")); CalendarSync.run(app); assertEquals(n + 1, calendar.rows.size)
         assertTrue(calendar.rows.values.any { it.entry?.title == "New One's birthday" })
-        app.actions.save(s.contacts.first { it.name == "New One" }.with("name" to "Newer One")); CalendarSync.run(context, app)
+        app.actions.save(s.contacts.first { it.name == "New One" }.with("name" to "Newer One")); CalendarSync.run(app)
         assertTrue(calendar.rows.values.any { it.entry?.title == "Newer One's birthday" }); assertEquals(n + 1, calendar.rows.size)
-        val undo = app.actions.deleteContact(s.contacts.first { it.name == "Newer One" }); CalendarSync.run(context, app); assertEquals(n, calendar.rows.size)
-        undo.undo!!(); CalendarSync.run(context, app); assertEquals(n + 1, calendar.rows.size)
+        val undo = app.actions.deleteContact(s.contacts.first { it.name == "Newer One" }); CalendarSync.run(app); assertEquals(n, calendar.rows.size)
+        undo.undo!!(); CalendarSync.run(app); assertEquals(n + 1, calendar.rows.size)
 
         // Another calendar: everything moves there. Off: only the user's own event is left.
-        app.repo.prefs.update { it.copy(calendarTo = "2") }; CalendarSync.run(context, app); assertEquals(1, calendar.rows.values.count { it.calendar == 1L }); assertEquals(n, calendar.rows.values.count { it.calendar == 2L })
-        app.repo.prefs.update { it.copy(calendarDates = false) }; CalendarSync.run(context, app); assertTrue(calendar.rows.values.none { it.entry?.rule?.isNotEmpty() == true })
+        app.repo.prefs.update { it.copy(calendarTo = "2") }; CalendarSync.run(app); assertEquals(1, calendar.rows.values.count { it.calendar == "1" }); assertEquals(n, calendar.rows.values.count { it.calendar == "2" })
+        app.repo.prefs.update { it.copy(calendarDates = false) }; CalendarSync.run(app); assertTrue(calendar.rows.values.none { it.entry?.rule?.isNotEmpty() == true })
         // The account left the phone for a while: nothing is lost or written.
-        calendar.list = emptyList(); val before = calendar.writes; CalendarSync.run(context, app); assertEquals(before, calendar.writes); calendar.list = listOf(google, family)
-        app.repo.prefs.update { it.copy(calendarTo = "") }; CalendarSync.run(context, app); assertEquals(setOf(1L), calendar.rows.keys)
+        calendar.list = emptyList(); val before = calendar.writes; CalendarSync.run(app); assertEquals(before, calendar.writes); calendar.list = listOf(google, family)
+        app.repo.prefs.update { it.copy(calendarTo = "") }; CalendarSync.run(app); assertEquals(setOf("1"), calendar.rows.keys)
     }
 
     @Test fun clearingThePhoneTakesTheEntriesAway() = runBlocking {
-        allow(); app = testContainer(Start(Sample.items()), phone = { it.copy(calendarTo = "1") }); app.repo.beforeClear = { CalendarSync.leave(context, app) }
-        CalendarSync.run(context, app); assertTrue(calendar.rows.isNotEmpty())
+        allow(); app = testContainer(Start(Sample.items()), phone = { it.copy(calendarTo = "1") }); app.repo.beforeClear = { CalendarSync.leave(app) }
+        CalendarSync.run(app); assertTrue(calendar.rows.isNotEmpty())
         app.repo.clearPhone(); assertTrue(calendar.rows.isEmpty())
     }
 
@@ -143,9 +144,9 @@ class CalendarAndContactsTest : ScreenTest() {
         override fun getType(uri: Uri) = null
         override fun query(uri: Uri, columns: Array<String>?, where: String?, args: Array<String>?, order: String?): Cursor {
             asked += uri
-            val zone = ZoneId.systemDefault()
-            fun utc(d: LocalDate) = d.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-            fun at(d: LocalDate, h: Int) = d.atTime(h % 24, 0).plusDays((h / 24).toLong()).atZone(zone).toInstant().toEpochMilli()
+            val zone = TimeZone.currentSystemDefault()
+            fun utc(d: LocalDate) = d.startMillis(TimeZone.UTC)
+            fun at(d: LocalDate, h: Int) = d.plusDays(h / 24).millisAt(kotlinx.datetime.LocalTime(h % 24, 0), zone)
             val rows: List<Map<String, Any?>> = when {
                 "instances" in uri.path.orEmpty() -> {
                     fun row(id: Int, title: String, a: Long, b: Long, whole: Int = 0, cal: Int = 1, desc: String? = null, mine: Int = 1, status: Int = 1) = mapOf(Instances.EVENT_ID to id, Instances.CALENDAR_ID to cal, Instances.TITLE to title, Instances.BEGIN to a, Instances.END to b, Instances.ALL_DAY to whole,
@@ -169,23 +170,23 @@ class CalendarAndContactsTest : ScreenTest() {
         override fun delete(uri: Uri, where: String?, args: Array<String>?): Int { removed = uri; return 1 }
     }
 
-    @Test fun readsAndWritesAndroidsCalendar() {
+    @Test fun readsAndWritesAndroidsCalendar() = runBlocking {
         val p = Robolectric.buildContentProvider(Provider::class.java).create(CalendarContract.AUTHORITY).get()
-        val real = AndroidCalendar(context.contentResolver, context.packageName)
-        real.calendars().run { assertEquals(listOf(1L, 3L), map { it.id }); assertTrue(this[0].main && this[0].canWrite && this[0].google && !this[0].feed); assertTrue(this[1].feed && !this[1].canWrite) }
+        val real = AndroidCalendar(context)
+        real.calendars().run { assertEquals(listOf("1", "3"), map { it.id }); assertTrue(this[0].main && this[0].canWrite && this[0].google && !this[0].feed); assertTrue(this[1].feed && !this[1].canWrite) }
         val list = real.events(TODAY, TODAY, setOf("9"))
         assertEquals(listOf("Lunch", "Trip", "Late"), list.map { it.title })
         list[0].run { assertEquals("13:00", time); assertEquals("14:00", endTime); assertEquals(listOf("arun@example.com"), emails) }
         list[1].run { assertTrue(allDay); assertEquals(TODAY, start); assertEquals(TODAY.plusDays(2), end) }
         assertEquals(TODAY, list[2].end)
-        assertEquals(mapOf(1L to null, 4L to "e1"), real.inside(1))
-        assertEquals(77L, real.add(1, CalendarEntry("a:bday", "Arun's birthday", LocalDate.of(2026, 4, 3), rule = "FREQ=YEARLY")))
+        assertEquals(mapOf("1" to null, "4" to "e1"), real.inside("1"))
+        assertEquals(mapOf("a:bday" to "77"), real.write("1", add = listOf(CalendarEntry("a:bday", "Arun's birthday", LocalDate(2026, 4, 3), rule = "FREQ=YEARLY"))))
         p.inserted.last().run {
-            assertEquals(LocalDate.of(2026, 4, 3).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(), getAsLong(Events.DTSTART)); assertEquals("P1D", getAsString(Events.DURATION)); assertNull(getAsLong(Events.DTEND)); assertEquals("UTC", getAsString(Events.EVENT_TIMEZONE)); assertEquals(1, getAsInteger(Events.ALL_DAY)); assertEquals(1L, getAsLong(Events.CALENDAR_ID))
+            assertEquals(LocalDate(2026, 4, 3).startMillis(TimeZone.UTC), getAsLong(Events.DTSTART)); assertEquals("P1D", getAsString(Events.DURATION)); assertNull(getAsLong(Events.DTEND)); assertEquals("UTC", getAsString(Events.EVENT_TIMEZONE)); assertEquals(1, getAsInteger(Events.ALL_DAY)); assertEquals(1L, getAsLong(Events.CALENDAR_ID))
         }
-        real.change(77, CalendarEntry("e1", "Dinner", TODAY, "19:30"))
+        real.write("1", change = listOf("77" to CalendarEntry("e1", "Dinner", TODAY, "19:30")))
         p.changed!!.run { assertEquals(3_600_000L, getAsLong(Events.DTEND) - getAsLong(Events.DTSTART)); assertNull(getAsString(Events.RRULE)); assertFalse(containsKey(Events.CALENDAR_ID)); assertEquals(0, getAsInteger(Events.ALL_DAY)) }
-        real.remove(77); assertEquals("77", p.removed!!.lastPathSegment)
+        real.write("1", remove = listOf("77")); assertEquals("77", p.removed!!.lastPathSegment)
     }
 
     // ---- who an event is with ----
@@ -203,8 +204,8 @@ class CalendarAndContactsTest : ScreenTest() {
         val s = snap(person("a", "Arun Kumar"), person("c", "Meena Iyer"), Sample.item("i", "inter", "date" to TODAY.minusDays(1).toString(), "people" to listOf("c")))
         val list = listOf(event(1, "Tea with Arun", TODAY, "10:00"), event(2, "Tea with Arun", TODAY, "19:00"), event(3, "Meena", TODAY.minusDays(1), "10:00"), event(4, "Arun visits", TODAY), event(5, "Arun", TODAY.minusDays(3), "10:00"), event(6, "Arun and Meena", TODAY.minusDays(1), "11:00"), event(7, "Dentist", TODAY, "09:00"))
         val got = meetingsToLog(list, s, TODAY, "18:40", emptySet())
-        assertEquals(listOf(1L, 6L), got.map { it.event.id }); assertEquals(listOf("a"), got[1].people.map { it.id })
-        assertEquals(listOf(6L), meetingsToLog(list, s, TODAY, "18:40", setOf(list[0].key)).map { it.event.id })
+        assertEquals(listOf("1", "6"), got.map { it.event.id }); assertEquals(listOf("a"), got[1].people.map { it.id })
+        assertEquals(listOf("6"), meetingsToLog(list, s, TODAY, "18:40", setOf(list[0].key)).map { it.event.id })
     }
 
     // ---- contacts ----
@@ -249,35 +250,35 @@ class CalendarAndContactsTest : ScreenTest() {
         assertEquals(mapOf("name" to "Arun Kumar R"), contactChanges(c("phone" to "9840011111"), p("Arun Kumar R"), seen("Arun Kumar")))
     }
 
-    private fun picture(name: String, tone: Int): Uri {
+    private fun picture(name: String, tone: Int): String {
         val f = File(context.cacheDir, "$name.png"); f.outputStream().use { Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(tone) }.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        return Uri.fromFile(f)
+        return Uri.fromFile(f).toString()
     }
 
     @Test fun contactSyncEndToEnd() = runBlocking {
         allow()
         val items = LinkedHashMap<String, kotlinx.serialization.json.JsonObject>().apply { listOf(person("a", "Arun Kumar", "phone" to "9840011111", "notes" to "keep"), person("m", "Meena Iyer", "phone" to "9840022222", "photo" to "data:image/webp;base64,AAAA"), person("demo_z", "Zed", "phone" to "9840033333")).forEach { put(it.str("id"), it) } }
         app = testContainer(Start(items), phone = { it.copy(contactSync = true) })
-        fun book(vararg p: PhoneContact) { PhoneBook.read = { p.toList() } }
+        fun book(vararg p: PhoneContact) { TestPhone.book = { p.toList() } }
         val red = picture("red", 0xFFCC2222.toInt()); val blue = picture("blue", 0xFF2222CC.toInt())
         val meena = PhoneContact("2", "Meena Iyer", listOf("98400 22222"), photo = blue); val zed = PhoneContact("3", "Zed Z", listOf("98400 33333"), "z@z.z"); val new = PhoneContact("4", "Nobody Here", listOf("98400 44444"))
         book(PhoneContact("1", "Arun K", listOf("98400 11111"), "a@b.c", photo = red), meena, zed, new)
-        val done = ContactSync.run(context, app)!!
+        val done = ContactSync.run(app)!!
         assertEquals("1", done.name); s.contact("a")!!.run { assertEquals("a@b.c", email); assertTrue(photo.startsWith("data:image/webp")); assertEquals("Arun Kumar", name); assertEquals("keep", notes) }
         assertEquals("data:image/webp;base64,AAAA", s.contact("m")!!.photo); assertEquals("", s.contact("demo_z")!!.email); assertEquals(3, s.contacts.size)
-        assertNull(ContactSync.run(context, app))
+        assertNull(ContactSync.run(app))
 
         val first = s.contact("a")!!.photo
         book(PhoneContact("1", "Arun K", listOf("98400 77777"), "a@b.c", photo = blue), meena)
-        val second = ContactSync.run(context, app)!!; assertEquals("98400 77777", s.contact("a")!!.phone); assertNotEquals(first, s.contact("a")!!.photo)
+        val second = ContactSync.run(app)!!; assertEquals("98400 77777", s.contact("a")!!.phone); assertNotEquals(first, s.contact("a")!!.photo)
         // Undone stays undone.
-        second.undo!!(); assertEquals("9840011111", s.contact("a")!!.phone); assertNull(ContactSync.run(context, app)); assertEquals(1, phone().contactsChanged)
-        book(); assertNull(ContactSync.run(context, app)); assertEquals(2, ContactSync.links(app).first().size)
+        second.undo!!(); assertEquals("9840011111", s.contact("a")!!.phone); assertNull(ContactSync.run(app)); assertEquals(1, phone().contactsChanged)
+        book(); assertNull(ContactSync.run(app)); assertEquals(2, ContactSync.links(app).first().size)
 
         // Left alone, then given another contact.
-        ContactSync.choose(app, "a", null); book(PhoneContact("1", "Arun K", listOf("98400 88888"), "new@b.c"), meena); assertNull(ContactSync.run(context, app))
-        ContactSync.choose(app, "m", new); book(PhoneContact("4", "Nobody Here", listOf("98400 44444"), "n@n.n")); assertNotNull(ContactSync.run(context, app)); assertEquals("n@n.n", s.contact("m")!!.email); assertEquals("9840022222", s.contact("m")!!.phone)
-        app.repo.prefs.update { it.copy(contactSync = false) }; assertNull(ContactSync.run(context, app))
+        ContactSync.choose(app, "a", null); book(PhoneContact("1", "Arun K", listOf("98400 88888"), "new@b.c"), meena); assertNull(ContactSync.run(app))
+        ContactSync.choose(app, "m", new); book(PhoneContact("4", "Nobody Here", listOf("98400 44444"), "n@n.n")); assertNotNull(ContactSync.run(app)); assertEquals("n@n.n", s.contact("m")!!.email); assertEquals("9840022222", s.contact("m")!!.phone)
+        app.repo.prefs.update { it.copy(contactSync = false) }; assertNull(ContactSync.run(app))
     }
 
     // ---- screens ----
@@ -321,7 +322,7 @@ class CalendarAndContactsTest : ScreenTest() {
     private fun link(id: String) = runBlocking { ContactSync.links(app).first()[id] }
     @Test fun contactSyncScreen() {
         allow(); val selvi = Contact(Sample.items()["selvi"]!!)
-        PhoneBook.read = { listOf(PhoneContact("1", "Selvi Office", listOf(selvi.phone), "selvi@work.example"), PhoneContact("2", "Someone Else", listOf("90000 12345"))) }
+        TestPhone.book = { listOf(PhoneContact("1", "Selvi Office", listOf(selvi.phone), "selvi@work.example"), PhoneContact("2", "Someone Else", listOf("90000 12345"))) }
         open(Route.More, Route.ContactSettings); settle(); shot("csync_off")
         tap("Keep people up to date"); soon { s.contact("selvi")!!.email == "selvi@work.example" }; settle(); shot("csync_on")
         find("In your contacts as Selvi Office"); shot("csync_list"); tap("In your contacts as Selvi Office"); shot("csync_person"); tap("Choose another contact"); shot("csync_pick"); tap("Someone Else")
@@ -331,16 +332,16 @@ class CalendarAndContactsTest : ScreenTest() {
     /** For the README. */
     @Test fun pictures() {
         allow(); val people = Sample.items().values.filter { it.str("kind") == "contact" }.map(::Contact).filter { it.phone.length > 5 }
-        PhoneBook.read = { people.mapIndexed { i, c -> PhoneContact("$i", if (c.id == "karthik") "Karthik Sir" else c.name, listOf(c.phone), if (c.id == "meena") "meena@example.com" else "", if (c.id == "ravi") "1988-03-09" else "") } }
+        TestPhone.book = { people.mapIndexed { i, c -> PhoneContact("$i", if (c.id == "karthik") "Karthik Sir" else c.name, listOf(c.phone), if (c.id == "meena") "meena@example.com" else "", if (c.id == "ravi") "1988-03-09" else "") } }
         open(Route.More, Route.ContactSettings); settle(); tap("Keep people up to date"); soon { s.contact("ravi")!!.birthday.toString() == "1988-03-09" }; settle(); shot("show_csync")
     }
     @Test fun moreShowsBoth() { open(Route.More); find("Contact sync"); shot("more_sync"); rule.onNodeWithText("Google Calendar").assertExists() }
     @Test @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 2f) fun largeText() {
-        allow(); calendar.events = busyWeek(); PhoneBook.read = { listOf(PhoneContact("1", "Arun Office", listOf("98400 11111"))) }
+        allow(); calendar.events = busyWeek(); TestPhone.book = { listOf(PhoneContact("1", "Arun Office", listOf("98400 11111"))) }
         open(Route.More, Route.CalendarSettings, container = testContainer(Start(Sample.items()), phone = { it.copy(calendarShown = true, calendarTo = "1", contactSync = true) })); settle(); shot("gcal_large"); find("Birthdays and yearly days"); shot("gcal_large2")
     }
     @Test @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 2f) fun largeTextContacts() {
-        allow(); PhoneBook.read = { listOf(PhoneContact("1", "Arun Office", listOf("98400 11111"))) }
+        allow(); TestPhone.book = { listOf(PhoneContact("1", "Arun Office", listOf("98400 11111"))) }
         open(Route.More, Route.ContactSettings, container = testContainer(Start(Sample.items()), phone = { it.copy(contactSync = true, look = "ocean", theme = "dark") })); settle(); shot("csync_large"); find("1 of 10"); shot("csync_large2")
     }
 }
