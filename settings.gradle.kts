@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "SocialLink"
-include(":app")
+include(":app", ":desktopApp")
