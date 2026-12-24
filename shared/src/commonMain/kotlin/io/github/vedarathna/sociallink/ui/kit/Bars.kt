@@ -78,6 +78,7 @@ fun PersonBar(c: Contact, modifier: Modifier = Modifier, detail: String? = null,
                 if (w > 0f) drawRoundRect(fill, Offset(if (rtl) size.width - w else 0f, 0f), Size(w, size.height), CornerRadius(16.dp.toPx()))
             }
             .combinedClickable(taps, ripple(), onLongClickLabel = quickText, onLongClick = { nav.quick = c.id }, onClick = onClick)
+            .rightClick { nav.quick = c.id }
             .semantics { customActions = listOfNotNull(if (reachable) CustomAccessibilityAction(callText) { call(); true } else null, CustomAccessibilityAction(logText) { log(); true }) }
             .heightIn(min = 64.dp).padding(start = 12.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

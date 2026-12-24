@@ -40,7 +40,8 @@ fun AppearanceScreen() {
     val buzz = rememberBuzz()
     fun change(f: (PhoneSettings) -> PhoneSettings) { app.scope.launch { app.repo.prefs.update(f) } }
     val looks = Look.entries.filter { it != Look.PHONE || Look.phoneHasColors }
-    val perRow = if (LocalDensity.current.fontScale > 1.3f || windowWidth < 340) 1 else 2
+    // Three in a large window, so that the pictures keep the shape of a phone screen.
+    val perRow = if (LocalDensity.current.fontScale > 1.3f || windowWidth < 340) 1 else if (roomy) 3 else 2
     ListScreen(stringResource(Res.string.look_title), onBack = { nav.back() }) {
         item {
             TitledPanel(stringResource(Res.string.more_theme)) {
@@ -59,7 +60,7 @@ fun AppearanceScreen() {
                 }
             }
         }
-        item { Text(stringResource(Res.string.look_note), Modifier.padding(horizontal = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text(stringResource(Res.string.look_note), Modifier.padding(horizontal = textEdge), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 

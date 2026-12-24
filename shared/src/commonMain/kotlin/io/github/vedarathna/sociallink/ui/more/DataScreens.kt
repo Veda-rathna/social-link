@@ -1,5 +1,7 @@
 package io.github.vedarathna.sociallink.ui.more
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -67,10 +69,12 @@ fun YourDataScreen() {
                     }
                     google.error?.let { ErrorLine(it) }
                     if (google.busy || busy) Busy(stringResource(if (busy) Res.string.auth_working else Res.string.drive_connecting))
-                    if (phone.google.isEmpty() || phone.signInAgain)
-                        MainButton(stringResource(if (phone.signInAgain) Res.string.drive_again else Res.string.drive_connect), google.start, Modifier.fillMaxWidth(), enabled = !google.busy && !busy)
-                    else SoftButton(stringResource(Res.string.drive_now), { app.scope.launch { app.repo.syncNow() } }, Modifier.fillMaxWidth(), enabled = !sync.running && !busy)
-                    if (phone.google.isNotEmpty()) SoftButton(stringResource(Res.string.drive_disconnect), { leaving = true }, Modifier.fillMaxWidth(), enabled = !google.busy && !busy)
+                    Buttons {
+                        if (phone.google.isEmpty() || phone.signInAgain)
+                            MainButton(stringResource(if (phone.signInAgain) Res.string.drive_again else Res.string.drive_connect), google.start, Modifier.buttonWidth(), enabled = !google.busy && !busy)
+                        else SoftButton(stringResource(Res.string.drive_now), { app.scope.launch { app.repo.syncNow() } }, Modifier.buttonWidth(), enabled = !sync.running && !busy)
+                        if (phone.google.isNotEmpty()) SoftButton(stringResource(Res.string.drive_disconnect), { leaving = true }, Modifier.buttonWidth(), enabled = !google.busy && !busy)
+                    }
                 }
                 if (phone.google.isNotEmpty()) ItemRow(stringResource(Res.string.drive_clear), detail = stringResource(Res.string.drive_clear_detail), onClick = { if (!busy && !google.busy) clearing = true })
             }
@@ -141,8 +145,10 @@ private fun BackupPanel() {
     TitledPanel(stringResource(Res.string.backup_title)) {
         Column(CardPadding.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(Res.string.backup_text), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            SoftButton(stringResource(Res.string.backup_save), { if (!save(NewFile("social-link-backup-$today.json", "application/json") { backupText(data) })) nav.say(noApp) }, Modifier.fillMaxWidth())
-            SoftButton(stringResource(Res.string.backup_restore), { if (!pick()) nav.say(noApp) }, Modifier.fillMaxWidth())
+            Buttons {
+                SoftButton(stringResource(Res.string.backup_save), { if (!save(NewFile("social-link-backup-$today.json", "application/json") { backupText(data) })) nav.say(noApp) }, Modifier.buttonWidth())
+                SoftButton(stringResource(Res.string.backup_restore), { if (!pick()) nav.say(noApp) }, Modifier.buttonWidth())
+            }
         }
     }
     found?.let { f ->
@@ -156,10 +162,14 @@ fun HelpScreen() {
     val nav = LocalNav.current
     var open by rememberSaveable { mutableStateOf(listOf<Int>()) }
     val f = LocalApp.current.platform.features
+    val computer = !f.touch
     val questions = listOfNotNull(
         Res.string.help_q_call to Res.string.help_a_call, Res.string.help_q_remind to Res.string.help_a_remind, Res.string.help_q_reminder to Res.string.help_a_reminder, Res.string.help_q_offline to Res.string.help_a_offline,
+        (Res.string.w_help_q_contacts to Res.string.w_help_a_contacts).takeIf { f.contactFile },
         Res.string.help_q_whatsapp to Res.string.help_a_whatsapp, Res.string.help_q_family to Res.string.help_a_family, (Res.string.help_q_widget to Res.string.help_a_widget).takeIf { f.widget },
-        (Res.string.help_q_quick to Res.string.help_a_quick).takeIf { f.touch }, (Res.string.help_q_gcal to Res.string.help_a_gcal).takeIf { f.calendar }, (Res.string.help_q_csync to Res.string.help_a_csync).takeIf { f.contacts }, (Res.string.help_q_share to Res.string.help_a_share).takeIf { f.shareInto }, Res.string.help_q_private to Res.string.help_a_private,
+        // The answer of a computer speaks of the right button and the keys, see Wording.
+        Res.string.help_q_quick to Res.string.help_a_quick, (Res.string.help_q_gcal to Res.string.help_a_gcal).takeIf { f.calendar }, (Res.string.help_q_csync to Res.string.help_a_csync).takeIf { f.contacts },
+        (Res.string.help_q_share to Res.string.help_a_share).takeIf { f.shareInto }, (Res.string.w_help_q_drop to Res.string.w_help_a_drop).takeIf { computer && !f.shareInto }, Res.string.help_q_private to Res.string.help_a_private,
     )
     ListScreen(stringResource(Res.string.help_title), onBack = { nav.back() }) {
         questions.forEachIndexed { i, (q, a) ->
@@ -174,6 +184,25 @@ fun HelpScreen() {
                     }
                     Reveal(shown) { Text(stringResource(a), Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
+            }
+        }
+        if (computer) item { Shortcuts() }
+    }
+}
+
+/** The keys of the desktop program, see shortcut() there. */
+@Composable
+private fun Shortcuts() {
+    val key = stringResource(Res.string.w_key_ctrl)
+    val shift = stringResource(Res.string.w_key_shift)
+    TitledPanel(stringResource(Res.string.w_keys_title), Modifier.padding(top = 12.dp)) {
+        listOf(
+            stringResource(Res.string.w_keys_pages) to "$key + " + stringResource(Res.string.w_keys_one_to_four), stringResource(Res.string.search_people) to "$key + F",
+            stringResource(Res.string.add_person) to "$key + N", stringResource(Res.string.add_note) to "$key + $shift + N", stringResource(Res.string.log_a_talk) to "$key + L", stringResource(Res.string.add_reminder) to "$key + R",
+        ).forEach { (what, keys) ->
+            Row(CardPadding.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(what, Modifier.weight(1f).padding(end = 12.dp), style = MaterialTheme.typography.bodyLarge)
+                Text(keys, Modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.labelLarge)
             }
         }
     }

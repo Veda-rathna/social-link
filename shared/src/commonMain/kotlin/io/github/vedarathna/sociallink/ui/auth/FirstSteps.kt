@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink.ui.auth
 
+import io.github.vedarathna.sociallink.ui.more.endButton
 import io.github.vedarathna.sociallink.time.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -49,7 +50,7 @@ internal fun FirstSteps() {
     }
     BackHandler(back != null) { back?.invoke() }
     AuthPage(back) {
-        if (back == null) Spacer(Modifier.height(24.dp))
+        if (back == null && !roomy) Spacer(Modifier.height(24.dp))
         if (!has) Text(stringResource(Res.string.step_count, now), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
         when (now) {
             1 -> Who(people, { people = it }) { step = if (people.isEmpty()) 3 else 2 }
@@ -58,6 +59,10 @@ internal fun FirstSteps() {
         }
     }
 }
+
+/** In a large window the buttons stand at the bottom of the card, at the same place on every step. */
+@Composable
+private fun ColumnScope.ToBottom() { if (roomy) Spacer(Modifier.weight(1f)) }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -91,10 +96,11 @@ private fun ColumnScope.Who(people: List<String>, onChange: (List<String>) -> Un
             FilledTonalIconButton({ add(typed); typed = "" }, Modifier.size(48.dp), enabled = typed.isNotBlank()) { Icon(Icons.Rounded.Add, stringResource(Res.string.step_add)) }
         }
     } else Text(stringResource(Res.string.step_full), style = MaterialTheme.typography.bodyMedium)
+    ToBottom()
     Spacer(Modifier.height(8.dp))
     // A name still in the box counts when continuing.
-    if (people.isNotEmpty() || typed.isNotBlank()) MainButton(stringResource(Res.string.step_continue), { add(typed); typed = ""; onNext() }, Modifier.fillMaxWidth())
-    else TextButton(onNext, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(Res.string.step_skip)) }
+    if (people.isNotEmpty() || typed.isNotBlank()) MainButton(stringResource(Res.string.step_continue), { add(typed); typed = ""; onNext() }, Modifier.endButton())
+    else TextButton(onNext, Modifier.endButton(0.dp).heightIn(min = 48.dp)) { Text(stringResource(Res.string.step_skip)) }
 }
 
 @Composable
@@ -109,7 +115,8 @@ private fun ColumnScope.HowOften(keep: String, onPick: (String) -> Unit, onNext:
             }
         }
     }
-    MainButton(stringResource(Res.string.step_continue), onNext, Modifier.fillMaxWidth())
+    ToBottom()
+    MainButton(stringResource(Res.string.step_continue), onNext, Modifier.endButton())
 }
 
 @Composable
@@ -139,7 +146,10 @@ private fun ColumnScope.Reminders(people: List<String>, keep: String) {
     TimeBox(clock(minute / 60, minute % 60), { v ->
         val (h, m) = v.split(':').map { it.toInt() }
         minute = h * 60 + m
-    }, stringResource(Res.string.step_time), canClear = false)
-    MainButton(stringResource(Res.string.step_turn_on), { if (app.platform.allowed(Permission.NOTIFICATIONS)) finish(true) else ask() }, Modifier.fillMaxWidth(), enabled = !finishing)
-    TextButton({ finish(false) }, Modifier.fillMaxWidth().heightIn(min = 48.dp), enabled = !finishing) { Text(stringResource(Res.string.step_not_now)) }
+    }, stringResource(Res.string.step_time), if (roomy) Modifier.width(240.dp) else Modifier, canClear = false)
+    val turnOn: @Composable (Modifier) -> Unit = { m -> MainButton(stringResource(Res.string.step_turn_on), { if (app.platform.allowed(Permission.NOTIFICATIONS)) finish(true) else ask() }, m, enabled = !finishing) }
+    val notNow: @Composable (Modifier) -> Unit = { m -> TextButton({ finish(false) }, m.heightIn(min = 48.dp), enabled = !finishing) { Text(stringResource(Res.string.step_not_now)) } }
+    ToBottom()
+    if (roomy) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically) { notNow(Modifier); turnOn(Modifier) }
+    else { turnOn(Modifier.fillMaxWidth()); notNow(Modifier.fillMaxWidth()) }
 }
