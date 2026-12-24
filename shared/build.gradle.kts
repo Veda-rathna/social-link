@@ -59,7 +59,7 @@ kotlin {
         commonTest.dependencies { implementation(kotlin("test")); implementation(libs.coroutines.test) }
         named("jvmCommonMain").dependencies { implementation(libs.okhttp) }
         named("skikoMain").dependencies { api(libs.sqlite.bundled) }
-        androidMain.dependencies { implementation(libs.sqlite.framework); implementation(libs.core) }
+        androidMain.dependencies { implementation(libs.sqlite.framework); implementation(libs.core); implementation(libs.activity.compose) }
     }
 }
 

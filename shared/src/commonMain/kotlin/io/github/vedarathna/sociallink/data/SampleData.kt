@@ -13,7 +13,7 @@ val Snapshot.hasSample: Boolean get() = contacts.any { it.id.startsWith(SAMPLE) 
 /**
  * Made-up people that show every feature: a family tree of four generations, all categories, talks of every type with times, missed calls,
  * reminders, events, birthdays, gifts, circles, photos and memories. Phone numbers are from the range Britain keeps for films, so nobody is called by mistake.
- * [root] is who the family belongs to, and [photo] gives a picture from assets/sample as text.
+ * [root] is who the family belongs to, and [photo] gives a picture from files/sample as text.
  */
 fun sampleItems(today: LocalDate, root: String = ME, photo: (String) -> String = { "" }): List<JsonObject> {
     val out = ArrayList<JsonObject>()
