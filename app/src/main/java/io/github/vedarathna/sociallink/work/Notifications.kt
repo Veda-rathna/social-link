@@ -18,6 +18,9 @@ import io.github.vedarathna.sociallink.MainActivity
 import io.github.vedarathna.sociallink.R
 import io.github.vedarathna.sociallink.data.Event
 import io.github.vedarathna.sociallink.data.PhoneSettings
+import io.github.vedarathna.sociallink.res.*
+import io.github.vedarathna.sociallink.ui.kit.text
+import org.jetbrains.compose.resources.StringResource
 
 internal object Notifications {
     const val DATES = "dates"
@@ -34,8 +37,8 @@ internal object Notifications {
 
     fun channels(context: Context) {
         val m = context.getSystemService(NotificationManager::class.java) ?: return
-        m.createNotificationChannels(listOf(DATES to R.string.channel_dates, EVENTS to R.string.channel_events, REMINDERS to R.string.channel_reminders, CATCH_UP to R.string.channel_catchup)
-            .map { NotificationChannel(it.first, context.getString(it.second), if (it.first == REMINDERS) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT) })
+        m.createNotificationChannels(listOf(DATES to Res.string.channel_dates, EVENTS to Res.string.channel_events, REMINDERS to Res.string.channel_reminders, CATCH_UP to Res.string.channel_catchup)
+            .map { NotificationChannel(it.first, text(it.second), if (it.first == REMINDERS) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT) })
     }
 
     fun allowed(context: Context): Boolean =
@@ -53,11 +56,11 @@ internal object Notifications {
         FLAGS,
     )
 
-    private fun contactAction(context: Context, label: Int, intent: Intent) =
-        NotificationCompat.Action(0, context.getString(label), PendingIntent.getActivity(context, 0, intent, FLAGS))
+    private fun contactAction(context: Context, label: StringResource, intent: Intent) =
+        NotificationCompat.Action(0, text(label), PendingIntent.getActivity(context, 0, intent, FLAGS))
 
-    private fun receiverAction(context: Context, label: Int, intent: Intent) =
-        NotificationCompat.Action(0, context.getString(label), PendingIntent.getBroadcast(context, 0, intent, FLAGS))
+    private fun receiverAction(context: Context, label: StringResource, intent: Intent) =
+        NotificationCompat.Action(0, text(label), PendingIntent.getBroadcast(context, 0, intent, FLAGS))
 
     /** [count] is all a locked phone shows when names are hidden. */
     private fun builder(context: Context, phone: PhoneSettings, channel: String, count: Int, title: String, text: String?): NotificationCompat.Builder {
@@ -65,7 +68,7 @@ internal object Notifications {
             .setAutoCancel(true).setCategory(Notification.CATEGORY_REMINDER)
         if (phone.namesOnLockScreen) return b.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         val hidden = NotificationCompat.Builder(context, channel).setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(context.resources.getQuantityString(R.plurals.private_count, count, count)).build()
+            .setContentTitle(text(Res.plurals.private_count, count, count)).build()
         return b.setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(hidden)
     }
 
@@ -74,14 +77,13 @@ internal object Notifications {
         if (!allowed(context)) return
         channels(context)
         val manager = NotificationManagerCompat.from(context)
-        val res = context.resources
         val children = summary.birthdays.isNotEmpty() || summary.person != null
         val count = summary.lines.size.coerceAtLeast(1)
         fun send(id: Int, b: NotificationCompat.Builder) =
             manager.notify(id, b.setGroup(GROUP).setGroupAlertBehavior(if (id == GROUP_ID || !children) NotificationCompat.GROUP_ALERT_ALL else NotificationCompat.GROUP_ALERT_SUMMARY).build())
 
         if (summary.lines.isNotEmpty()) {
-            val title = summary.lines.singleOrNull() ?: res.getQuantityString(R.plurals.things_today, count, count)
+            val title = summary.lines.singleOrNull() ?: text(Res.plurals.things_today, count, count)
             val text = if (summary.lines.size == 1) null else summary.lines.first()
             val channel = when { summary.birthdays.isNotEmpty() -> DATES; summary.person != null -> CATCH_UP; else -> EVENTS }
             fun lines() = builder(context, phone, channel, count, title, text).setContentIntent(openApp(context, "today")).apply {
@@ -95,18 +97,18 @@ internal object Notifications {
         for ((i, d) in summary.birthdays.withIndex()) {
             val c = d.contact
             val id = BIRTHDAY_ID + i
-            val b = builder(context, phone, DATES, 1, context.getString(R.string.notify_birthday, c.name), null).setContentIntent(openApp(context, "person/" + c.id))
-            if (c.phone.isNotBlank()) b.addAction(contactAction(context, R.string.send_wish, ContactActivity.wish(context, c.id, d.date.key, id)))
-            b.addAction(receiverAction(context, R.string.done, ActionReceiver.done(context, d.key, id)))
+            val b = builder(context, phone, DATES, 1, text(Res.string.notify_birthday, c.name), null).setContentIntent(openApp(context, "person/" + c.id))
+            if (c.phone.isNotBlank()) b.addAction(contactAction(context, Res.string.send_wish, ContactActivity.wish(context, c.id, d.date.key, id)))
+            b.addAction(receiverAction(context, Res.string.done, ActionReceiver.done(context, d.key, id)))
             send(id, b)
         }
         summary.person?.let { p ->
             val c = p.contact
-            val b = builder(context, phone, CATCH_UP, 1, context.getString(R.string.notify_catchup, c.name),
-                p.daysSince?.let { res.getQuantityString(R.plurals.last_talked, it, it) } ?: context.getString(R.string.no_talk))
+            val b = builder(context, phone, CATCH_UP, 1, text(Res.string.notify_catchup, c.name),
+                p.daysSince?.let { text(Res.plurals.last_talked, it, it) } ?: text(Res.string.no_talk))
                 .setContentIntent(openApp(context, "person/" + c.id))
-            if (c.phone.isNotBlank()) b.addAction(contactAction(context, R.string.call, ContactActivity.call(context, c.id, PERSON_ID)))
-            b.addAction(receiverAction(context, R.string.later, ActionReceiver.later(context, c.id, PERSON_ID)))
+            if (c.phone.isNotBlank()) b.addAction(contactAction(context, Res.string.call, ContactActivity.call(context, c.id, PERSON_ID)))
+            b.addAction(receiverAction(context, Res.string.later, ActionReceiver.later(context, c.id, PERSON_ID)))
             send(PERSON_ID, b)
         }
     }
@@ -118,8 +120,8 @@ internal object Notifications {
         channels(context)
         val id = REMINDER_ID + (e.id.hashCode() and 0xFFFFF)
         val b = builder(context, phone, REMINDERS, 1, e.title, who.ifEmpty { null }).setContentIntent(openApp(context, "event/" + e.id)).setPriority(NotificationCompat.PRIORITY_HIGH)
-            .addAction(receiverAction(context, R.string.done, ActionReceiver.remindDone(context, e.id, id)))
-            .addAction(receiverAction(context, R.string.tomorrow, ActionReceiver.remindTomorrow(context, e.id, id)))
+            .addAction(receiverAction(context, Res.string.done, ActionReceiver.remindDone(context, e.id, id)))
+            .addAction(receiverAction(context, Res.string.tomorrow, ActionReceiver.remindTomorrow(context, e.id, id)))
         NotificationManagerCompat.from(context).notify(id, b.build())
     }
 
@@ -129,8 +131,8 @@ internal object Notifications {
         if (!allowed(context)) return
         NotificationManagerCompat.from(context).notify(
             TEST_ID,
-            NotificationCompat.Builder(context, DATES).setSmallIcon(R.drawable.ic_notification).setContentTitle(context.getString(R.string.test_title))
-                .setContentText(context.getString(R.string.test_text)).setContentIntent(openApp(context, "today")).setAutoCancel(true).build(),
+            NotificationCompat.Builder(context, DATES).setSmallIcon(R.drawable.ic_notification).setContentTitle(text(Res.string.test_title))
+                .setContentText(text(Res.string.test_text)).setContentIntent(openApp(context, "today")).setAutoCancel(true).build(),
         )
     }
 }
