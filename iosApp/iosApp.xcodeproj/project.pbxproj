@@ -1,0 +1,625 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		07A0FF4CE960C9220DFCADC1 /* SocialLinkApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6FD50CEBAFEC675F2676D5E /* SocialLinkApp.swift */; };
+		0B747A413B3668CEBAB9BBD2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 39CAF6092000B560756F92E4 /* PrivacyInfo.xcprivacy */; };
+		13C003D74F5EBA0310B17865 /* SocialLinkWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54F2E99110A43578D93EDFB6 /* SocialLinkWidget.swift */; };
+		176676D072A64F069E4A50CC /* SocialLinkShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A31C536401D39FB627D35F9E /* SocialLinkShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		7745987AAAC93F506B78A87D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C7259E1C707383B8944C9174 /* Assets.xcassets */; };
+		78212861A00DCA2DD2F01EF1 /* SocialLinkWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5091BCE0555E662EDFC5D568 /* SocialLinkWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A104A9D090AF953648D560C1 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1FD1C03E90E5424E70AACF /* ShareViewController.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		406FDEAEB83A9A5E06CE736D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7ACB83D8938C84D988785EE3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = ABA1DB73190F2B13ECDF5C95;
+			remoteInfo = SocialLinkWidget;
+		};
+		69537BBF9AA09A392F73045E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7ACB83D8938C84D988785EE3 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C5414CC9812B652D18FC2A41;
+			remoteInfo = SocialLinkShare;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		1E5EDEC8743B06367703B318 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				78212861A00DCA2DD2F01EF1 /* SocialLinkWidget.appex in Embed Foundation Extensions */,
+				176676D072A64F069E4A50CC /* SocialLinkShare.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		37169E86F0A4A6EEA2DDC9B1 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		39CAF6092000B560756F92E4 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		3C1B623BC5C35C9F73AE3444 /* iosApp.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = iosApp.entitlements; sourceTree = "<group>"; };
+		4C1FD1C03E90E5424E70AACF /* ShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		5091BCE0555E662EDFC5D568 /* SocialLinkWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SocialLinkWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		54F2E99110A43578D93EDFB6 /* SocialLinkWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SocialLinkWidget.swift; sourceTree = "<group>"; };
+		5FA91427450911CA75D0B6DA /* SocialLinkShare.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = SocialLinkShare.entitlements; sourceTree = "<group>"; };
+		9B0F307CD30B5D4CADC0E6AA /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		9C6847A4D8B3DC5DCCD54465 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A31C536401D39FB627D35F9E /* SocialLinkShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SocialLinkShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B2EFDF5CA142EF69D0B341F6 /* iosApp.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C05F5E95800D0A1D7C18E36A /* Config.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		C7259E1C707383B8944C9174 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		D6FD50CEBAFEC675F2676D5E /* SocialLinkApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SocialLinkApp.swift; sourceTree = "<group>"; };
+		D8DAFA2F6845FE1E658B59CA /* SocialLinkWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = SocialLinkWidget.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0232958908BB6F5C6FEF00E2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4A7D11DDFEF69FFE65FD4126 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E78F53EADF8CC91C79859E4B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		20984D372DDD5260D8E8D843 /* SocialLinkWidget */ = {
+			isa = PBXGroup;
+			children = (
+				54F2E99110A43578D93EDFB6 /* SocialLinkWidget.swift */,
+				9C6847A4D8B3DC5DCCD54465 /* Info.plist */,
+				D8DAFA2F6845FE1E658B59CA /* SocialLinkWidget.entitlements */,
+			);
+			name = SocialLinkWidget;
+			path = SocialLinkWidget;
+			sourceTree = "<group>";
+		};
+		49FB600688C3569CA5D49776 /* iosApp */ = {
+			isa = PBXGroup;
+			children = (
+				D6FD50CEBAFEC675F2676D5E /* SocialLinkApp.swift */,
+				9B0F307CD30B5D4CADC0E6AA /* Info.plist */,
+				3C1B623BC5C35C9F73AE3444 /* iosApp.entitlements */,
+				C7259E1C707383B8944C9174 /* Assets.xcassets */,
+				39CAF6092000B560756F92E4 /* PrivacyInfo.xcprivacy */,
+			);
+			name = iosApp;
+			path = iosApp;
+			sourceTree = "<group>";
+		};
+		780F3438EAAA0700C97FE85B = {
+			isa = PBXGroup;
+			children = (
+				7BCCA0934711106D46937939 /* Products */,
+				880072EF64CC3EE3742CB6BA /* Configuration */,
+				49FB600688C3569CA5D49776 /* iosApp */,
+				20984D372DDD5260D8E8D843 /* SocialLinkWidget */,
+				9CF84918CE41EFEDBD96601E /* SocialLinkShare */,
+			);
+			sourceTree = "<group>";
+		};
+		7BCCA0934711106D46937939 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B2EFDF5CA142EF69D0B341F6 /* iosApp.app */,
+				5091BCE0555E662EDFC5D568 /* SocialLinkWidget.appex */,
+				A31C536401D39FB627D35F9E /* SocialLinkShare.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		880072EF64CC3EE3742CB6BA /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				C05F5E95800D0A1D7C18E36A /* Config.xcconfig */,
+			);
+			name = Configuration;
+			path = Configuration;
+			sourceTree = "<group>";
+		};
+		9CF84918CE41EFEDBD96601E /* SocialLinkShare */ = {
+			isa = PBXGroup;
+			children = (
+				4C1FD1C03E90E5424E70AACF /* ShareViewController.swift */,
+				37169E86F0A4A6EEA2DDC9B1 /* Info.plist */,
+				5FA91427450911CA75D0B6DA /* SocialLinkShare.entitlements */,
+			);
+			name = SocialLinkShare;
+			path = SocialLinkShare;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		120FB2BBCAB1DB3D2CDF315F /* iosApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DAC299ACFFB49AF3C0555A9D /* Build configuration list for PBXNativeTarget "iosApp" */;
+			buildPhases = (
+				A67EFD7E2D26F2C0423A7AFF /* Build Kotlin framework */,
+				3AAC841F138D6109D695F6F8 /* Sources */,
+				E78F53EADF8CC91C79859E4B /* Frameworks */,
+				7EFE189420EF18503D5ACFCC /* Resources */,
+				1E5EDEC8743B06367703B318 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				55D852200D93881B749B5928 /* PBXTargetDependency */,
+				79EB4BE9F9ED8C784039F6F7 /* PBXTargetDependency */,
+			);
+			name = iosApp;
+			productName = iosApp;
+			productReference = B2EFDF5CA142EF69D0B341F6 /* iosApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+		ABA1DB73190F2B13ECDF5C95 /* SocialLinkWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B65E0AFB2AE939E3DCEE7999 /* Build configuration list for PBXNativeTarget "SocialLinkWidget" */;
+			buildPhases = (
+				E83B1EC22B15AEA59D1180A2 /* Sources */,
+				0232958908BB6F5C6FEF00E2 /* Frameworks */,
+				AAB65AF3624FF70549278FDE /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SocialLinkWidget;
+			productName = SocialLinkWidget;
+			productReference = 5091BCE0555E662EDFC5D568 /* SocialLinkWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		C5414CC9812B652D18FC2A41 /* SocialLinkShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 111AED6C59FC1D37F83B26AC /* Build configuration list for PBXNativeTarget "SocialLinkShare" */;
+			buildPhases = (
+				E14C35329E87EFEA9479B06B /* Sources */,
+				4A7D11DDFEF69FFE65FD4126 /* Frameworks */,
+				BAEE520686767E1DDFF35942 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SocialLinkShare;
+			productName = SocialLinkShare;
+			productReference = A31C536401D39FB627D35F9E /* SocialLinkShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7ACB83D8938C84D988785EE3 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 9FD19A2FE1270D4041F1FF24 /* Build configuration list for PBXProject "iosApp" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 780F3438EAAA0700C97FE85B;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 100;
+			productRefGroup = 7BCCA0934711106D46937939 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				120FB2BBCAB1DB3D2CDF315F /* iosApp */,
+				ABA1DB73190F2B13ECDF5C95 /* SocialLinkWidget */,
+				C5414CC9812B652D18FC2A41 /* SocialLinkShare */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7EFE189420EF18503D5ACFCC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7745987AAAC93F506B78A87D /* Assets.xcassets in Resources */,
+				0B747A413B3668CEBAB9BBD2 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AAB65AF3624FF70549278FDE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BAEE520686767E1DDFF35942 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		A67EFD7E2D26F2C0423A7AFF /* Build Kotlin framework */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Kotlin framework";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping the Gradle build: OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED is YES\"\n  exit 0\nfi\ncd \"$SRCROOT/..\" && ./gradlew :shared:embedAndSignAppleFrameworkForXcode\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		3AAC841F138D6109D695F6F8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				07A0FF4CE960C9220DFCADC1 /* SocialLinkApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E14C35329E87EFEA9479B06B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A104A9D090AF953648D560C1 /* ShareViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E83B1EC22B15AEA59D1180A2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				13C003D74F5EBA0310B17865 /* SocialLinkWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		55D852200D93881B749B5928 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = SocialLinkWidget;
+			target = ABA1DB73190F2B13ECDF5C95 /* SocialLinkWidget */;
+			targetProxy = 406FDEAEB83A9A5E06CE736D /* PBXContainerItemProxy */;
+		};
+		79EB4BE9F9ED8C784039F6F7 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = SocialLinkShare;
+			target = C5414CC9812B652D18FC2A41 /* SocialLinkShare */;
+			targetProxy = 69537BBF9AA09A392F73045E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		11893B0174980FFA61B53A1D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C05F5E95800D0A1D7C18E36A /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 13;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.11.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		260B5BB8FFA0F4CB8CB9E746 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = C05F5E95800D0A1D7C18E36A /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 13;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.11.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		3F98B59674488EF27E44E9D8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = SocialLinkShare/SocialLinkShare.entitlements;
+				INFOPLIST_FILE = SocialLinkShare/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.vedarathna.sociallink.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		4CB103421F614971FC8ECDC4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = SocialLinkWidget/SocialLinkWidget.entitlements;
+				INFOPLIST_FILE = SocialLinkWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.vedarathna.sociallink.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		4F7C57A3ABA501D2A0B5A9F3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+				);
+				INFOPLIST_FILE = iosApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					SocialLinkShared,
+					"-lz",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.vedarathna.sociallink;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		626A5C28FC0D4761D637B6CC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = SocialLinkWidget/SocialLinkWidget.entitlements;
+				INFOPLIST_FILE = SocialLinkWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.vedarathna.sociallink.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		885AD616E38497AFD5451524 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = SocialLinkShare/SocialLinkShare.entitlements;
+				INFOPLIST_FILE = SocialLinkShare/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.vedarathna.sociallink.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		F2376D8030D031D2D1B15366 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)",
+				);
+				INFOPLIST_FILE = iosApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-framework",
+					SocialLinkShared,
+					"-lz",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.vedarathna.sociallink;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		111AED6C59FC1D37F83B26AC /* Build configuration list for PBXNativeTarget "SocialLinkShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3F98B59674488EF27E44E9D8 /* Release */,
+				885AD616E38497AFD5451524 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		9FD19A2FE1270D4041F1FF24 /* Build configuration list for PBXProject "iosApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				11893B0174980FFA61B53A1D /* Debug */,
+				260B5BB8FFA0F4CB8CB9E746 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B65E0AFB2AE939E3DCEE7999 /* Build configuration list for PBXNativeTarget "SocialLinkWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4CB103421F614971FC8ECDC4 /* Release */,
+				626A5C28FC0D4761D637B6CC /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		DAC299ACFFB49AF3C0555A9D /* Build configuration list for PBXNativeTarget "iosApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F2376D8030D031D2D1B15366 /* Release */,
+				4F7C57A3ABA501D2A0B5A9F3 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 7ACB83D8938C84D988785EE3 /* Project object */;
+}

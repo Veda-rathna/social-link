@@ -17,7 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlinx.datetime.LocalDate
 
-/** Plain JVM tests of the decisions in rules/Rules.kt. Same rules as the website. */
+/** Plain JVM tests of the decisions in rules/Rules.kt. */
 class RulesTest {
     private val today: LocalDate = LocalDate(2026, 12, 22)
 

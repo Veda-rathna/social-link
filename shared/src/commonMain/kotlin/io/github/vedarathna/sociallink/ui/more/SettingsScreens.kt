@@ -72,6 +72,14 @@ fun ReminderSettingsScreen() {
                 SwitchRow(stringResource(Res.string.set_digest), settings.digest, { share("digest" to it) }, stringResource(Res.string.set_digest_detail))
             }
         }
+        if (device.switches.isNotEmpty()) item {
+            Panel(Modifier.padding(bottom = CardGap), PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+                device.switches.forEach { s ->
+                    var on by remember(s.title) { mutableStateOf(s.get()) }
+                    SwitchRow(stringResource(s.title), on, { v -> if (s.set(v)) on = v else nav.say(text(Res.string.switch_failed)) }, stringResource(s.detail))
+                }
+            }
+        }
         if (denied || (phone.remindersOn && !allowed)) item {
             Panel(Modifier.padding(bottom = CardGap)) {
                 Text(stringResource(Res.string.set_blocked), style = MaterialTheme.typography.bodyLarge)

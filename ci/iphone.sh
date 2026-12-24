@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Builds the iPhone app with its keychain and app group rights, starts it in the simulator and takes pictures of its screens.
+# Then builds it for real iPhones, unsigned: it has to be signed before a phone accepts it.
+# Usage: ci/iphone.sh <output folder>
+set -euo pipefail
+out=$1
+mkdir -p "$out/pictures"
+out=$(cd "$out" && pwd)
+project=iosApp/iosApp.xcodeproj
+bundle=io.github.vedarathna.sociallink
+build=$(mktemp -d)
+
+xcodebuild -version
+phone=$(xcrun simctl list devices available -j | python3 -c '
+import json, sys
+phones = [d for os, ds in sorted(json.load(sys.stdin)["devices"].items()) if "iOS" in os for d in ds if d["name"] == "iPhone 17"]
+print(phones[-1]["udid"])')
+xcrun simctl boot "$phone" &
+
+xcodebuild -project "$project" -scheme iosApp -configuration Debug -sdk iphonesimulator \
+  -destination "id=$phone" -derivedDataPath "$build" \
+  -resultBundlePath "$out/pictures/simulator.xcresult" \
+  CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build >"$out/pictures/simulator-build.log" 2>&1 || {
+    grep -E 'error:|FAILED' "$out/pictures/simulator-build.log" | sort -u | head -80
+    exit 1
+  }
+wait
+xcrun simctl bootstatus "$phone"
+app=$(find "$build/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
+xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100
+
+for look in light dark; do
+  xcrun simctl ui "$phone" appearance "$look"
+  for tab in welcome today people calendar more; do
+    xcrun simctl uninstall "$phone" "$bundle" 2>/dev/null || true
+    xcrun simctl install "$phone" "$app"
+    if [ "$tab" = welcome ]; then
+      started=$(xcrun simctl launch "$phone" "$bundle")
+    else
+      started=$(SIMCTL_CHILD_SOCIALLINK_SAMPLE=1 SIMCTL_CHILD_SOCIALLINK_TAB=$tab xcrun simctl launch "$phone" "$bundle")
+    fi
+    sleep 8
+    xcrun simctl io "$phone" screenshot "$out/pictures/$tab-$look.png"
+    # A simulator app is an ordinary Mac process, so its number tells whether it is still running.
+    if ! kill -0 "${started##* }" 2>/dev/null; then
+      echo "The app closed by itself on: $tab ($look)"
+      sleep 5
+      find ~/Library/Logs/DiagnosticReports -name '*.ips' -mmin -2 -exec cp {} "$out/pictures/" \;
+      exit 1
+    fi
+  done
+done
+
+xcodebuild -project "$project" -scheme iosApp -configuration Release -sdk iphoneos \
+  -destination generic/platform=iOS -derivedDataPath "$build" \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build >"$out/pictures/iphone-build.log" 2>&1 || {
+    grep -E 'error:|FAILED' "$out/pictures/iphone-build.log" | sort -u | head -80
+    exit 1
+  }
+mkdir -p "$build/Payload"
+cp -R "$(find "$build/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)" "$build/Payload/"
+(cd "$build" && zip -qry "$out/SocialLink-unsigned.ipa" Payload)

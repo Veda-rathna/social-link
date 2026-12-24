@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import io.github.vedarathna.sociallink.platform.Answer
 import io.github.vedarathna.sociallink.platform.Permission
 import io.github.vedarathna.sociallink.res.*
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +52,7 @@ fun ContactSettingsScreen() {
         busy = true
         app.scope.launch { try { before(); val done = ContactSync.run(app); if (done != null) nav.say(done) else if (!quiet) nav.say(same) } finally { busy = false } }
     }
+    val another = app.platform.pickers.permission(Permission.CONTACTS) { if (it == Answer.YES) { allowed = true; turn++; check() } }
     val people = remember(data) { data.contacts.filter { !it.id.startsWith(SAMPLE) } }
     val matched = remember(people, book, links) { if (book == null) emptyMap() else matchContacts(people, book!!, links) }
     // Those without a contact come first, because only they may need the user.
@@ -72,7 +74,8 @@ fun ContactSettingsScreen() {
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    SoftButton(stringResource(Res.string.csync_check), { check() }, Modifier.fillMaxWidth().padding(bottom = 8.dp), icon = Icons.Rounded.Sync, enabled = !busy)
+                    if (app.platform.features.contactFile) SoftButton(stringResource(Res.string.import_other_file), { another() }, Modifier.fillMaxWidth().padding(bottom = 8.dp), icon = Icons.Rounded.Contacts, enabled = !busy)
+                    else SoftButton(stringResource(Res.string.csync_check), { check() }, Modifier.fillMaxWidth().padding(bottom = 8.dp), icon = Icons.Rounded.Sync, enabled = !busy)
                 }
             }
         }

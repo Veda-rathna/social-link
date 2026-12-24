@@ -7,7 +7,7 @@
 **Remember who to call, get in touch, and keep what you talked about.**<br>
 A personal contact app, fully native, built with Kotlin and Jetpack Compose.
 
-[![Version](https://img.shields.io/badge/version-0.11.0-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link-android/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.11.0-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=12271d)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=12271d)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=12271d)](https://developer.android.com/compose)
@@ -126,7 +126,7 @@ are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#look).
 
 ## Download
 
-Get the latest signed build from the [**Releases**](https://github.com/Veda-rathna/social-link-android/releases/latest) page.
+Get the latest signed build from the [**Releases**](https://github.com/Veda-rathna/social-link/releases/latest) page.
 
 | File | Use it to |
 | :-- | :-- |
@@ -140,19 +140,19 @@ Every version is signed with the same key, so a new one installs as an update an
 
 | Version | Highlights |
 | :-- | :-- |
-| [**0.11.0**](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.11.0) | No account and no server: your data on your phone, and a copy in your own Google Drive |
-| [0.10.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.10.0) | Google Calendar, and people kept up to date from your contacts |
-| [0.9.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.9.0) | Circle badges, starred people, swipes, shortcuts, sharing into the app, and a steady family tree |
-| [0.8.1](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.8.1) | A family tree with branches and portraits, and sample data |
-| [0.8.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.8.0) | Family tree |
-| [0.7.1](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.7.1) | Equal buttons on Today, theme colours everywhere, + and Save within thumb reach |
-| [0.7.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.7.0) | Import from contacts, photos, themes, call times and a new birthday picker |
-| [0.6.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.6.0) | Name bars, in light and dark |
-| [0.5.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.5.0) | A calm new look |
-| [0.4.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.4.0) | Smoother pages with room for long names |
-| [0.3.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.3.0) | Livelier design |
-| [0.2.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.2.0) | Reminders, notes, visiting card scan and a filter on Today |
-| [0.1.0](https://github.com/Veda-rathna/social-link-android/releases/tag/v0.1.0) | The first version |
+| [**0.11.0**](https://github.com/Veda-rathna/social-link/releases/tag/v0.11.0) | No account and no server: your data on your phone, and a copy in your own Google Drive |
+| [0.10.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.10.0) | Google Calendar, and people kept up to date from your contacts |
+| [0.9.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.9.0) | Circle badges, starred people, swipes, shortcuts, sharing into the app, and a steady family tree |
+| [0.8.1](https://github.com/Veda-rathna/social-link/releases/tag/v0.8.1) | A family tree with branches and portraits, and sample data |
+| [0.8.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.8.0) | Family tree |
+| [0.7.1](https://github.com/Veda-rathna/social-link/releases/tag/v0.7.1) | Equal buttons on Today, theme colours everywhere, + and Save within thumb reach |
+| [0.7.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.7.0) | Import from contacts, photos, themes, call times and a new birthday picker |
+| [0.6.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.6.0) | Name bars, in light and dark |
+| [0.5.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.5.0) | A calm new look |
+| [0.4.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.4.0) | Smoother pages with room for long names |
+| [0.3.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.3.0) | Livelier design |
+| [0.2.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.2.0) | Reminders, notes, visiting card scan and a filter on Today |
+| [0.1.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.1.0) | The first version |
 
 </details>
 
@@ -171,8 +171,8 @@ Every version is signed with the same key, so a new one installs as an update an
 > You need **JDK 21** and the **Android SDK** with platform 37.2.
 
 ```bash
-git clone https://github.com/Veda-rathna/social-link-android.git
-cd social-link-android
+git clone https://github.com/Veda-rathna/social-link.git
+cd social-link
 echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 
 ./gradlew :app:testDebugUnitTest :app:assembleDebug      # test, then build a debug APK

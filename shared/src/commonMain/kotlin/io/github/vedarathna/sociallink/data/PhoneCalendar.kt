@@ -37,4 +37,6 @@ interface PhoneCalendar : CalendarSource {
     fun show(e: PhoneEvent): Boolean
     /** Says when something in the calendars changed. */
     fun changes(): Flow<Unit> = emptyFlow()
+    /** [entries] as a calendar file that other programs can read. Only with Features.calendarFile. */
+    fun asFile(entries: List<CalendarEntry>): String = ""
 }
