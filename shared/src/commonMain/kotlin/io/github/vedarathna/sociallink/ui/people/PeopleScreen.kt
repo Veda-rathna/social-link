@@ -191,7 +191,7 @@ fun PeopleScreen() {
         }
     }
 
-    if (filterOpen) ModalBottomSheet({ filterOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    if (filterOpen) Overlay({ filterOpen = false }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
             SectionTitle(stringResource(Res.string.people_category))
             val used = rules.settings.catOrder.filter { cat -> data.contacts.any { cat in it.cats } }
@@ -209,7 +209,7 @@ fun PeopleScreen() {
         }
     }
 
-    if (citiesOpen) ModalBottomSheet({ citiesOpen = false }) {
+    if (citiesOpen) Overlay({ citiesOpen = false }, full = false) {
         val cities = data.contacts.map { it.city.trim() }.filter { it.isNotEmpty() }.groupBy { it.lowercase() }.values.sortedBy { it.first().lowercase() }
         LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             item { SectionTitle(stringResource(Res.string.people_ready_city)) }

@@ -74,16 +74,19 @@ fun ListScreen(
     if (onBack == null) TopOnTabTap(state)
     ScreenBar(title, subtitle, onBack, actions)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), state, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace), content = content)
+        LazyColumn(Modifier.pageWidth().fillMaxSize(), state, contentPadding = pagePadding(), content = content)
+        ScrollBar(state, Modifier.align(Alignment.CenterEnd))
     }
 }
 
 /** The bar at the top of a screen. Handles the status bar. */
 @Composable
-fun ScreenBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) =
-    Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = if (onBack == null) 20.dp else 4.dp, end = 4.dp).heightIn(min = if (onBack == null) 72.dp else 64.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.back)) }
-        Column(Modifier.weight(1f).padding(vertical = 8.dp, horizontal = if (onBack == null) 0.dp else 4.dp)) {
+fun ScreenBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
+    // In a large window the bar is as wide as the page below it, and the arrow stands in the margin.
+    val large = roomy
+    Row((if (large) Modifier.fillMaxWidth().wrapContentWidth().pageWidth().padding(horizontal = pageMargin).padding(top = 16.dp) else Modifier).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = if (large) 0.dp else if (onBack == null) 20.dp else 4.dp, end = if (large) 0.dp else 4.dp).heightIn(min = if (onBack == null) 72.dp else 64.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) IconButton(onBack, if (large) Modifier.offset(x = (-12).dp) else Modifier) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.back)) }
+        Column(Modifier.weight(1f).padding(vertical = 8.dp, horizontal = if (large || onBack == null) 0.dp else 4.dp)) {
             // The title of a tab gets smaller before it is cut off.
             if (onBack == null) BasicText(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall.copy(color = MaterialTheme.colorScheme.onBackground), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 autoSize = TextAutoSize.StepBased(12.sp, MaterialTheme.typography.displaySmall.fontSize, 1.sp))
@@ -92,9 +95,10 @@ fun ScreenBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = n
         }
         actions()
     }
+}
 
-/** True when a screen is tall enough for a bar with its main button at the bottom, where a thumb reaches. */
-val roomForBottomButton @Composable get() = windowHeight >= 480
+/** True when a screen is tall enough for a bar with its main button at the bottom, where a thumb reaches. A mouse finds it at the top. */
+val roomForBottomButton @Composable get() = windowHeight >= 480 && !roomy
 
 /** Tells the app where a button at the bottom is, so that a message like "Saved" appears above it. */
 @Composable
@@ -124,8 +128,9 @@ fun BottomButton(text: String, onClick: () -> Unit, enabled: Boolean = true) =
 @Composable
 fun FormScreen(title: String, onClose: () -> Unit, onSave: () -> Unit, saveEnabled: Boolean = true, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxSize().imePadding()) {
     val low = roomForBottomButton
-    Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = 4.dp, end = 12.dp).heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClose) { Icon(Icons.Rounded.Close, stringResource(Res.string.close)) }
+    val large = roomy
+    Row((if (large) Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = MaxContentWidth).padding(horizontal = 16.dp).padding(top = 16.dp) else Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(start = 4.dp, end = 12.dp)).fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClose, if (large) Modifier.offset(x = (-12).dp) else Modifier) { Icon(Icons.Rounded.Close, stringResource(Res.string.close)) }
         Text(title, Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (!low) MainButton(stringResource(Res.string.save), onSave, enabled = saveEnabled)
     }

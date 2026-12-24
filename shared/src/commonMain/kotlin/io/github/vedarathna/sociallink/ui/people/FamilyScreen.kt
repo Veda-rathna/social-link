@@ -433,7 +433,7 @@ private fun ChooseSheet(title: String, people: List<String>, onClose: () -> Unit
     var q by rememberSaveable { mutableStateOf("") }
     val typed = q.trim()
     val list = remember(typed, people) { people.filter { id -> typed.isEmpty() || (data.contact(id)?.let { it.name + " " + it.nick } ?: you).contains(typed, true) } }
-    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    Overlay(onClose) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f).padding(horizontal = 16.dp).imePadding()) {
             SheetTitle(title)
             TextBox(q, { q = it }, stringResource(if (onNew != null) Res.string.family_name else Res.string.search_people), Modifier.padding(top = 12.dp), maxLength = 80)

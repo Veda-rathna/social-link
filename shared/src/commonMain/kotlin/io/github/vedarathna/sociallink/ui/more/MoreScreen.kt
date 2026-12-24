@@ -126,7 +126,7 @@ private fun Entry(icon: ImageVector, title: StringResource, detail: String?, onC
         trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
 
 @Composable
-private fun syncText(s: SyncState, phone: PhoneSettings): String = when {
+internal fun syncText(s: SyncState, phone: PhoneSettings): String = when {
     phone.google.isEmpty() -> stringResource(Res.string.more_saved_phone)
     phone.signInAgain -> stringResource(Res.string.drive_again_text)
     s.running -> stringResource(Res.string.more_saving)

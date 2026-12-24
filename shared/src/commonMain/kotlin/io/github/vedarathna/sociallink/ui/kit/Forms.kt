@@ -131,7 +131,7 @@ fun PeoplePicker(selected: List<String>, single: Boolean = false, exclude: Set<S
     var q by rememberSaveable { mutableStateOf("") }
     var chosen by rememberSaveable { mutableStateOf(selected) }
     val list = remember(q, data) { data.contacts.filter { it.id !in exclude && (q.isBlank() || it.name.contains(q.trim(), true) || it.nick.contains(q.trim(), true)) } }
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    Overlay(onDismiss) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f).padding(horizontal = 16.dp).imePadding()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextBox(q, { q = it }, stringResource(Res.string.search_people), Modifier.weight(1f))

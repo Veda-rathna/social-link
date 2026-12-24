@@ -109,7 +109,7 @@ private fun LinkSheet(c: Contact, now: PhoneContact?, link: ContactLink?, book: 
         MainButton(stringResource(if (now == null) Res.string.csync_choose else Res.string.csync_other), { picking = true }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Contacts)
         if (link?.off != true) SoftButton(stringResource(Res.string.csync_stop), { onChange { ContactSync.choose(app, c.id, null) } }, Modifier.fillMaxWidth(), icon = Icons.Rounded.LinkOff)
         else SoftButton(stringResource(Res.string.csync_auto), { onChange { ContactSync.reset(app, c.id) } }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Sync)
-    } else ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    } else Overlay(onClose) {
         val list = remember(q, book) { book.filter { q.isBlank() || it.name.contains(q.trim(), true) || it.phones.any { n -> n.filter(Char::isDigit).contains(q.filter(Char::isDigit).ifEmpty { "-" }) } } }
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f).padding(horizontal = 16.dp).imePadding()) {
             TextBox(q, { q = it }, stringResource(Res.string.csync_search))

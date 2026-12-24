@@ -172,7 +172,7 @@ private fun DaysSheet(c: Cat, current: Int, onDismiss: () -> Unit, onPick: (Int)
     val presets = listOf(0, 7, 14, 30)
     var custom by rememberSaveable { mutableStateOf(if (current in presets) "" else current.toString()) }
     val typed = custom.toIntOrNull()?.takeIf { it in 1..365 }
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    Overlay(onDismiss) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(c.label, style = MaterialTheme.typography.titleLarge)
             Choices(presets, current, { keepText(it) }, onPick)
