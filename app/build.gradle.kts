@@ -64,7 +64,7 @@ android {
     }
     testOptions.unitTests {
         isIncludeAndroidResources = true
-        all { it.maxHeapSize = "3g"; it.maxParallelForks = 3 }
+        all { it.maxHeapSize = "2g"; it.maxParallelForks = 4 }
     }
 }
 

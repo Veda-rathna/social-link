@@ -43,7 +43,7 @@ Makes "Social Link Test", which stands beside the normal app with its own data, 
 ./gradlew :app:testDebugUnitTest :shared:desktopTest :desktopApp:test
 ```
 
-The tests run on the computer, without a phone or an emulator. Many of them also draw the real screens and save them in `app/build/shots/`. Open those pictures to check the layout. GitHub runs the same tests on every push to `main` and keeps the pictures with the run.
+The tests run on the computer, without a phone or an emulator. Many of them also draw the real screens and save them in `app/build/shots/`. Open those pictures to check the layout. While you work, run only the tests you need, such as `./gradlew :app:testDebugUnitTest --tests '*TodayTest'`, and all of them once at the end. `python3 ci/slowest-tests.py` then lists the slowest ones. GitHub runs the same tests on every push to `main` and keeps the pictures with the run.
 
 ## Windows, Linux and Mac
 
@@ -62,8 +62,10 @@ The icons in `packaging/icons/` come from the Android icon. To draw them again: 
 
 The workflow "All platforms" builds the app, installs it, starts it and keeps pictures of its screens with the run. Mac time costs about ten times as much of the free allowance as Linux time, so choose what to run:
 
-- Write `[test linux]`, `[test windows]`, `[test mac]`, `[test iphone]` or `[test all]` in the message of the last commit of a push. Add `[keep files]` to keep the installers with the run. Add `[iphone file]` to also build the unsigned file for real iPhones.
+- Write `[test linux]`, `[test windows]`, `[test mac]`, `[test iphone]` or `[test all]` in the message of the last commit of a push. Add `[keep files]` to keep the installers with the run. `[iphone file]` builds the unsigned file for real iPhones, on a Mac of its own.
 - Or open Actions > All platforms > Run workflow. This works once the workflow is on `main`.
+
+The workflow "Saved parts" keeps the downloaded and prepared parts on `main`, where every branch can use them. It runs when a version in `gradle/` changes, and every few days so that GitHub does not drop them. A run that finds no saved parts takes much longer, most of all for the iPhone.
 
 The scripts are in `ci/`. They start the app with these settings:
 

@@ -3,12 +3,12 @@ name: All platforms
 # Builds, installs and starts the app on Windows, Linux, Mac and iPhone. Android has its own workflow.
 #
 # Mac and Windows minutes cost much more of the free allowance than Linux ones, so nothing here runs by itself
-# except the Linux job on pull requests. To start a run, either
+# except the Linux job on pull requests. saved-parts.yml keeps the downloaded parts ready for all of these jobs. To start a run, either
 #   - write one or more of these in the message of the last commit you push:
 #     [test linux] [test windows] [test mac] [test iphone] [test all]
 #     Add [keep files] to keep the installers with the run for 3 days. They are about 100 MB each, and the free
 #     plan stores 500 MB.
-#     Add [iphone file] to also build the file for real iPhones; it takes about 8 Mac minutes more.
+#     [iphone file] builds the file for real iPhones, on a Mac of its own.
 #   - or, once this file is on main: Actions > All platforms > Run workflow.
 
 on:
@@ -40,12 +40,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: "21", cache: gradle }
+        with: { distribution: temurin, java-version: "21", cache: gradle, cache-dependency-path: "gradle/**" }
       - name: Tools for the packages and the pictures
         run: sudo apt-get update -q && sudo apt-get install -yq rpm fakeroot xvfb imagemagick
       - name: Unit tests
         timeout-minutes: 15
         run: ./gradlew :shared:desktopTest :desktopApp:test
+      - name: Time of each test
+        if: "!cancelled()"
+        run: python3 ci/slowest-tests.py
       - name: Build the installer
         if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
         id: installer
@@ -53,12 +56,16 @@ jobs:
           ORG_GRADLE_PROJECT_googleDesktopClientId: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
           ORG_GRADLE_PROJECT_googleDesktopClientSecret: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
         run: ./gradlew :desktopApp:packageDistributionForCurrentOS
-      - name: Install and start it
+      - name: Install and start it, on Ubuntu and on Fedora
         if: "!cancelled() && steps.installer.outcome == 'success'"
-        run: ci/desktop-linux.sh desktopApp/build/compose/binaries/main/deb/*.deb pictures
-      - name: Install and start it on Fedora
-        if: "!cancelled() && steps.installer.outcome == 'success'"
-        run: ci/desktop-fedora.sh desktopApp/build/compose/binaries/main/rpm/*.rpm pictures
+        run: |
+          mkdir -p pictures
+          ci/desktop-fedora.sh desktopApp/build/compose/binaries/main/rpm/*.rpm pictures >fedora.txt 2>&1 & fedora=$!
+          failed=0
+          ci/desktop-linux.sh desktopApp/build/compose/binaries/main/deb/*.deb pictures || { echo "Failed on Ubuntu"; failed=1; }
+          wait $fedora || { echo "Failed on Fedora"; failed=1; }
+          echo "::group::Fedora"; cat fedora.txt; echo "::endgroup::"
+          exit $failed
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: linux-pictures, path: pictures, retention-days: 3, if-no-files-found: ignore }
@@ -84,10 +91,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: "21", cache: gradle }
+        with: { distribution: temurin, java-version: "21", cache: gradle, cache-dependency-path: "gradle/**" }
       - name: Unit tests
         timeout-minutes: 15
         run: ./gradlew :shared:desktopTest :desktopApp:test
+      - name: Time of each test
+        if: "!cancelled()"
+        run: python3 ci/slowest-tests.py
       - name: Build the installer
         if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
         id: installer
@@ -125,10 +135,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: "21", cache: gradle }
+        with: { distribution: temurin, java-version: "21", cache: gradle, cache-dependency-path: "gradle/**" }
       - name: Unit tests
         timeout-minutes: 15
         run: ./gradlew :desktopApp:test
+      - name: Time of each test
+        if: "!cancelled()"
+        run: python3 ci/slowest-tests.py
       - name: Build the installer
         if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
         id: installer
@@ -163,30 +176,53 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: "21", cache: gradle }
+        with: { distribution: temurin, java-version: "21", cache: gradle, cache-dependency-path: "gradle/**" }
       - uses: actions/cache@v6
         with:
           path: ~/.konan
           key: konan-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Unit tests on the simulator
-        run: ./gradlew :shared:iosSimulatorArm64Test
+        # It also makes the part that the app needs in the next step, while everything for it is still loaded.
+        run: ./gradlew --continue :shared:iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64
+      - name: Time of each test
+        if: "!cancelled()"
+        run: python3 ci/slowest-tests.py
       - name: Build the app and start it
         if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
         env: # Empty until the owner saves it, see docs/IPHONE.md.
           GOOGLE_IOS_CLIENT_ID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
-        run: ci/iphone.sh iphone ${{ (inputs.iphone || contains(github.event.head_commit.message, '[iphone file]')) && 'file' || '' }}
+        run: ci/iphone.sh simulator iphone
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: iphone-pictures, path: iphone/pictures, retention-days: 3, if-no-files-found: ignore }
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: iphone-test-results, path: shared/build/test-results/iosSimulatorArm64Test, retention-days: 3, if-no-files-found: ignore }
+
+  iphone-file:
+    if: inputs.iphone || contains(github.event.head_commit.message, '[iphone file]')
+    runs-on: macos-26
+    timeout-minutes: 70
+    concurrency: { group: "iphone-file-${{ github.event_name }}-${{ github.ref }}", cancel-in-progress: true }
+    steps: # It only reads the saved parts. Its own are not enough for the jobs that run tests.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21", cache: gradle, cache-dependency-path: "gradle/**", cache-read-only: true }
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Build the file
+        env: # Empty until the owner saves it, see docs/IPHONE.md.
+          GOOGLE_IOS_CLIENT_ID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
+        run: ci/iphone.sh file iphone
       - uses: actions/upload-artifact@v7
-        if: "!cancelled()"
+        if: failure()
+        with: { name: iphone-file-log, path: iphone/*.log, retention-days: 3, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
         with:
           name: iphone-unsigned
           path: |
             iphone/*.ipa
           retention-days: 3
-          if-no-files-found: ignore
           compression-level: 0

@@ -1,0 +1,56 @@
+name: Saved parts
+
+# A run can only use saved parts from its own branch or from main. Nothing else saves them on main for Windows, Linux and Mac,
+# so without this every new branch downloads and prepares everything again. On an iPhone run that is most of the time.
+#
+# GitHub drops parts that nobody has used for 7 days. Looking them up counts as using them, so the runs on a schedule
+# take under a minute while the parts are still there.
+
+on:
+  push:
+    branches: [main]
+    paths: ["gradle/**", ".github/workflows/saved-parts.yml"]
+  schedule:
+    - cron: "20 3 */5 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: { group: saved-parts, cancel-in-progress: true }
+
+jobs:
+  save:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, tasks: ":shared:desktopTest :desktopApp:test :desktopApp:packageDistributionForCurrentOS" }
+          - { os: windows-latest, tasks: ":shared:desktopTest :desktopApp:test :desktopApp:packageDistributionForCurrentOS" }
+          # One Mac for both the Mac and the iPhone job, because they share the saved parts.
+          - { os: macos-26, tasks: ":desktopApp:test :desktopApp:packageDistributionForCurrentOS :shared:iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64 :shared:linkReleaseFrameworkIosArm64" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      # The same settings as in platforms.yml, or the jobs there do not find these parts.
+      - uses: actions/setup-java@v6
+        id: java
+        with: { distribution: temurin, java-version: "21", cache: gradle, cache-dependency-path: "gradle/**" }
+      - uses: actions/cache@v6
+        id: konan
+        if: runner.os == 'macOS'
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Tools for the packages
+        if: runner.os == 'Linux' && steps.java.outputs.cache-hit != 'true'
+        run: sudo apt-get update -q && sudo apt-get install -yq rpm fakeroot
+      - name: Download and prepare everything
+        if: steps.java.outputs.cache-hit != 'true' || (runner.os == 'macOS' && steps.konan.outputs.cache-hit != 'true')
+        run: ./gradlew ${{ matrix.tasks }}
+      - name: Let go of the downloaded parts, so that they can be saved
+        run: ./gradlew --stop
