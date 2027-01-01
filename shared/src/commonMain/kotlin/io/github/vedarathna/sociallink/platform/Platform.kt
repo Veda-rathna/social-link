@@ -100,8 +100,8 @@ class PickedFile(val name: String, /** The content, or null when it cannot be re
 fun interface Start { operator fun invoke(): Boolean }
 fun interface StartWith<T> { operator fun invoke(value: T): Boolean }
 
-/** A text file to save. [text] is made in the background, once a place was chosen. */
-class NewFile(val name: String, val mime: String, val text: () -> String)
+/** A file to save. [bytes] is called in the background, once a place was chosen. */
+class NewFile(val name: String, val mime: String, val bytes: suspend () -> ByteArray)
 
 /**
  * Windows of the system in which the person picks something. Each function is called while a screen is drawn, and what it returns opens the window.

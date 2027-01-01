@@ -175,7 +175,7 @@ private class IosPickers(private val book: IosPhoneBook, private val learnNotifi
         val scope = rememberCoroutineScope()
         val done by rememberUpdatedState(onDone)
         // iOS wants the finished file before it asks for a place.
-        return remember { StartWith { f -> scope.launch { done(Files.save(f.name, withContext(Dispatchers.Default) { f.text().encodeToByteArray() })) }; true } }
+        return remember { StartWith { f -> scope.launch { done(Files.save(f.name, withContext(Dispatchers.Default) { f.bytes() })) }; true } }
     }
 
     /** iOS asks once for each permission. After a refusal only its settings can change it. */

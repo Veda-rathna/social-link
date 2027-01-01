@@ -86,7 +86,7 @@ private val ties = listOf(
 )
 private fun tie(key: String) = ties.first { it.key == key }
 
-@Composable private fun nameOf(id: String): String = LocalData.current.contact(id)?.name ?: stringResource(Res.string.family_you)
+@Composable internal fun nameOf(id: String): String = LocalData.current.contact(id)?.name ?: stringResource(Res.string.family_you)
 @Composable private fun tieTitle(key: String, of: String) = if (of == ME) stringResource(tie(key).yours) else stringResource(tie(key).theirs, nameOf(of))
 
 @Composable
@@ -99,7 +99,7 @@ internal fun kinName(kin: Kin?): String = stringResource(when (kin) {
 })
 
 /** Brothers and sisters stand in order of age when birthdays with a year are known. */
-private fun ageOrder(s: Snapshot): (String) -> Long = { id -> s.contact(id)?.birthday?.takeIf { it.year > 1900 }?.toEpochDays() ?: Long.MAX_VALUE }
+internal fun ageOrder(s: Snapshot): (String) -> Long = { id -> s.contact(id)?.birthday?.takeIf { it.year > 1900 }?.toEpochDays() ?: Long.MAX_VALUE }
 
 /** The family as a tree that can be moved and zoomed, or as a list. Tapping someone shows what can be added to them. */
 @Composable
@@ -117,6 +117,7 @@ fun FamilyScreen(focus: String?) {
     /** What is being added to [selected]. */
     var adding by rememberSaveable { mutableStateOf<String?>(null) }
     var placing by rememberSaveable { mutableStateOf<String?>(null) }
+    var saving by rememberSaveable { mutableStateOf(false) }
     fun add(of: String, link: String, id: String?, name: String) { selected = null; adding = null; placing = null; app.run({ nav.say(it) }) { addRelative(of, link, id, name) } }
 
     BackHandler(asList) { asList = false }
@@ -125,6 +126,7 @@ fun FamilyScreen(focus: String?) {
     // The tree uses all of a large window, so its title and the strip below start at the left edge.
     Page(if (drawn) WholeWindow else OneColumn) { Column(Modifier.fillMaxSize()) {
         ScreenBar(stringResource(Res.string.family_title), if (family.members.size > 1) stringResource(if (large) Res.string.computer_family_hint else Res.string.family_hint) else null, onBack = { nav.back() }) {
+            if (family.members.size > 1) IconButton({ saving = true }) { Icon(Icons.Rounded.SaveAlt, stringResource(Res.string.tree_save)) }
             if (family.members.size > 1) IconButton({ asList = !asList }) {
                 Icon(if (asList) Icons.Rounded.AccountTree else Icons.AutoMirrored.Rounded.List, stringResource(if (asList) Res.string.family_show_tree else Res.string.family_show_list))
             }
@@ -144,6 +146,7 @@ fun FamilyScreen(focus: String?) {
         }
     } }
 
+    if (saving) SaveFamilySheet(family, kin) { saving = false }
     val who = selected?.takeIf { it == ME || data.contact(it) != null }
     val link = adding
     if (who != null && link != null) {
@@ -306,7 +309,7 @@ private const val READABLE = 0.6f
 private const val PORTRAIT = 64
 
 /** A connection as wood that gets thinner towards the child, with a few leaves. */
-private class Branch(line: TreeLine, number: Int, dp: Float) {
+internal class Branch(line: TreeLine, number: Int, dp: Float) {
     val people = line.people
     val wood = Path()
     val leaves = Path()
@@ -338,7 +341,7 @@ private class Branch(line: TreeLine, number: Int, dp: Float) {
     private companion object { const val STEPS = 28 }
 }
 
-private fun initials(name: String): String = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.let { w -> (w.take(1) + if (w.size > 1) w.takeLast(1) else emptyList()) }.joinToString("") { it.take(if (it[0].isHighSurrogate()) 2 else 1).uppercase() }
+internal fun initials(name: String): String = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.let { w -> (w.take(1) + if (w.size > 1) w.takeLast(1) else emptyList()) }.joinToString("") { it.take(if (it[0].isHighSurrogate()) 2 else 1).uppercase() }
 
 /** A person in the tree: a round portrait with a name plate. The ring around it closes as days pass, and is full when it is time to call. */
 @Composable

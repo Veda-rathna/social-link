@@ -60,6 +60,7 @@ fun MoreScreen() {
             val year = LocalRules.current.today.let { if (it.month.number == 1 && it.day <= 15) it.year - 1 else it.year }
             if (data.interactions.isNotEmpty()) Entry(Icons.Rounded.Insights, Res.string.year_title, year.toString()) { nav.open(Route.YearReview(year)) }
             if (features.contacts) Entry(Icons.Rounded.Contacts, Res.string.import_title, stringResource(Res.string.import_detail)) { nav.open(Route.ImportContacts) }
+            Entry(Icons.Rounded.UploadFile, Res.string.list_title, stringResource(Res.string.list_detail)) { nav.open(Route.ImportFile) }
         }
     }
     val settings: @Composable () -> Unit = {

@@ -123,7 +123,7 @@ private fun SaveCalendarPanel() {
             Text(stringResource(Res.string.gcal_file_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SwitchRow(stringResource(Res.string.gcal_dates), dates, { dates = it }, stringResource(Res.string.gcal_dates_detail))
             SwitchRow(stringResource(Res.string.gcal_events), events, { events = it }, stringResource(Res.string.gcal_events_detail))
-            SoftButton(stringResource(Res.string.gcal_file_save), { save(NewFile("social-link.ics", "text/calendar") { app.platform.calendar.asFile(calendarEntries(data, today, dates, events)) }) }, Modifier.padding(top = if (roomy) 8.dp else 0.dp).buttonWidth(), enabled = dates || events)
+            SoftButton(stringResource(Res.string.gcal_file_save), { save(NewFile("social-link.ics", "text/calendar") { app.platform.calendar.asFile(calendarEntries(data, today, dates, events)).encodeToByteArray() }) }, Modifier.padding(top = if (roomy) 8.dp else 0.dp).buttonWidth(), enabled = dates || events)
         }
     }
 }

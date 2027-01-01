@@ -127,7 +127,7 @@ The same screens, with a home screen widget and a share button. How it differs f
 > [!TIP]
 > New here? Open **More**, then **Add sample data**, to try everything with made-up people. **Remove sample data** takes only them out again.
 >
-> Also built in: shortcuts on the app icon, notes, photos and contacts shared from other apps, visiting card scan that is read on the phone, ready-to-edit messages in English, Hindi and Tamil, a short reminder of what to know before you talk, promises to keep, merging people who are there twice, a break for holidays, a look back on your year, backup, and Undo after most actions.
+> Also built in: shortcuts on the app icon, notes, photos and contacts shared from other apps, visiting card scan that is read on the phone, ready-to-edit messages in English, Hindi and Tamil, a short reminder of what to know before you talk, promises to keep, merging people who are there twice, a break for holidays, a look back on your year, logging a talk from one sentence, people from a LinkedIn file, the family tree as a picture or PDF, backup, and Undo after most actions.
 
 ## Design
 

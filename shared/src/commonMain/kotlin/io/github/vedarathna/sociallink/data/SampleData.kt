@@ -49,7 +49,7 @@ fun sampleItems(today: LocalDate, root: String = ME, photo: (String) -> String =
     // In the Family category and not in the tree yet.
     person("ravi", "Ravi Shankar", "family", "keep" to "60", "city" to "Salem", "notes" to "A cousin on mother's side. Ask Amma how exactly.")
     // Everyone else.
-    person("arun", "Arun Kumar", "friend college", "star" to true, "birthday" to yearly(40, 1991), "keep" to "14", "city" to "Chennai", "work" to "Site engineer", "edu" to "Anna University", "email" to "arun@example.com", "company" to "Marina Builders", "job" to "Site engineer", "phones" to labelledJson(listOf(Labelled("Office", "+44 7700 900998"))), "links" to labelledJson(listOf(Labelled("Website", "example.com/arun"))), "custom" to labelledJson(listOf(Labelled("Shirt size", "L"))), "tags" to "cricket, trekking",
+    person("arun", "Arun Kumar", "friend college", "star" to true, "birthday" to yearly(40, 1991), "keep" to "14", "city" to "Chennai", "work" to "Site engineer", "edu" to "Anna University", "email" to "arun@example.com", "company" to "Marina Builders", "job" to "Site engineer", "phones" to labelledJson(listOf(Labelled("Office", "+44 7700 900998"))), "links" to labelledJson(listOf(Labelled("LinkedIn", "linkedin.com/in/example"))), "custom" to labelledJson(listOf(Labelled("Shirt size", "L"))), "tags" to "cricket, trekking",
         "met" to day(-3900), "metWhere" to "Hostel mess", "metHow" to "Roommates in first year", "likes" to "Trekking, street food", "dislikes" to "Phone calls before 10", "photo" to photo("arun"),
         "notes" to "Moving to a new flat in March.\n" + day(-20).english() + ": Training for a half marathon.",
         "dates" to listOf(JsonObject(emptyMap()).edit("label" to "Half marathon", "date" to day(18))))

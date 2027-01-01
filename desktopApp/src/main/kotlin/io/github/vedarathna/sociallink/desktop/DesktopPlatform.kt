@@ -78,7 +78,7 @@ class DesktopPlatform(
             val title = stringResource(Res.string.pc_file_save)
             return StartWith { file ->
                 scope.launch {
-                    val bytes = withContext(Dispatchers.Default) { file.text().toByteArray() }
+                    val bytes = withContext(Dispatchers.Default) { file.bytes() }
                     then(when (saveFile(window(), title, file.name, bytes)) { SaveResult.SAVED -> true; SaveResult.FAILED -> false; SaveResult.CANCELLED -> null })
                 }
                 true
