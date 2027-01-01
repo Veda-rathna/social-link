@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -211,12 +212,18 @@ private fun Shortcuts() {
 @Composable
 fun AboutScreen() {
     val nav = LocalNav.current
+    val device = LocalApp.current.platform
     ListScreen(stringResource(Res.string.about_title), onBack = { nav.back() }) {
         item { Panel(Modifier.padding(bottom = CardGap), PaddingValues(vertical = 4.dp)) { ItemRow(stringResource(Res.string.app_name), detail = stringResource(Res.string.about_version, LocalApp.current.platform.version)) } }
         item {
             TitledPanel(stringResource(Res.string.about_private)) {
                 Text(stringResource(Res.string.about_private_text), CardPadding.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ItemRow(stringResource(Res.string.about_policy), onClick = { if (!device.open(PRIVACY_POLICY)) nav.say(text(Res.string.no_app)) },
+                    trailing = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
             }
         }
     }
 }
+
+/** PRIVACY.md of this repository. Google Play and Google sign-in name the same address. */
+internal const val PRIVACY_POLICY = "https://github.com/Veda-rathna/social-link/blob/main/PRIVACY.md"

@@ -2,19 +2,24 @@ package io.github.vedarathna.sociallink
 
 import io.github.vedarathna.sociallink.time.*
 import android.Manifest
+import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
+import android.provider.ContactsContract
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.core.app.ApplicationProvider
 import io.github.vedarathna.sociallink.data.*
+import io.github.vedarathna.sociallink.platform.Features
 import io.github.vedarathna.sociallink.ui.kit.PHOTO_ROOM
 import io.github.vedarathna.sociallink.ui.kit.personPhoto
 import io.github.vedarathna.sociallink.ui.nav.Route
@@ -25,6 +30,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.fakes.RoboCursor
 import java.io.File
 import kotlinx.datetime.LocalDate
 
@@ -172,6 +178,28 @@ class PhotosDatesLooksTest : ScreenTest() {
         assertTrue(s.contacts.any { it.name == "Bhavani S" }); assertFalse(s.contacts.any { it.name == "Gokul" })
         rule.onNodeWithText("2 people added").assertExists()
         tap("Undo"); assertFalse(app.repo.snapshot.value!!.contacts.any { it.name == "Anand Raj" })
+    }
+
+    /** Android 17's own picker: no permission, and only who was picked comes in. */
+    @Test fun picksContactsWithoutPermission() {
+        open(Route.More, Route.ImportContacts, container = testContainer(Start(Sample.items()), features = Features(contactsPicker = true))); settle(); shot("import_pick")
+        rule.onNodeWithText("Allow contacts").assertDoesNotExist()
+        val session = Uri.parse("content://com.android.contacts.picker.sessions/1")
+        val phone = ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE; val email = ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE
+        shadowOf(context.contentResolver).setCursor(session, RoboCursor().apply {
+            setColumnNames(listOf(ContactsContract.Data.LOOKUP_KEY, ContactsContract.Data.DISPLAY_NAME_PRIMARY, ContactsContract.Data.MIMETYPE, ContactsContract.Data.DATA1))
+            setResults(arrayOf(arrayOf("b", "Bhavani S", phone, "98411 00003"), arrayOf("a", "Anand Raj", email, "anand@example.com"), arrayOf("a", "Anand Raj", phone, "98411 00001"), arrayOf("k", "Arun K", phone, "+919840022222")))
+        })
+        tap("Choose contacts")
+        val activity = (rule as AndroidComposeTestRule<*, *>).activity
+        val asked = shadowOf(activity).nextStartedActivityForResult.intent
+        assertEquals("android.provider.action.PICK_CONTACTS", asked.action); assertTrue(asked.getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false))
+        rule.runOnUiThread { shadowOf(activity).receiveResult(asked, Activity.RESULT_OK, Intent().setData(session)) }; settle(); shot("import_picked")
+        rule.onNodeWithText("Arun K").assertDoesNotExist()
+        rule.onNodeWithText("Add 2").performClick(); settle(); settle()
+        val a = app.repo.snapshot.value!!.contacts.single { it.name == "Anand Raj" }
+        assertEquals("98411 00001", a.phone); assertEquals("anand@example.com", a.email)
+        rule.onNodeWithText("2 people added").assertExists()
     }
 
     @Test fun contactBirthdays() {

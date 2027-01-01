@@ -225,6 +225,10 @@
     <string name="import_ask_text">Android will ask for access. Your contacts stay on this phone. Only the people you choose are added.</string>
     <string name="import_refused">Access to contacts is off. Turn it on under Permissions in the app settings.</string>
     <string name="import_allow">Allow contacts</string>
+    <string name="import_pick">Choose contacts</string>
+    <string name="import_pick_text">Social Link gets only the people you choose, with their numbers and emails.</string>
+    <string name="import_pick_again">Choose again</string>
+    <string name="import_picked_none_text">The people you chose are already in Social Link.</string>
     <string name="import_reading">Reading your contacts…</string>
     <string name="import_working">Adding…</string>
     <string name="import_add">Add %1$d</string>

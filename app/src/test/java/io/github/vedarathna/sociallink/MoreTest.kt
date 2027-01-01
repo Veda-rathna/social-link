@@ -156,5 +156,10 @@ class MoreTest : ScreenTest() {
         shot("help")
     }
 
-    @Test fun about() { open(Route.About); shot("about") }
+    @Test fun about() {
+        open(Route.About); shot("about")
+        rule.onNodeWithText("Privacy policy").performClick(); rule.waitForIdle()
+        val opened = org.robolectric.Shadows.shadowOf(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()).nextStartedActivity
+        assertEquals("https://github.com/Veda-rathna/social-link/blob/main/PRIVACY.md", opened.dataString)
+    }
 }

@@ -14,7 +14,7 @@ The app asks first, and works without these permissions. You can take each one b
 
 | What | When | What happens with it |
 | :-- | :-- | :-- |
-| Contacts | You import people, choose a contact's photo, or turn on Contact sync | The app copies the people you choose. Contact sync keeps them up to date. The app never changes your contacts |
+| Contacts | You import people, choose a contact's photo, or turn on Contact sync | On Android 17 and newer, import gives the app only the people you pick. The app copies the people you choose. Contact sync keeps them up to date. The app never changes your contacts |
 | Calendar | You turn on calendar events, or adding to your calendar | Events are shown beside birthdays and are saved in the app only when you log one. Birthdays and events you save in the app are added to your calendar only if you turn that on |
 | Photos and camera | You choose a picture, or take one of a visiting card | The app gets only that picture. The text on a visiting card is read on the device |
 | Notifications | You allow reminders | Names stay hidden on the lock screen unless you allow them, where the system supports it |

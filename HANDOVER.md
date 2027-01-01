@@ -15,7 +15,7 @@ Social Link is a personal contact app for Android, Windows, Linux, Mac and iPhon
 
 | System | State | Never tried |
 | :-- | :-- | :-- |
-| Android | 300 tests pass, signed file released | 0.12.0 on a real phone |
+| Android | 301 tests pass, signed file released | 0.12.0 on a real phone |
 | Windows, Linux | Installed, opened and pictured on GitHub's machines | By hand on a real computer |
 | Mac (Apple chip) | The same | By hand on a real computer |
 | iPhone (iOS 17+) | Opens on all main screens in the simulator, unsigned file released | On a real iPhone |
@@ -28,7 +28,7 @@ Social Link is a personal contact app for Android, Windows, Linux, Mac and iPhon
    - **Computers:** notifications, tray icon, file dialogs, drag and drop, start at login.
    - **iPhone:** calls, notifications, contacts, calendar, camera, card scan, widget, share button.
 3. **Sign the Windows, Mac and iPhone files**, so that they install without warnings. Mac and iPhone need an Apple Developer account.
-4. **Google Play.** The rules are checked and a draft [privacy policy](PRIVACY.md) is written, see [docs/GOOGLE_PLAY.md](docs/GOOGLE_PLAY.md). Still to do: use Android's contact picker for import on Android 17, because Google limits `READ_CONTACTS` from 27 January 2027, link the policy on the About page, and decide on the public name. The current key was made as a test key (its certificate says "Social Link test build"), so decide how to sign for Play before the first upload.
+4. **Google Play.** The rules are checked and a draft [privacy policy](PRIVACY.md) is written, see [docs/GOOGLE_PLAY.md](docs/GOOGLE_PLAY.md). Google limits `READ_CONTACTS` from 27 January 2027, so import uses Android's own contact picker on Android 17. Still to do: try that on a real phone, read and approve the policy, and decide on the public name. The current key was made as a test key (its certificate says "Social Link test build"), so decide how to sign for Play before the first upload.
 
 ### Known limits
 

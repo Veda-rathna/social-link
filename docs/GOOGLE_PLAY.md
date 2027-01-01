@@ -17,15 +17,17 @@ Google's rules as read on 1 January 2027. They change often, so open the links a
 
 The app targets Android 17 (API 37) and asks for `READ_CONTACTS`. From **27 January 2027** Google [allows this](https://support.google.com/googleplay/android-developer/answer/16935362?hl=en) for such apps only when Android's own contact picker is not enough for a core feature, and only after a declaration in Play Console.
 
-| Where the app reads contacts | Is the picker enough? |
+| Where the app reads contacts | On Android 17 and newer |
 | :-- | :-- |
-| Contact sync (`work/ContactSync.kt`) | No. It looks for changes later and in the background, and the picker only hands over people once |
-| Import from contacts (`ui/people/ImportContactsScreen.kt`) | Probably, on Android 17 and newer |
-| A photo from a contact (`ui/people/PhotoSheet.kt`) | Probably, on Android 17 and newer |
+| Contact sync (`work/ContactSync.kt`) | Asks for the permission. It looks for changes later and in the background, and the picker only hands over people once |
+| Import from contacts (`ui/people/ImportContactsScreen.kt`) | Uses Android's picker, up to 100 people at a time. It gives names, numbers and emails. Google's pages do not say that it can give photos or birthdays, so those are left out |
+| A photo from a contact (`ui/people/PhotoSheet.kt`) | Offered only when Contact sync already has the permission |
 
-**What to do:** on Android 17 and newer, use the picker (`Intent.ACTION_PICK_CONTACTS`) for import and photos, and ask for the permission only for Contact sync. This is not built yet. If Google still refuses, Contact sync has to be left out of the Play version.
+When Contact sync has the permission, import shows the app's own list with photos and birthdays, as on older phones. If Google objects to that, use the picker there too. If Google refuses the permission altogether, Contact sync has to be left out of the Play version.
 
-**Text for the declaration**, once that is built. Use case: contact management.
+The picker has only been tested with a made-up answer. **Try it on a real Android 17 phone before the upload.**
+
+**Text for the declaration.** Use case: contact management.
 
 > Social Link is a personal contact manager. With Contact sync, which is off until the user turns it on, a changed number, email, name, birthday or photo in the phone's contacts is updated for the people the user keeps in the app. This compares them with the contacts again each time, also in the background. The Contact Picker gives access only to contacts the user picks at that moment, so it cannot find later changes. Contacts are processed on the device and never sent to the developer.
 
@@ -38,7 +40,7 @@ The app targets Android 17 (API 37) and asks for `READ_CONTACTS`. From **27 Janu
 
 ## Privacy policy
 
-[PRIVACY.md](../PRIVACY.md) is the draft. The owner should read it before it is used. After it is on `main`, its address is `https://github.com/Veda-rathna/social-link/blob/main/PRIVACY.md`. Play also expects a link or the text inside the app; the About page does not have it yet.
+[PRIVACY.md](../PRIVACY.md) is the draft. The owner should read it before it is used. After it is on `main`, its address is `https://github.com/Veda-rathna/social-link/blob/main/PRIVACY.md`. Play also expects a link or the text inside the app: the About page opens this address, so the link works once the file is on `main`.
 
 Change the policy whenever the app starts to read or send something new.
 

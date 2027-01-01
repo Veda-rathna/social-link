@@ -53,6 +53,8 @@ class Features(
     val contacts: Boolean = true,
     /** Lets the person pick one contact, see [Pickers.contact]. */
     val contactPicker: Boolean = true,
+    /** Lets the person pick several contacts, see [Pickers.contacts]. Access to all contacts is then asked for only by contact sync. */
+    val contactsPicker: Boolean = false,
     /** Can read and write the calendars of the device. */
     val calendar: Boolean = true,
     /** Has a page in the settings where calendar accounts are added. */
@@ -105,6 +107,8 @@ interface Pickers {
     @Composable fun camera(onTaken: (PickedFile?) -> Unit): Start
     /** One contact, with a number when the person has one. Needs no permission. Only with [Features.contactPicker]. */
     @Composable fun contact(onPicked: (PhoneContact?) -> Unit): Start
+    /** Several contacts, with their numbers and emails but without photos. Needs no permission. Only with [Features.contactsPicker]. */
+    @Composable fun contacts(onPicked: (List<PhoneContact>?) -> Unit): Start = Start { false }
     /** A file of one of these types. [extensions] are for systems that go by the name: "json". */
     @Composable fun file(mimes: List<String>, extensions: List<String>, onPicked: (PickedFile?) -> Unit): Start
     /** Asks where to save a file and saves it. The answer is false when it failed, and null when the person closed the window. */

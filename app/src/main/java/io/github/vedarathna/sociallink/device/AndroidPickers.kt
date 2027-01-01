@@ -5,7 +5,10 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.ContactsContract.CommonDataKinds.Email
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.Data
+import android.provider.ContactsPickerSessionContract
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
@@ -78,6 +81,40 @@ class AndroidPickers(private val context: Context) : Pickers {
         }
     }.getOrNull()
 
+    /** Android 17's picker. The app can read what was picked only for a while, so it is read at once. */
+    @Composable
+    override fun contacts(onPicked: (List<PhoneContact>?) -> Unit): Start {
+        val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+            val uri = r.data?.data
+            if (r.resultCode != Activity.RESULT_OK || uri == null) onPicked(null) else scope.launch { onPicked(withContext(Dispatchers.IO) { readPicked(uri) }) }
+        }
+        return Start {
+            picker.open(Intent(ContactsPickerSessionContract.ACTION_PICK_CONTACTS)
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                .putExtra(ContactsPickerSessionContract.EXTRA_PICK_CONTACTS_SELECTION_LIMIT, MOST_PICKED)
+                .putStringArrayListExtra(ContactsPickerSessionContract.EXTRA_PICK_CONTACTS_REQUESTED_DATA_FIELDS, arrayListOf(Phone.CONTENT_ITEM_TYPE, Email.CONTENT_ITEM_TYPE)))
+        }
+    }
+    /** One row for each number and email. This address takes no conditions and no order. */
+    private fun readPicked(uri: Uri): List<PhoneContact>? = runCatching {
+        class Row(val name: String) { val phones = LinkedHashSet<String>(); var email = "" }
+        val rows = LinkedHashMap<String, Row>()
+        context.contentResolver.query(uri, arrayOf(Data.LOOKUP_KEY, Data.DISPLAY_NAME_PRIMARY, Data.MIMETYPE, Data.DATA1), null, null, null)?.use { q ->
+            while (q.moveToNext()) {
+                val key = q.getString(0) ?: continue
+                val name = q.getString(1)?.trim().orEmpty()
+                val value = q.getString(3)?.trim().orEmpty()
+                if (name.isEmpty() || value.isEmpty()) continue
+                val r = rows.getOrPut(key) { Row(name) }
+                when (q.getString(2)) {
+                    Phone.CONTENT_ITEM_TYPE -> r.phones += value
+                    Email.CONTENT_ITEM_TYPE -> if (r.email.isEmpty()) r.email = value
+                }
+            }
+        }
+        rows.map { (key, r) -> PhoneContact(key, r.name, r.phones.toList(), r.email) }.sortedBy { it.name.lowercase() }
+    }.getOrNull()
+
     @Composable
     override fun file(mimes: List<String>, extensions: List<String>, onPicked: (PickedFile?) -> Unit): Start {
         val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { onPicked(it?.let { uri -> pickedFile(context, uri) }) }
@@ -123,6 +160,9 @@ class AndroidPickers(private val context: Context) : Pickers {
         }
     }
 }
+
+/** The most that Android's picker allows at once. */
+private const val MOST_PICKED = 100
 
 /** More than any photo or backup that the app takes. */
 private const val MOST = 50_000_000

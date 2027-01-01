@@ -22,6 +22,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Reads the photo of a contact that was picked. Some systems want the person's permission for that, which is then asked for.
+ * Where contacts are picked without permission, it is not asked for just for a photo.
  * [onPhoto] gets the picture file, or null when there is none. [onDenied] is called when the person refused.
  */
 @Composable
@@ -39,7 +40,7 @@ internal fun rememberContactPhoto(onDenied: () -> Unit = {}, onPhoto: (ByteArray
         val address = contact.photo
         scope.launch {
             val found = address?.let { photo(it) }
-            if (found == null && address != null && !device.allowed(Permission.CONTACTS)) { waiting = address; if (!ask()) onPhoto(null) } else onPhoto(found)
+            if (found == null && address != null && !device.features.contactsPicker && !device.allowed(Permission.CONTACTS)) { waiting = address; if (!ask()) onPhoto(null) } else onPhoto(found)
         }
     }
 }
@@ -72,7 +73,8 @@ fun PhotoSheet(old: String, onClose: () -> Unit, fromContacts: Boolean, read: su
     val camera = if (device.features.camera) device.pickers.camera { if (it != null) use(it) } else null
     val gallery = device.pickers.photo { if (it != null) use(it) }
     val readContact = rememberContactPhoto(onClose) { if (it == null) { nav.say(text(Res.string.photo_none_in_contact)); onClose() } else use(PickedFile("contact", it)) }
-    val contact = if (fromContacts && device.features.contactPicker) device.pickers.contact { if (it != null) readContact(it) } else null
+    val photosInContacts = !device.features.contactsPicker || device.allowed(Permission.CONTACTS)
+    val contact = if (fromContacts && device.features.contactPicker && photosInContacts) device.pickers.contact { if (it != null) readContact(it) } else null
     fun open(start: Start) { if (!start()) nav.say(text(Res.string.no_app)) }
 
     Sheet(onClose, width = 400.dp) {
