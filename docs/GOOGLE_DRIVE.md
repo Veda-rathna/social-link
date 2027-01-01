@@ -23,7 +23,8 @@ No key or client ID goes into the app. Google recognises it by package name and 
   [not a sensitive one](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), so it needs no scope review. To show the app's name and logo on its page, Google also
   [checks the brand](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification): that needs a home page and a privacy policy on a domain the owner has proved to own. The text for the policy is in [PRIVACY.md](../PRIVACY.md).
 - **Google Play** signs the app with its own key. Add a second Android client with the SHA-1 from Play Console, App integrity.
-- **Debug builds** have another signature and package name, so they need a client of their own to connect.
+- **Debug builds** have another signature and package name, so they need a client of their own to connect: package name
+  `io.github.vedarathna.sociallink.debug`, and the SHA-1 of the computer that built the file (`apksigner verify --print-certs <file>.apk`). Another computer has another debug key, and needs another client.
 
 ## One-time setup for Windows, Mac and Linux
 
@@ -85,6 +86,11 @@ It syncs when the app opens, every two minutes while it is open, three seconds a
 An updated phone opens with the data it has, without asking anything. Once, with the old sign-in, the old account is read for changes that had not reached the phone. It is only read,
 never written. After that (or after two weeks without an answer) the old sign-in is deleted and the app never contacts it again. What is in the old account stays there until it is deleted there.
 Circles that were shared between accounts needed the server and are gone.
+
+## What does not go to Google Drive
+
+Everything the person writes down goes along, with photos, own categories, breaks and repeating events. `SyncTest.everythingTheAppKeepsReachesTheOtherPhone` checks it for every kind of record: add
+new kinds there. These stay on each device: the PIN, the colours, the time of the daily summary and other reminder settings, recent searches, and which calendar and contacts of the device are used.
 
 ## Tests
 

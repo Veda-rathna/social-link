@@ -49,6 +49,7 @@ Social Link is a personal contact app for Android, Windows, Linux, Mac and iPhon
 These are settled. Ask before changing them.
 
 - **No database and no server.** Only the device, and the user's own Google Drive (hidden app folder).
+- **No prices for now** (1 January 2027). Do not add payments, a plan page or any screen about prices until the owner asks.
 - **The website is a separate product.** An older web version exists in another repository. Do not link to it or mention it in the app or README, and never push its code here. The one tie left is `data/OldAccount.kt`, which reads the old account once after an update from 0.10. It can go in a later version, with `OLD_SERVER` in `app/build.gradle.kts`.
 - **The look is "name bars".** Each person is a bar that fills as days pass, in light and dark. It should feel like a finished Play Store app for everyday use: uncluttered, no gimmicks.
 - **The "time to call" colour follows the theme.** Only Forest uses orange.

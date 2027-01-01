@@ -48,6 +48,26 @@ class SyncTest {
         assertEquals(data(repo), data(two))
     }
 
+    /** Every kind of record the app can make, the newest features too, is the same on a second phone. Only settings of the phone itself stay behind. */
+    @Test fun everythingTheAppKeepsReachesTheOtherPhone() = runBlocking<Unit> {
+        fun all(r: Repo) = r.snapshot.value!!.let { s -> data(r) + (s.states.values + s.series).associate { it.id to it.json } }
+        val first = phone(); first.actions.addSample { "data:image/webp;base64,AAAA" }
+        val a = first.repo; val s = a.snapshot.value!!; val someone = s.contacts.first()
+        a.change(listOf(
+            s.settings.json.edit("ownCats" to listOf(JsonObject(emptyMap()).edit("key" to "own_chess", "label" to "Chess club", "days" to 30)), "pauseFrom" to TODAY, "pauseTo" to TODAY),
+            someone.with("company" to "Blue Lake", "job" to "Engineer", "met" to TODAY, "links" to labelledJson(listOf(Labelled("LinkedIn", "https://www.linkedin.com/in/asha"))), "custom" to labelledJson(listOf(Labelled("Shirt size", "L")))),
+        ))
+        first.actions.log(listOf(someone.id), note = "Had coffee", next = FollowUp("Send the photos", TODAY, "me"))
+        first.actions.saveEvent(newItem("event", "e", "id" to "walk", "title" to "Walk", "date" to TODAY, "repeat" to "weekly"), true)
+        first.actions.reminderDone("some-key"); first.actions.catchUpLater(someone.id)
+        assertTrue(a.syncNow())
+        val b = phone().repo; assertTrue(b.syncNow())
+        val sent = all(a)
+        assertEquals(setOf("contact", "inter", "event", "group", "rel", "gift", "memory", "settings", "series", "rstate", "kt"), sent.values.map { it.str("kind") }.toSet())
+        assertEquals(sent, all(b)); assertEquals(sent.keys, drive.newest.keys); assertEquals(0, a.sync.value.waiting)
+        assertEquals(s.photoSize, b.snapshot.value!!.photoSize); assertEquals("Chess club", b.snapshot.value!!.settings.ownCats.single().label)
+    }
+
     @Test fun deletionStandsOnBothSides() = runBlocking<Unit> {
         val two = repo.let { phone() }.repo
         two.change(delete = listOf("arun")); two.syncNow(); repo.change(listOf(arun().with("city" to "Salem"))); repo.syncNow()
