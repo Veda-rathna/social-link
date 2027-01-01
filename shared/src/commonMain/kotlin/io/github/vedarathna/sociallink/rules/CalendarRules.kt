@@ -66,7 +66,7 @@ private fun String.hasWord(word: String): Boolean = Regex("(?<![\\p{L}\\p{N}])" 
 /** Who an event of the phone's calendar is with: by the email of a guest, the full name in the title, or a first name or nickname that only one person has. */
 class EventPeople(s: Snapshot) {
     private val people = s.contacts.filter { !it.archived }
-    private val byEmail = people.filter { it.email.isNotBlank() }.groupBy { it.email.trim().lowercase() }
+    private val byEmail = people.flatMap { c -> c.emails.map { it.trim().lowercase() }.distinct().map { it to c } }.groupBy({ it.first }, { it.second })
     private val short = people.flatMap { c -> setOf(c.first.lowercase(), c.nick.trim().lowercase()).filter { it.length >= 3 }.map { it to c } }.groupBy({ it.first }, { it.second }).filterValues { it.size == 1 }.mapValues { it.value[0] }
     fun of(e: PhoneEvent): List<Contact> {
         val guests = e.emails.flatMap { byEmail[it.trim().lowercase()].orEmpty() }

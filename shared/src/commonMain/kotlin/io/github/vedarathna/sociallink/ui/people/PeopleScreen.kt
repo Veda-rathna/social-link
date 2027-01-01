@@ -182,7 +182,7 @@ fun PeopleScreen() {
                     if (ready.isNotEmpty() || cats.isNotEmpty() || lateOnly || sort != Sort.GROUP) item("filters") {
                         FlowRow(Modifier.padding(horizontal = 4.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (ready.isNotEmpty()) RemovableChip(readyLabel(ready)) { ready = "" }
-                            cats.mapNotNull(Cat::of).forEach { c -> RemovableChip(c.label) { cats = cats - c.key } }
+                            cats.mapNotNull(rules.settings::cat).forEach { c -> RemovableChip(c.label) { cats = cats - c.key } }
                             if (lateOnly) RemovableChip(stringResource(Res.string.people_late_only)) { lateOnly = false }
                             if (sort != Sort.GROUP) RemovableChip(stringResource(Res.string.people_sort_chip, stringResource(sort.label))) { sort = Sort.GROUP }
                         }
@@ -287,10 +287,10 @@ private fun readyMatches(rules: Rules, c: Contact, r: String): Boolean = when {
 private fun matches(data: Snapshot, c: Contact, query: String): Boolean {
     val q = query.trim()
     if (q.isEmpty()) return true
-    if (listOf(c.name, c.nick, c.phone, c.city, c.home, c.work, c.edu, c.tags, c.notes).any { it.contains(q, true) }) return true
+    if ((listOf(c.name, c.nick, c.city, c.home, c.work, c.company, c.job, c.edu, c.tags, c.notes) + c.phones + c.emails + (c.links + c.custom).map { it.value }).any { it.contains(q, true) }) return true
     // "9840022222" also finds "+91 98400 22222".
     val digits = q.filter { it.isDigit() }
-    if (digits.length >= 4 && q.all { it.isDigit() || it in " +-()" } && c.phone.filter { it.isDigit() }.contains(digits)) return true
+    if (digits.length >= 4 && q.all { it.isDigit() || it in " +-()" } && c.phones.any { n -> n.filter { it.isDigit() }.contains(digits) }) return true
     return data.circlesOf(c.id).any { it.name.contains(q, true) }
 }
 

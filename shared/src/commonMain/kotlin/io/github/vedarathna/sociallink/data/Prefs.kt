@@ -62,6 +62,18 @@ data class PhoneSettings(
     val contactsAt: Long = 0,
     val contactsChanged: Int = 0,
     val contactsChangedAt: Long = 0,
+    /** How the last written message sounded, and its language, see Tone and Tongue. */
+    val tone: String = "warm",
+    val tongue: String = "en",
+    /** The last year whose look back was opened or put away on Today. */
+    val reviewSeen: Int = 0,
+    /** What the PIN is checked against, see AppLock. Empty = no lock. */
+    val lock: String = "",
+    /** The fingerprint, face or screen lock of the device opens the app too. */
+    val lockDevice: Boolean = false,
+    /** Wrong PINs in a row, and until when no other is taken. */
+    val lockFails: Int = 0,
+    val lockUntil: Long = 0,
 )
 
 class Prefs(private val ds: DataStore<Preferences>, private val vault: Vault, private val defaultCountry: String) {
@@ -79,6 +91,8 @@ class Prefs(private val ds: DataStore<Preferences>, private val vault: Vault, pr
         val calShown = booleanPreferencesKey("calShown"); val calHidden = stringSetPreferencesKey("calHidden"); val calTo = stringPreferencesKey("calTo")
         val calDates = booleanPreferencesKey("calDates"); val calEvents = booleanPreferencesKey("calEvents"); val calSkip = stringSetPreferencesKey("calSkip")
         val conSync = booleanPreferencesKey("conSync"); val conAt = longPreferencesKey("conAt"); val conChanged = intPreferencesKey("conChanged"); val conChangedAt = longPreferencesKey("conChangedAt")
+        val tone = stringPreferencesKey("tone"); val tongue = stringPreferencesKey("tongue"); val review = intPreferencesKey("review")
+        val lock = stringPreferencesKey("lock"); val lockDevice = booleanPreferencesKey("lockDevice"); val lockFails = intPreferencesKey("lockFails"); val lockUntil = longPreferencesKey("lockUntil")
     }
 
     val flow: Flow<PhoneSettings> = ds.data.map(::read)
@@ -92,6 +106,8 @@ class Prefs(private val ds: DataStore<Preferences>, private val vault: Vault, pr
         theme = p[K.theme] ?: "system", look = p[K.look] ?: "forest",
         calendarShown = p[K.calShown] ?: false, calendarHidden = p[K.calHidden].orEmpty(), calendarTo = p[K.calTo] ?: "", calendarDates = p[K.calDates] ?: true, calendarEvents = p[K.calEvents] ?: true, calendarSkip = p[K.calSkip].orEmpty(),
         contactSync = p[K.conSync] ?: false, contactsAt = p[K.conAt] ?: 0, contactsChanged = p[K.conChanged] ?: 0, contactsChangedAt = p[K.conChangedAt] ?: 0,
+        tone = p[K.tone] ?: "warm", tongue = p[K.tongue] ?: "en", reviewSeen = p[K.review] ?: 0,
+        lock = p[K.lock] ?: "", lockDevice = p[K.lockDevice] ?: false, lockFails = p[K.lockFails] ?: 0, lockUntil = p[K.lockUntil] ?: 0,
     )
 
     /** Changes the user-facing settings. What belongs to Google is set by [connect], [disconnect] and [askAgain] only. */
@@ -102,6 +118,8 @@ class Prefs(private val ds: DataStore<Preferences>, private val vault: Vault, pr
             p[K.cc] = n.countryCode; p[K.sync] = n.lastSync; p[K.ask] = n.askAbout; p[K.askType] = n.askType; p[K.askAt] = n.askAt; p[K.theme] = n.theme; p[K.look] = n.look
             p[K.calShown] = n.calendarShown; p[K.calHidden] = n.calendarHidden; p[K.calTo] = n.calendarTo; p[K.calDates] = n.calendarDates; p[K.calEvents] = n.calendarEvents; p[K.calSkip] = n.calendarSkip
             p[K.conSync] = n.contactSync; p[K.conAt] = n.contactsAt; p[K.conChanged] = n.contactsChanged; p[K.conChangedAt] = n.contactsChangedAt
+            p[K.tone] = n.tone; p[K.tongue] = n.tongue; p[K.review] = n.reviewSeen
+            p[K.lock] = n.lock; p[K.lockDevice] = n.lockDevice; p[K.lockFails] = n.lockFails; p[K.lockUntil] = n.lockUntil
             p[K.recent] = n.recentSearches.joinToString("\n") { it.replace('\n', ' ') }
         }
     }

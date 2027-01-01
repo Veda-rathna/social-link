@@ -14,6 +14,7 @@ import io.github.vedarathna.sociallink.ui.kit.callPerson
 import io.github.vedarathna.sociallink.ui.kit.text
 import io.github.vedarathna.sociallink.ui.kit.whatsApp
 import io.github.vedarathna.sociallink.ui.today.wishText
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -32,7 +33,7 @@ class ContactActivity : ComponentActivity() {
             if (c != null) {
                 val date = intent.getStringExtra(DATE)
                 val result = if (date == null) callPerson(app, c)
-                else whatsApp(app, c, wishText(date, c.first))
+                else whatsApp(app, c, wishText(date, c.first, app.repo.phone.first()))
                 val problem = when (result) { ContactResult.OPENED -> null; ContactResult.NO_APP -> Res.string.no_app; ContactResult.UNCLEAR_NUMBER -> Res.string.unclear_number }
                 if (problem != null) Toast.makeText(applicationContext, text(problem), Toast.LENGTH_LONG).show()
             }

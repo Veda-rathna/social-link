@@ -26,6 +26,8 @@
 	<string>Social Link reads your contacts when you choose to bring people or photos in from them, or to keep those people up to date.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Social Link reads and writes your calendar only if you turn on the calendar in Settings.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Social Link uses Face ID to open the app, if you turn that on in App lock.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Social Link uses the camera to photograph a visiting card or a picture you want to save.</string>
 	<key>GIDClientID</key>

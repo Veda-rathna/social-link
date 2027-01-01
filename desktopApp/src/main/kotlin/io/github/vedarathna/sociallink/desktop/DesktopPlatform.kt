@@ -31,7 +31,7 @@ import java.util.Locale
 /** What a computer can do for the shared app. */
 class DesktopPlatform(
     override val http: Http, override val google: GoogleAccess, override val contacts: ContactFile, override val calendar: FileCalendars,
-    override val reminders: Reminders, override val switches: List<DeviceSwitch>, private val window: () -> Window?,
+    override val reminders: Reminders, override val switches: List<DeviceSwitch>, private val window: () -> Window?, override val crashes: CrashFile? = null,
 ) : Platform {
     /** A Mac calls through the person's iPhone. Windows and Linux seldom have a program for calls, so there the number is copied. */
     override val features = Features(

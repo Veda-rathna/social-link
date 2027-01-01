@@ -33,7 +33,7 @@ class App : Application() {
         return runCatching { file.readText() }.getOrNull()?.ifBlank { null } ?: UUID.randomUUID().toString().also { file.writeText(it) }
     }
 
-    override fun onCreate() { super.onCreate(); container.start() }
+    override fun onCreate() { super.onCreate(); container.platform.crashes?.watch(BuildConfig.VERSION_NAME, "Android ${android.os.Build.VERSION.RELEASE}"); container.start() }
 }
 
 val Context.container: AppContainer get() = (applicationContext as App).container

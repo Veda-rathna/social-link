@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink.ui.calendar
 
+import io.github.vedarathna.sociallink.rules.meetingsAhead
 import io.github.vedarathna.sociallink.time.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -113,4 +114,22 @@ fun MeetingRow(m: ToLog) {
         ActionTile(Icons.Rounded.Check, log) { app.run({ nav.say(it) }) { log(m.people.map { it.id }, "meeting", m.event.start, m.event.title, time = m.event.time) } }
     })
     if (open) PhoneEventSheet(m.event, { open = false }) { app.run({ nav.say(it) }) { meetingDismiss(m.event.key) } }
+}
+
+/** Meetings of the phone's calendar later today with someone in the app. */
+@Composable
+fun rememberMeetingsAhead(): List<ToLog> {
+    val today = LocalRules.current.today
+    val data = LocalData.current
+    val clock = LocalApp.current.actions.clock()
+    val events = rememberPhoneEvents(today, today)
+    return remember(events, data, clock) { if (events.isEmpty()) emptyList() else meetingsAhead(events, data, today, clock) }
+}
+
+/** A meeting that is still to come. It opens what is good to know about the people. */
+@Composable
+fun SoonRow(m: ToLog) {
+    val nav = LocalNav.current
+    ItemRow(phoneTitle(m.event), detail = clockTime(m.event.time) + " · " + m.people.joinToString(", ") { it.name }, onClick = { nav.brief = m.people.map { it.id } },
+        trailing = { Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
 }

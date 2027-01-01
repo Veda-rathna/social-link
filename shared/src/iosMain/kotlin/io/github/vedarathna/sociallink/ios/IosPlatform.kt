@@ -52,6 +52,9 @@ class IosPlatform(private val scope: CoroutineScope, override val reminders: Rem
     override val calendar: PhoneCalendar = IosCalendar(scope)
     override val pickers: Pickers = IosPickers(contacts, ::learnNotifications)
 
+    override val crashes = CrashFile(appDataDirectory() + "/crash.txt")
+    override val deviceLock: DeviceLock? get() = screenLock()
+
     /** iOS answers this question late, so the last answer is kept. */
     private var notifications = false
     suspend fun learnNotifications() { notifications = Notifications.status() == NotificationStatus.ALLOWED }

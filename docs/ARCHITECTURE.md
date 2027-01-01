@@ -58,6 +58,24 @@ Contacts on a computer come from a .vcf or .csv file, and calendars from a priva
 - Names wrap or shrink instead of being cut off. `WorstCaseTest` draws the screens with long names, large text and a narrow phone.
 - Earlier looks: plain and calm in 0.5.0 (`02315b9`), livelier in 0.4.0 (`8fef429`).
 
+## Repeating events
+
+- Each time of a repeating event is an `event` of its own. The rule behind them is a record of kind `series`, and `topUp` in `rules/Repeat.kt` adds the next times when the app starts and on a new day.
+- The id of a time is made from the rule and the day, so two phones that add the same time make one event. `through` is the last day that was worked out, so a time the user deletes stays deleted.
+- "This and all later" ends the old rule (`ended`) and starts a new one.
+
+## Time to call
+
+- People who are imported together get a `wait` (`rules/Spread.kt`), so that they do not all become due on one day. It counts only until their first talk.
+- Days of a break (`pauseFrom`, `pauseTo` in the settings) do not count, and nobody is due during it.
+- `rules/Rhythm.kt` offers a goal from the real talks. `goalKept` on a person remembers a "no".
+
+## Lock, backup password and problem reports
+
+- The PIN belongs to the device (`work/AppLock.kt`, kept in `Prefs` as a salted PBKDF2 value). It does not encrypt the database.
+- A backup file with a password is AES-256-CBC with an HMAC-SHA256 seal (`data/BackupLock.kt`). `platform/Crypto` is done by the system of each device, and `LockTest` checks it against published answers.
+- `platform/Crash.kt` writes down the last crash without the words of the error, and `CrashNotice` asks before anything is sent.
+
 ## Family tree
 
 - The tree is worked out from the `rel` records of type `parent` (`a` is the parent of `b`), `spouse` and `sibling`. Other types do not place anyone.

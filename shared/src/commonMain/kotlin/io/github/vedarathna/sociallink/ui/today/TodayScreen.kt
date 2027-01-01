@@ -1,5 +1,8 @@
 package io.github.vedarathna.sociallink.ui.today
 
+import io.github.vedarathna.sociallink.rules.reviewYear
+import io.github.vedarathna.sociallink.ui.calendar.SoonRow
+import io.github.vedarathna.sociallink.ui.calendar.rememberMeetingsAhead
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -45,6 +48,7 @@ fun TodayScreen() {
     val calls = remember(rules, filter) { if (everything) rules.callList() else list.filterIsInstance<TodayItem.CatchUp>() }
     val things = list.filter { it !is TodayItem.CatchUp }
     val met = if (everything || filter == TodayFilter.EVENTS) rememberMeetingsToLog().take(5) else emptyList()
+    val soon = if (everything || filter == TodayFilter.EVENTS) rememberMeetingsAhead().take(5) else emptyList()
     // Only the first few missed ones are on this screen.
     val hidden = if (everything) (rules.missed().size - list.count { it is TodayItem.MissedCall || it is TodayItem.MissedEvent }).coerceAtLeast(0) else 0
     val clearable = remember(rules, filter) { rules.dueNow(filter) }
@@ -61,7 +65,7 @@ fun TodayScreen() {
     // The parts of the screen. A phone has them in one list, a wide window in two next to each other.
     val answers: LazyListScope.() -> Unit = {
         if (!everything && !large) item(key = "filter") { FilterChip(filter, Modifier.padding(start = 4.dp, bottom = 8.dp).animateItem()) { filter = TodayFilter.ALL } }
-        if (list.isEmpty() && met.isEmpty()) item(key = "empty") {
+        if (list.isEmpty() && met.isEmpty() && soon.isEmpty()) item(key = "empty") {
             if (data.contacts.isEmpty()) EmptyState(Icons.Rounded.PersonAdd, stringResource(Res.string.no_people_title), stringResource(Res.string.no_people_text),
                 action = stringResource(Res.string.add_first_person), more = stringResource(Res.string.sample_add), onMore = { sample = true }, onAction = { nav.open(Route.EditPerson()) })
             else if (!everything) EmptyState(filter.icon, stringResource(Res.string.filter_empty_title), stringResource(filter.emptyText), Modifier.animateItem())
@@ -71,9 +75,11 @@ fun TodayScreen() {
             "things", things, { it.key }, title = { CardTitle(stringResource(if (everything) Res.string.tab_today else filter.label), pluralStringResource(Res.plurals.things, things.size, things.size)) },
             end = if (hidden == 0) null else { { MoreRow(pluralStringResource(Res.plurals.more_missed, hidden, hidden), { nav.open(Route.Due("missed")) }, forward = true) } },
         ) { TodayRow(it) }
+        if (soon.isNotEmpty()) cardItems("soon", soon, { it.event.key }, title = { CardTitle(stringResource(Res.string.brief_today), stringResource(Res.string.gcal_from)) }) { SoonRow(it) }
         if (met.isNotEmpty()) cardItems("met", met, { it.event.key }, title = { CardTitle(stringResource(Res.string.gcal_met), stringResource(Res.string.gcal_from)) }) { MeetingRow(it) }
     }
     val people: LazyListScope.() -> Unit = {
+        if (rules.paused && (everything || filter == TodayFilter.RECONNECT)) item(key = "pause") { PauseCard(rules, Modifier.animateItem()) }
         if (calls.isNotEmpty()) {
             val shown = if (everything) calls.take(callsShown) else calls
             cardItems(
@@ -84,7 +90,10 @@ fun TodayScreen() {
         }
         if (next.isNotEmpty()) cardItems("next", next, { it.id }, title = { CardTitle(stringResource(Res.string.next_in_line)) }, divider = false) { c -> PersonBar(c) { nav.open(Route.Person(c.id)) } }
     }
+    val phone = LocalPhone.current
+    val year = reviewYear(rules.today)?.takeIf { everything && it > phone.reviewSeen && data.interactions.any { x -> x.date!!.year == it } }
     val ahead: LazyListScope.() -> Unit = {
+        if (year != null) item(key = "year") { YearCard(year, Modifier.animateItem()) }
         if (coming.isNotEmpty()) {
             val shown = if (expanded || !everything) coming else coming.take(3)
             cardItems(

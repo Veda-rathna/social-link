@@ -13,6 +13,7 @@ class Snapshot(records: Collection<JsonObject>) {
     val gifts: List<Gift>
     val memories: List<Memory>
     val settings: Settings
+    val series: List<Series>
     val states: Map<String, ReminderState>
     private val byId = HashMap<String, Item>()
 
@@ -20,8 +21,12 @@ class Snapshot(records: Collection<JsonObject>) {
         val c = ArrayList<Contact>(); val i = ArrayList<Interaction>(); val e = ArrayList<Event>(); val g = ArrayList<Circle>()
         val r = ArrayList<Relation>(); val gi = ArrayList<Gift>(); val m = ArrayList<Memory>(); val s = HashMap<String, ReminderState>()
         var st = Settings.default()
+        val sr = ArrayList<Series>()
+        // First, because people may be in categories that are named there.
+        records.find { it.str("kind") == "settings" && it.str("id") == "settings" }?.let { st = Settings(it) }
         for (j in records) when (j.str("kind")) {
-            "contact" -> c += Contact(j)
+            "contact" -> c += Contact(j, st::cat)
+            "series" -> sr += Series(j)
             "inter" -> i += Interaction(j)
             "event" -> e += Event(j)
             "group" -> g += Circle(j)
@@ -29,13 +34,12 @@ class Snapshot(records: Collection<JsonObject>) {
             "gift" -> gi += Gift(j)
             "memory" -> m += Memory(j)
             "rstate", "kt" -> ReminderState(j).let { s[it.id] = it }
-            "settings" -> if (j.str("id") == "settings") st = Settings(j)
         }
         contacts = c.sortedBy { it.name.lowercase() }
         interactions = i.filter { it.date != null }.sortedWith(compareByDescending<Interaction> { it.date }.thenByDescending { it.time })
         events = e.sortedWith(compareBy({ it.date ?: LocalDate(9999, 12, 31) }, { it.time }))
         circles = g.sortedBy { it.name.lowercase() }
-        relations = r; gifts = gi; memories = m; settings = st; states = s
+        relations = r; gifts = gi; memories = m; settings = st; states = s; series = sr
         for (l in listOf(contacts, interactions, events, circles, relations, gifts, memories)) for (x in l) byId[x.id] = x
     }
 

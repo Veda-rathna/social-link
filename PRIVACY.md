@@ -23,6 +23,8 @@ On a computer, contacts and calendars come from files you open, or from a calend
 
 The app does not read your call log or your messages.
 
+If you turn on **App lock**, you can also open the app with your fingerprint, face or screen lock. The device checks those itself and tells the app only yes or no. The PIN hides the app; it does not encrypt the data on the device.
+
 ## When data leaves your device
 
 Only in these cases:
@@ -30,7 +32,8 @@ Only in these cases:
 - **Google Drive, if you connect it.** The app saves a copy of its data in a hidden folder of your own Google Drive, and reads it on your other devices. It can open only that folder, not your other files. The app also keeps your Google account's email address on the device, to know which account to use. Google handles the copy under [its own privacy policy](https://policies.google.com/privacy).
 - **Your calendar, if you turn on adding to it.** Your calendar app may copy those entries to its own service, such as Google Calendar.
 - **Apps you open from Social Link.** When you call, write an email or open WhatsApp, that app receives the phone number or address, and the text you prepared.
-- **A backup file you save.** It goes where you choose. It is not encrypted, so keep it somewhere private.
+- **A backup file you save.** It goes where you choose. You can give it a password, which encrypts it. Without one, anyone who has the file can read it.
+- **A problem report you choose to send.** If the app closes because of an error, it writes down the version, the system, the kind of error and where in the program it happened, on your device only. It leaves out the words of the error, because they could hold something you typed. Next time, the app shows you this report and asks. Nothing is sent unless you send it yourself, on a public GitHub page.
 - **After an update from version 0.10 or older.** Those versions had an online account. The app signs in to it with the old sign-in, only to fetch changes that had not reached your device. It sends no people, notes or other records there, and then deletes the old sign-in.
 
 Your data is never sold, used for ads, or used to train AI. Social Link's use of information received from Google APIs follows the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.

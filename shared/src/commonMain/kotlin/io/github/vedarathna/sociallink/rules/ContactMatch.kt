@@ -26,8 +26,8 @@ fun matchContacts(people: List<Contact>, book: List<PhoneContact>, links: Map<St
     }
     val open = people.filter { it.id !in out && links[it.id]?.off != true }
     fun String.plain() = trim().lowercase()
-    fun hasNumber(p: PhoneContact, c: Contact) = p.phones.any { samePhone(it, c.phone) }
-    val numbers = open.filter { it.phone.isNotBlank() }.associateWith { c -> book.filter { it.id !in taken && hasNumber(it, c) } }
+    fun hasNumber(p: PhoneContact, c: Contact) = p.phones.any { n -> c.phones.any { samePhone(n, it) } }
+    val numbers = open.filter { it.phones.isNotEmpty() }.associateWith { c -> book.filter { it.id !in taken && hasNumber(it, c) } }
     for ((c, all) in numbers) {
         val p = all.filter { it.name.plain() == c.name.plain() }.singleOrNull() ?: all.singleOrNull()?.takeIf { p -> numbers.count { p in it.value } == 1 } ?: continue
         if (p.id !in taken) link(c, p)

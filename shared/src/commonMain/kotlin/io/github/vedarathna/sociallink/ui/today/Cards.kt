@@ -20,7 +20,6 @@ import io.github.vedarathna.sociallink.data.Event
 import io.github.vedarathna.sociallink.rules.TodayItem
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
-import kotlinx.coroutines.launch
 
 fun eventRoute(e: Event) = Route.EditEvent(e.id)
 
@@ -41,10 +40,8 @@ private class Acts(val main: Choice?, val menu: List<Choice>)
 private fun actsFor(item: TodayItem, person: Contact?): Acts {
     val nav = LocalNav.current
     val app: AppContainer = LocalApp.current
-    val scope = rememberCoroutineScope()
     fun act(block: suspend Actions.() -> Done) = app.run({ nav.say(it) }, block)
     fun call(c: Contact) = nav.call(app, c)
-    fun message(c: Contact, text: String) { scope.launch { nav.report(whatsApp(app, c, text)) } }
 
     var main: Choice? = null
     var other: Choice? = null
@@ -52,10 +49,13 @@ private fun actsFor(item: TodayItem, person: Contact?): Acts {
     val phone = person?.takeIf { it.phone.isNotBlank() }
     when (item) {
         is TodayItem.Date -> {
-            if (phone != null && item.item.daysLeft == 0) main = Choice(stringResource(Res.string.send_wish), Icons.Rounded.Cake) { message(phone, wishText(item.item.date.key, phone.first)) }
+            if (phone != null && item.item.daysLeft == 0) main = Choice(stringResource(Res.string.send_wish), Icons.Rounded.Cake) { nav.wish = phone.id to item.item.date.key }
             other = Choice(stringResource(Res.string.done)) { act { reminderDone(item.key) } }
         }
-        is TodayItem.Upcoming -> other = Choice(stringResource(Res.string.done)) { act { reminderDone(item.key) } }
+        is TodayItem.Upcoming -> {
+            other = Choice(stringResource(Res.string.done)) { act { reminderDone(item.key) } }
+            if (item.event.people.isNotEmpty()) menu = listOf(Choice(stringResource(Res.string.brief_title)) { nav.brief = item.event.people })
+        }
         is TodayItem.Reminder -> {
             main = Choice(stringResource(Res.string.done)) { act { remindDone(item.event) } }
             other = Choice(stringResource(Res.string.tomorrow)) { act { remindTomorrow(item.event) } }
@@ -83,8 +83,9 @@ private fun actsFor(item: TodayItem, person: Contact?): Acts {
             main = if (phone != null) Choice(stringResource(Res.string.call)) { call(c) } else Choice(stringResource(Res.string.log_talk), run = log)
             other = Choice(stringResource(Res.string.later)) { act { catchUpLater(c.id) } }
             menu = listOfNotNull(
+                Choice(stringResource(Res.string.brief_title)) { nav.brief = listOf(c.id) },
                 Choice(stringResource(Res.string.log_a_talk), run = log),
-                phone?.let { Choice(stringResource(Res.string.whatsapp)) { message(c, "") } },
+                phone?.let { Choice(stringResource(Res.string.whatsapp)) { nav.wish = c.id to "" } },
                 Choice(stringResource(Res.string.open_profile)) { nav.open(Route.Person(c.id)) },
             )
         }

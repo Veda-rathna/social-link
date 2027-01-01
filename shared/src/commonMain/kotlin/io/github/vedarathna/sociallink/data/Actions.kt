@@ -4,15 +4,23 @@ import io.github.vedarathna.sociallink.time.*
 import io.github.vedarathna.sociallink.rules.Family
 import io.github.vedarathna.sociallink.rules.ME
 import io.github.vedarathna.sociallink.rules.TodayItem
+import io.github.vedarathna.sociallink.rules.mergePeople
+import io.github.vedarathna.sociallink.rules.newSeries
+import io.github.vedarathna.sociallink.rules.pairKey
+import io.github.vedarathna.sociallink.rules.seriesId
+import io.github.vedarathna.sociallink.rules.topUp
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
+/** What to do after a talk. [promise] is "me", "them" or empty, see [Event.promise]. */
+class FollowUp(val text: String, val date: LocalDate, val promise: String = "")
+
 /** What an action did, for the message at the bottom of the screen. [name] is who it was about, or how many for CLEARED, IMPORTED and PHOTOS_SAVED. */
 class Done(val message: Message, val name: String = "", val undo: (suspend () -> Unit)? = null)
-enum class Message { SAVED, SAMPLE_ADDED, SAMPLE_REMOVED, LOGGED, MISSED_LOGGED, DONE, SNOOZED_DAY, SNOOZED_WEEK, DELETED, CONFIRMED, DISMISSED, CALL_BACK_TOMORROW, NOTE_SAVED, CLEARED, IMPORTED, PHOTO_SAVED, PHOTOS_SAVED, PHOTO_REMOVED, STARRED, UNSTARRED, ALL_REMOVED, CONTACTS_SYNCED, RESTORED }
+enum class Message { SAVED, SAMPLE_ADDED, SAMPLE_REMOVED, LOGGED, MISSED_LOGGED, DONE, SNOOZED_DAY, SNOOZED_WEEK, DELETED, CONFIRMED, DISMISSED, CALL_BACK_TOMORROW, NOTE_SAVED, CLEARED, IMPORTED, PHOTO_SAVED, PHOTOS_SAVED, PHOTO_REMOVED, STARRED, UNSTARRED, ALL_REMOVED, CONTACTS_SYNCED, RESTORED, MERGED }
 
 /** The things a person can do, written once for screens, notifications and the widget. */
-class Actions(private val repo: Repo, private val today: () -> LocalDate = { dateToday() }, private val now: () -> LocalTime = { timeNow() }) {
+class Actions(private val repo: Repo, val today: () -> LocalDate = { dateToday() }, private val now: () -> LocalTime = { timeNow() }) {
     private val s get() = repo.snapshot.value!!
     private suspend fun saved(message: Message, name: String, vararg items: kotlinx.serialization.json.JsonObject) = Done(message, name, repo.change(items.toList()))
     private fun first(ids: List<String>) = ids.mapNotNull { s.contact(it)?.first }.joinToString(", ")
@@ -21,8 +29,8 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = { dat
     fun clock() = now().clock()
 
     /** [time] null = now, or not known for another day. */
-    suspend fun log(people: List<String>, type: String = "call", date: LocalDate = today(), note: String = "", missed: Boolean = false, time: String? = null): Done =
-        saved(if (missed) Message.MISSED_LOGGED else Message.LOGGED, first(people), newItem("inter", "i", "type" to type, "date" to date, "time" to (time ?: if (date == today()) clock() else ""), "people" to people, "note" to note, "status" to if (missed) "missed" else null))
+    suspend fun log(people: List<String>, type: String = "call", date: LocalDate = today(), note: String = "", missed: Boolean = false, time: String? = null, next: FollowUp? = null): Done =
+        saved(if (missed) Message.MISSED_LOGGED else Message.LOGGED, first(people), *listOfNotNull(next?.let { followUp(it, people) }).toTypedArray(), newItem("inter", "i", "type" to type, "date" to date, "time" to (time ?: if (date == today()) clock() else ""), "people" to people, "note" to note, "status" to if (missed) "missed" else null))
 
     /** Stops asking to log a meeting that is in the phone's calendar. */
     suspend fun meetingDismiss(key: String): Done {
@@ -59,6 +67,9 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = { dat
         val fields = arrayOf<Pair<String, Any?>>("title" to text, "date" to date, "time" to time, "people" to people)
         return saved(Message.SAVED, text, if (old == null) reminder(*fields) else old.with(*fields, "status" to if (old.date == date) old.status.ifEmpty { null } else null))
     }
+    /** The reminder that [next] asks for, about [people]. */
+    fun followUp(next: FollowUp, people: List<String>) =
+        reminder("title" to next.text, "date" to next.date, "time" to "", "people" to people, "promise" to next.promise.ifEmpty { null })
     private fun reminder(vararg fields: Pair<String, Any?>) = newItem("event", "e", *fields, "remind" to "0", "reminder" to true)
     suspend fun remindDone(e: Event): Done = saved(Message.DONE, e.title, e.with("status" to "met"))
     suspend fun remindTomorrow(e: Event): Done = saved(Message.SNOOZED_DAY, e.title, e.with("date" to today().plusDays(1)))
@@ -130,14 +141,14 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = { dat
         fun List<String>.only() = isNotEmpty() && all { it.startsWith(SAMPLE) }
         val gone = s.contacts.filter { it.sample() } + s.circles.filter { it.sample() } + s.relations.filter { it.sample() || it.a.startsWith(SAMPLE) || it.b.startsWith(SAMPLE) } +
             s.interactions.filter { it.sample() || it.people.only() } + s.events.filter { it.sample() || it.people.only() } + s.gifts.filter { it.sample() || it.contact.startsWith(SAMPLE) } +
-            s.memories.filter { it.sample() || it.contact.startsWith(SAMPLE) } + s.states.values.filter { it.sample() }
+            s.memories.filter { it.sample() || it.contact.startsWith(SAMPLE) } + s.states.values.filter { it.sample() } + s.series.filter { it.sample() }
         val kept = s.circles.filter { g -> !g.sample() && g.members.any { it.startsWith(SAMPLE) } }.map { g -> g.with("members" to g.members.filterNot { it.startsWith(SAMPLE) }) }
         return Done(Message.SAMPLE_REMOVED, "", repo.change(kept, gone.map { it.id }.distinct()))
     }
 
     /** Deletes every person and record, on this phone and in Google Drive. The settings stay. */
     suspend fun removeEverything(): Done {
-        val all = listOf(s.contacts, s.interactions, s.events, s.circles, s.relations, s.gifts, s.memories, s.states.values).flatten()
+        val all = listOf(s.contacts, s.interactions, s.events, s.circles, s.relations, s.gifts, s.memories, s.states.values, s.series).flatten()
         repo.prefs.update { it.copy(recentSearches = emptyList(), askAbout = "") }
         repo.forgetHistory()
         return Done(Message.ALL_REMOVED, "", repo.change(delete = all.map { it.id }))
@@ -145,6 +156,46 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = { dat
 
     /** Puts the records of a backup file back. What is in the app and not in the file stays. */
     suspend fun restore(records: Records): Done = Done(Message.RESTORED, records.values.count { it.str("kind") == "contact" }.toString(), repo.change(records.values.toList()))
+
+    /** Makes [b] part of [a], see mergePeople. */
+    suspend fun merge(a: Contact, b: Contact): Done = mergePeople(s, a, b).let { Done(Message.MERGED, a.name, repo.change(it.save, it.delete)) }
+    /** Never offers these two as the same person again. */
+    suspend fun tellApart(a: Contact, b: Contact): Done = saved(Message.DISMISSED, "", s.settings.with("notSame" to s.settings.notSame + pairKey(a.id, b.id)))
+
+    /** Changes how often to talk to [c]. */
+    suspend fun setGoal(c: Contact, days: Int): Done = saved(Message.SAVED, c.first, c.with("keep" to days.toString(), "goalKept" to null))
+    /** Keeps the goal of [c], and stops offering another one until it changes. */
+    suspend fun keepGoal(c: Contact, days: Int): Done = saved(Message.DISMISSED, "", c.with("goalKept" to days.toString()))
+
+    /** No calls from [from] to [to]. Null ends the pause: days that were already free stay free. */
+    suspend fun pause(from: LocalDate?, to: LocalDate?): Done {
+        val now = s.settings
+        if (from != null && to != null) return saved(Message.SAVED, "", now.with("pauseFrom" to from, "pauseTo" to to))
+        val begun = now.pauseFrom?.takeIf { it < today() }
+        return saved(Message.SAVED, "", now.with("pauseFrom" to begun, "pauseTo" to begun?.let { today().minusDays(1) }))
+    }
+
+    /** Adds a category, or with [old] renames it. */
+    suspend fun saveCategory(name: String, days: Int, old: Cat? = null): Done {
+        val now = s.settings
+        val key = old?.key ?: newId(Cat.OWN.dropLast(1))
+        fun own(k: String, label: String) = kotlinx.serialization.json.JsonObject(emptyMap()).edit("key" to k, "label" to label)
+        val list = if (old == null) now.ownCats.map { own(it.key, it.label) } + own(key, name) else now.ownCats.map { own(it.key, if (it == old) name else it.label) }
+        return saved(Message.SAVED, name, now.with("ownCats" to list, "keepDays" to keepDays(now) + (key to days)))
+    }
+    private fun keepDays(now: Settings): Map<String, Any?> = (now.json["keepDays"] as? kotlinx.serialization.json.JsonObject).orEmpty()
+
+    /** Takes out a category of the user's own. Who was only in this one becomes "Known". */
+    suspend fun removeCategory(cat: Cat): Done {
+        val now = s.settings
+        val people = s.contacts.filter { cat in it.cats }.map { c ->
+            val left = c.cats.filter { it != cat }.map { it.key }.ifEmpty { listOf(Cat.KNOWN.key) }
+            c.with("cats" to left, "cat" to left.first())
+        }
+        val settings = now.with("ownCats" to now.ownCats.filter { it != cat }.map { kotlinx.serialization.json.JsonObject(emptyMap()).edit("key" to it.key, "label" to it.label) },
+            "catOrder" to now.json.strings("catOrder").filter { it != cat.key }, "keepDays" to keepDays(now) - cat.key)
+        return Done(Message.DELETED, cat.label, repo.change(people + settings))
+    }
 
     /** Stars a person, or takes the star away. */
     suspend fun star(c: Contact): Done = saved(if (c.star) Message.UNSTARRED else Message.STARRED, c.first, c.with("star" to if (c.star) null else true))
@@ -155,20 +206,43 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = { dat
         return Done(Message.DELETED, c.name, repo.change(s.circlesOf(c.id).map { g -> g.with("members" to g.members - c.id) }, gone))
     }
 
-    /**
-     * Saves an event. A new repeating event is saved as separate copies (12, or 3 for yearly).
-     */
+    /** Saves an event. A new repeating event also gets its rule, and the times of the coming year. */
     suspend fun saveEvent(event: kotlinx.serialization.json.JsonObject, isNew: Boolean): Done {
         val people = (event.strings("people") + s.circle(event.str("group"))?.members.orEmpty()).distinct()
         val e = event.edit("people" to people)
         val start = parseDate(e.str("date"))
         val repeat = e.str("repeat")
         if (!isNew || start == null || repeat !in listOf("weekly", "monthly", "yearly")) return saved(Message.SAVED, e.str("title"), e)
-        val copies = (1 until if (repeat == "yearly") 3 else 12).map { i ->
-            val d = when (repeat) { "yearly" -> start.plusYears(i); "monthly" -> start.plusMonths(i); else -> start.plusWeeks(i) }
-            e.edit("id" to newId("e") + i, "date" to d, "series" to e.str("id"))
-        }
-        return Done(Message.SAVED, e.str("title"), repo.change(listOf(e) + copies))
+        val first = e.edit("series" to e.str("id"))
+        return Done(Message.SAVED, e.str("title"), repo.change(listOf(first) + newSeries(first, repeat, start, today())))
+    }
+
+    /** The open times of the same series from [e] on. */
+    private fun restOf(e: Event) = s.events.filter { it.series == e.series && it.id != e.id && it.date != null && e.date != null && it.date >= e.date && it.status.isEmpty() }
+
+    /** Saves [event], a changed form of [old], and works out all later times again from it. */
+    suspend fun saveEventAndLater(old: Event, event: kotlinx.serialization.json.JsonObject): Done {
+        val start = parseDate(event.str("date")) ?: return saveEvent(event, false)
+        val rule = s.series.find { it.id == seriesId(old.series) }
+        val rest = restOf(old)
+        // The earlier times keep their own rule, which ends here.
+        val ended = rule?.with("ended" to true)
+        val first = event.edit("series" to event.str("id"))
+        val made = newSeries(first, rule?.every ?: old.repeat, start, today())
+        val kept = made.map { it.str("id") }.toSet()
+        return Done(Message.SAVED, event.str("title"), repo.change(listOf(first) + listOfNotNull(ended).filter { it.str("id") !in kept } + made, rest.map { it.id }.filter { it !in kept }))
+    }
+
+    /** Deletes [e] and every later time, and ends the series. */
+    suspend fun deleteEventAndLater(e: Event): Done {
+        val rule = s.series.find { it.id == seriesId(e.series) }
+        return Done(Message.DELETED, e.title, repo.change(listOfNotNull(rule?.with("ended" to true)), (restOf(e) + e).map { it.id }))
+    }
+
+    /** Adds the times of repeating events that have come near enough. Called when the app starts and on a new day. */
+    suspend fun topUp() {
+        val items = topUp(repo.snapshot.value ?: return, today())
+        if (items.isNotEmpty()) repo.change(items)
     }
 
     /** Marks a Today item as answered, whatever kind it is. */
@@ -181,3 +255,6 @@ class Actions(private val repo: Repo, private val today: () -> LocalDate = { dat
         is TodayItem.CatchUp -> log(listOf(item.contact.id))
     }
 }
+
+/** A line of the notes without the date that addNote puts before it. */
+fun dated(line: String): String = line.replace(Regex("^\\d{1,2} \\p{L}+ \\d{4}: "), "")
