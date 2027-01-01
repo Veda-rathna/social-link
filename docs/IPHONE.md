@@ -40,7 +40,7 @@ The lasting key from Google stays in the phone's Keychain and never goes to anot
 
 ## A file for sideloading
 
-A push whose last commit message has `[test iphone] [iphone file]` also builds `SocialLink-unsigned.ipa`. A signing tool puts your own Apple account's signature on it.
+A push whose last commit message has `[iphone file]` builds `SocialLink-unsigned.ipa`. A signing tool puts your own Apple account's signature on it.
 
 - The file is signed for no account, but it carries the app group each part needs. Signing tools read that list and ask Apple for those rights.
 - The tools rename the group for each account. The app, the widget and the share button look up the new name in the profile the tool adds (`iosApp/Shared/AppGroup.swift` and `SharedIn.kt`).
