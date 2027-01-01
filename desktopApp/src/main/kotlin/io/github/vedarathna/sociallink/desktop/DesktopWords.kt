@@ -29,6 +29,6 @@ fun useComputerWords(mac: Boolean = Os.current == Os.MAC) {
         Res.string.help_a_reminder to Res.string.w_help_a_reminder, Res.string.help_a_offline to Res.string.w_help_a_offline,
         Res.string.help_a_family to Res.string.w_help_a_family, Res.string.help_a_private to Res.string.w_help_a_private,
         Res.string.help_a_quick to Res.string.w_help_a_quick, Res.string.help_a_gcal to Res.string.w_help_a_gcal, Res.string.help_a_csync to Res.string.w_help_a_csync,
-        Res.string.lock_note to Res.string.w_lock_note,
+        Res.string.lock_note to Res.string.w_lock_note, Res.string.say_example to Res.string.w_say_example,
     )
 }

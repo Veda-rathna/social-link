@@ -13,7 +13,7 @@ A personal contact app for Android, Windows, Linux, Mac and iPhone, built with K
 [![iPhone](https://img.shields.io/badge/iPhone-iOS%2017%2B-8E8E93?style=flat-square&logo=apple&logoColor=white&labelColor=12271d)](#on-an-iphone)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=12271d)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=12271d)](https://developer.android.com/compose)
-[![Tests](https://img.shields.io/badge/tests-333-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
+[![Tests](https://img.shields.io/badge/tests-344-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
 
 [**Download**](#download) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Design](#design) &nbsp;·&nbsp; [Build](#build-from-source) &nbsp;·&nbsp; [Architecture](#architecture) &nbsp;·&nbsp; [Testing](#testing)
 
@@ -127,7 +127,7 @@ The same screens, with a home screen widget and a share button. How it differs f
 > [!TIP]
 > New here? Open **More**, then **Add sample data**, to try everything with made-up people. **Remove sample data** takes only them out again.
 >
-> Also built in: shortcuts on the app icon, notes, photos and contacts shared from other apps, visiting card scan that is read on the phone, ready-to-edit messages, a short reminder of what to know before you talk, promises to keep, merging people who are there twice, a break for holidays, a look back on your year, backup, and Undo after most actions.
+> Also built in: shortcuts on the app icon, notes, photos and contacts shared from other apps, visiting card scan that is read on the phone, ready-to-edit messages, a short reminder of what to know before you talk, promises to keep, merging people who are there twice, a break for holidays, a look back on your year, logging a talk from one sentence, people from a LinkedIn file, the family tree as a picture or PDF, backup, and Undo after most actions.
 
 ## Design
 
@@ -282,7 +282,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules a change should 
 ./gradlew :app:testDebugUnitTest
 ```
 
-The 333 Android tests cover the rules, the calendar and contact sync, saving to Google Drive from up to three phones, and the contrast of every theme.
+The 344 Android tests cover the rules, the calendar and contact sync, saving to Google Drive from up to three phones, and the contrast of every theme.
 
 ### Screenshots from the tests
 

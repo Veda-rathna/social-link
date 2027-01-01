@@ -68,4 +68,5 @@
     <string name="w_key_command">Command</string>
     <string name="w_key_shift">Shift</string>
     <string name="w_lock_note">The PIN is only on this computer. It does not hide names in notifications.</string>
+    <string name="w_say_example">For example: Had coffee with Meena yesterday, call her back on Friday.</string>
 </resources>

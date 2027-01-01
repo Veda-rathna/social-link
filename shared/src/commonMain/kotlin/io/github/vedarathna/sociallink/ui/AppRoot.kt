@@ -228,6 +228,7 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
                     entry<Route.EditCircle>(metadata = form) { EditCircleScreen(it.id) }
                     entry<Route.History>(metadata = setting) { HistoryScreen() }
                     entry<Route.ImportContacts>(metadata = setting) { ImportContactsScreen() }
+                    entry<Route.ImportFile>(metadata = setting) { ImportFileScreen() }
                     entry<Route.Appearance>(metadata = setting) { AppearanceScreen() }
                     entry<Route.ReminderSettings>(metadata = setting) { ReminderSettingsScreen() }
                     entry<Route.CategorySettings>(metadata = setting) { CategorySettingsScreen() }
@@ -245,6 +246,7 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     } }
     val person = (top as? Route.Person)?.id
     if (nav.addMenuOpen) AddMenu(person) { nav.addMenuOpen = false }
+    nav.sentence?.let { SentenceSheet(it) { nav.sentence = null } }
     nav.logRequest?.let { LogSheet(it) { nav.closeLog() } }
     nav.notePerson?.let { NoteSheet(it) { nav.closeNote() } }
     nav.quick?.let { QuickSheet(it) { nav.quick = null } }

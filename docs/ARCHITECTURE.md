@@ -134,6 +134,12 @@ Contacts on a computer come from a .vcf or .csv file, and calendars from a priva
 - A note is added to the person's `notes` field as a dated line.
 - A visiting card is read on the phone with Google ML Kit. `rules/VisitingCard.kt` sorts the text into fields. The part of ML Kit that reports usage statistics is removed in the manifest.
 
+## One sentence, lists and the tree as a file
+
+- `rules/Sentence.kt` reads one sentence by fixed rules, without AI and without the network. It is only a guess, so it fills in the usual log sheet and saves nothing itself. A name that several people have is asked about. It understands English; in other languages it mostly finds only the person. On 30 sentences written after the rules it found the right person in all, and everything right in 17.
+- `rules/PeopleFile.kt` reads lists such as LinkedIn's `Connections.csv`. Connections often have no number or email, so the contact import, which needs one, cannot take them.
+- `ui/people/FamilyPicture.kt` draws the whole tree again, away from the screen, in the light colours. `pdfOf` puts that picture on one PDF page. Anything new in the tree has to be drawn in both places.
+
 ## How saving and syncing work
 
 Every change is saved on the phone first (`Repo.change`). Screens read from the phone and never wait for the network. There is no account and no server: with Google connected, a copy goes to the person's own Google Drive, and

@@ -19,6 +19,8 @@ The app asks first, and works without these permissions. You can take each one b
 | Photos and camera | You choose a picture, or take one of a visiting card | The app gets only that picture. The text on a visiting card is read on the device |
 | Notifications | You allow reminders | Names stay hidden on the lock screen unless you allow them, where the system supports it |
 
+You can also add people from a list you exported from another app, such as LinkedIn. The file is read on your device, and only the people you choose are added. The family tree is saved as a picture or PDF only when you ask, in the place you choose.
+
 On a computer, contacts and calendars come from files you open, or from a calendar address you enter. The app then contacts that address to read the calendar.
 
 The app does not read your call log or your messages.

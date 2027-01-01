@@ -47,6 +47,8 @@ import androidx.compose.runtime.mutableStateMapOf
     @Serializable data object History : Route
     /** Choosing people, and photos, from the phone's contacts. */
     @Serializable data object ImportContacts : Route
+    /** Choosing people from a list exported by LinkedIn or another app. */
+    @Serializable data object ImportFile : Route
     @Serializable data object Appearance : Route
     @Serializable data object ReminderSettings : Route
     @Serializable data object CategorySettings : Route
@@ -70,7 +72,9 @@ internal val keepRoutes = SavedStateConfiguration { serializersModule = Serializ
 /** What the "log a talk" sheet opens with. [editId] = change an existing entry. */
 data class LogRequest(val people: List<String> = emptyList(), val type: String = "call", val missed: Boolean = false, val editId: String? = null,
     /** When and what it was, for a meeting from the calendar. */
-    val date: LocalDate? = null, val time: String? = null, val note: String = "")
+    val date: LocalDate? = null, val time: String? = null, val note: String = "",
+    /** The day of a next step, for a new entry. */
+    val next: LocalDate? = null)
 
 /** Moves between screens and shows short messages. Get it with LocalNav.current. */
 class Nav(private val stack: MutableList<NavKey>) {
@@ -88,6 +92,8 @@ class Nav(private val stack: MutableList<NavKey>) {
     var brief by mutableStateOf<List<String>>(emptyList())
     /** The person a message is being written to, and the key of the date it is for, empty for just saying hello. */
     var wish by mutableStateOf<Pair<String, String>?>(null)
+    /** The person a sentence is being written about, "" for nobody yet, or null when it is closed. */
+    var sentence by mutableStateOf<String?>(null)
     var addMenuOpen by mutableStateOf(false)
     /** Counts taps on the tab that is already open. Its list then goes back to the top. */
     var topTaps by mutableIntStateOf(0)

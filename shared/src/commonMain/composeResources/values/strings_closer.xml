@@ -137,4 +137,27 @@
     <string name="crash_text_public">Sorry about that. You can send this report. It opens a public page on GitHub, where you need an account. It holds no names or other data of yours.</string>
     <string name="crash_send">Send report</string>
     <string name="crash_no">Not now</string>
+    <!-- One sentence -->
+    <string name="say_title">Write it in one sentence</string>
+    <string name="say_text">What happened?</string>
+    <string name="say_example">For example: Had coffee with Meena yesterday, call her back on Friday. You can also speak it, with the microphone on your keyboard.</string>
+    <string name="say_which">Who do you mean?</string>
+    <string name="say_next">Next step: %1$s</string>
+    <string name="say_log">Log a talk</string>
+    <string name="say_note">Save as a note</string>
+    <!-- People from a list -->
+    <string name="list_title">Import a list</string>
+    <string name="list_detail">From LinkedIn or another app, as a .csv file</string>
+    <string name="list_ask">Choose a list of people</string>
+    <string name="list_ask_text">On LinkedIn, open Settings, then Data privacy, and ask for a copy of your connections. LinkedIn sends you a file to download. Unpack it and choose Connections.csv here. A .csv file from another contacts app works too. Only the people you choose are added.</string>
+    <string name="list_choose">Choose a file</string>
+    <string name="list_empty">There are no people in this file.</string>
+    <string name="list_none_text">Everyone in this file is already in Social Link.</string>
+    <!-- The family tree as a file -->
+    <string name="tree_save">Save the family tree</string>
+    <string name="tree_save_text">It has names and photos in it. Share it only with people who may see them.</string>
+    <string name="tree_picture">As a picture</string>
+    <string name="tree_pdf">As a PDF, for printing</string>
+    <string name="tree_saved">Family tree saved</string>
+    <string name="tree_failed">The family tree could not be saved.</string>
 </resources>

@@ -12,10 +12,11 @@ Social Link is a personal contact app for Android, Windows, Linux, Mac and iPhon
 - **Code:** all finished work is in `main`. The older `claude/...` branches hold nothing that is missing there, so start new work from `main`.
 - **Checks:** all tests pass, and every system was built and started on GitHub's machines before the release.
 - **In progress:** nothing is half built.
+- **Not released yet:** logging a talk from one sentence, importing a list such as LinkedIn's, and saving the family tree as a picture or PDF (#7). They were merged while 0.13.0 was being built, so they are in `main` but not in 0.13.0.
 
 | System | State | Never tried |
 | :-- | :-- | :-- |
-| Android | 333 tests pass, signed file released | 0.13.0 on a real phone |
+| Android | 344 tests pass, signed file released | 0.13.0 on a real phone |
 | Windows, Linux | Installed, opened and pictured on GitHub's machines | By hand on a real computer |
 | Mac (Apple chip) | The same | By hand on a real computer |
 | iPhone (iOS 17+) | Opens on all main screens in the simulator, unsigned file released | On a real iPhone |
@@ -35,6 +36,8 @@ Social Link is a personal contact app for Android, Windows, Linux, Mac and iPhon
 - App lock hides the app. It does not encrypt the data, and names can still show in notifications and on the widget.
 - Fingerprint and Face ID were never tried on a real phone. The PIN is tested.
 - Ready-written messages are in English only. Hindi and Tamil texts are in `rules/Wishes.kt`, but were not checked by a native speaker and are not offered. Add them to `TONGUES` there to offer them.
+- One-sentence logging (`rules/Sentence.kt`) guesses by fixed rules and is made for English. The person always checks the result before it is saved.
+- The list import was tested with a made-up file in LinkedIn's layout, not with a real export.
 - `SUPPORT_EMAIL` in `ui/more/Support.kt` is empty, so "Contact us" and problem reports open GitHub issues, which are public.
 - An older version of the app on another phone shows repeating events and extra details, but does not add new times or show own categories.
 - Card scan on iPhone is unproven. Its test was the one failure in the iPhone run for 0.12.0, because GitHub's simulator found no text. A Mac read the same picture correctly, so the simulator is the likely cause. The test now passes over that case, and that version has not run on a Mac yet.
@@ -55,7 +58,7 @@ These are settled. Ask before changing them.
 - **The family tree looks like a family tree, not a graph**: portraits, name plates, branches and leaves.
 - **Good spacing on large windows.** The rules are in `ui/kit/Wide.kt`. The phone layout must not change with them.
 - **Sample data shows every feature.** Add to `data/SampleData.kt` with each new one.
-- **Left out on purpose:** AI features, news and social media feeds. Call log reading, Notion, LinkedIn and Gmail were offered and not picked.
+- **Left out on purpose:** AI features, news and social media feeds. Call log reading, Notion and Gmail were offered and not picked. People can come from a LinkedIn file, without a connection to LinkedIn.
 
 These were chosen during development, not by the owner, so they are easier to revisit: Calendar sync writes one way and is off by default. Contact sync is off by default and never overwrites typed text. iOS 17 is the oldest iPhone version. "Call" copies the number on Windows and Linux.
 
