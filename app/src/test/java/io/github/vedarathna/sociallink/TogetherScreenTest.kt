@@ -14,6 +14,12 @@ class TogetherScreenTest : ScreenTest() {
     private val lifora = FakeLifora(drive)
     private fun container(sample: Boolean = true) = testContainer(Start(if (sample) Sample.items() else LinkedHashMap()), drive = drive, connected = true, google = google, device = ::withLifora)
     private fun settle() { val end = System.currentTimeMillis() + 10_000; do { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(10) } while (app.together!!.state.value.busy && System.currentTimeMillis() < end); rule.waitForIdle() }
+    /** Saving happens in the background, so a test waits until [done], at most ten seconds. */
+    private fun until(done: () -> Boolean) {
+        val end = System.currentTimeMillis() + 10_000
+        while (!done() && System.currentTimeMillis() < end) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(10) }
+        rule.waitForIdle(); assertTrue(done())
+    }
     private fun sync() { runBlocking { repeat(2) { app.repo.syncNow() } }; rule.waitForIdle(); Thread.sleep(100); rule.waitForIdle() }
 
     @Test fun fromConnectingToAPerson() {
@@ -29,7 +35,7 @@ class TogetherScreenTest : ScreenTest() {
         rule.onNodeWithText("Add the rest").performClick(); shot("lifora-4-match")
         rule.onNodeWithText("Ravi").performClick(); rule.waitForIdle(); shot("lifora-5-choose")
         rule.onNodeWithText("Not now").performClick(); rule.waitForIdle()
-        rule.onNodeWithText("Save").performClick(); repeat(50) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(10) }; assertEquals(2, app.repo.snapshot.value!!.requests.size)
+        rule.onNodeWithText("Save").performClick(); until { app.repo.snapshot.value!!.requests.size == 2 }
         assertTrue(app.repo.snapshot.value!!.contacts.any { it.name == "Sundar from the cricket club" })
     }
 
@@ -38,7 +44,7 @@ class TogetherScreenTest : ScreenTest() {
         open(Route.People, Route.Person("arun"), container = c)
         rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Add a task in Lifora"))
         rule.onNodeWithText("Owes you ₹500").assertExists(); shot("lifora-6-person")
-        rule.onNodeWithContentDescription("Tick Return the drill").performClick(); rule.waitForIdle()
+        rule.onNodeWithContentDescription("Tick Return the drill").performClick(); until { app.repo.snapshot.value!!.requests.size == 1 }
         rule.onNodeWithText("Lifora will be updated soon").assertExists(); shot("lifora-7-ticked")
         rule.onNodeWithText("Update in Lifora").performClick(); assertEquals("lifora-test://open?tab=money&focus=m1", opened.last())
         rule.onNodeWithText("Add a task in Lifora").performClick(); assertEquals("lifora-test://open?action=task&person=arun", opened.last())
