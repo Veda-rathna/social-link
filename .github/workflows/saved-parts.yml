@@ -28,7 +28,7 @@ jobs:
           - { os: ubuntu-latest, tasks: ":shared:desktopTest :desktopApp:test :desktopApp:packageDistributionForCurrentOS" }
           - { os: windows-latest, tasks: ":shared:desktopTest :desktopApp:test :desktopApp:packageDistributionForCurrentOS" }
           # One Mac for both the Mac and the iPhone job, because they share the saved parts.
-          - { os: macos-26, tasks: ":desktopApp:test :desktopApp:packageDistributionForCurrentOS :shared:iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64 :shared:linkReleaseFrameworkIosArm64" }
+          - { os: macos-26, tasks: ":desktopApp:test :desktopApp:packageDistributionForCurrentOS :shared:iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64 :shared:compileKotlinIosArm64" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults:
@@ -45,7 +45,7 @@ jobs:
         if: runner.os == 'macOS'
         with:
           path: ~/.konan
-          key: konan-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          key: kotlin-native-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Tools for the packages
         if: runner.os == 'Linux' && steps.java.outputs.cache-hit != 'true'
         run: sudo apt-get update -q && sudo apt-get install -yq rpm fakeroot

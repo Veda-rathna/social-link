@@ -180,7 +180,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.konan
-          key: konan-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          key: kotlin-native-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Unit tests on the simulator
         # It also makes the part that the app needs in the next step, while everything for it is still loaded.
         run: ./gradlew --continue :shared:iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64
@@ -211,7 +211,7 @@ jobs:
       - uses: actions/cache/restore@v6
         with:
           path: ~/.konan
-          key: konan-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          key: kotlin-native-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Build the file
         env: # Empty until the owner saves it, see docs/IPHONE.md.
           GOOGLE_IOS_CLIENT_ID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
