@@ -7,3 +7,6 @@ local.properties
 .idea
 iosApp/Configuration/Local.xcconfig
 xcuserdata/
+.scratch/
+/tmp/
+.claude/settings.local.json
