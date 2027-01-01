@@ -7,13 +7,13 @@
 **Remember who to call, get in touch, and keep what you talked about.**<br>
 A personal contact app for Android, Windows, Linux, Mac and iPhone, built with Kotlin and Compose.
 
-[![Version](https://img.shields.io/badge/version-0.12.0-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.13.0-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=12271d)](#requirements)
 [![Windows, Linux and Mac](https://img.shields.io/badge/Windows%20%C2%B7%20Linux%20%C2%B7%20Mac-new-4285F4?style=flat-square&labelColor=12271d)](#on-a-computer)
 [![iPhone](https://img.shields.io/badge/iPhone-iOS%2017%2B-8E8E93?style=flat-square&logo=apple&logoColor=white&labelColor=12271d)](#on-an-iphone)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=12271d)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=12271d)](https://developer.android.com/compose)
-[![Tests](https://img.shields.io/badge/tests-301-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
+[![Tests](https://img.shields.io/badge/tests-333-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
 
 [**Download**](#download) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Design](#design) &nbsp;·&nbsp; [Build](#build-from-source) &nbsp;·&nbsp; [Architecture](#architecture) &nbsp;·&nbsp; [Testing](#testing)
 
@@ -112,9 +112,9 @@ On tablets the tab bar becomes a side rail, and a person opens beside the list.
 
 ### On a computer
 
-<img src="docs/screenshots/computer.webp" alt="Today and the calendar in the program for Windows, Linux and Mac" width="100%">
+<img src="docs/screenshots/computer.webp" alt="People and the calendar in the program for Windows, Linux and Mac" width="100%">
 
-- **Made for a large window:** a side bar, two columns, and a month you can read at a glance
+- **Made for a large window:** a side bar, as many columns as fit, settings beside the menu, and a month you can read at a glance
 - **Contacts from a file:** import a .vcf or .csv file, with photos
 - **Calls:** on a Mac the button hands the number to its calling app. On Windows and Linux it copies the number
 
@@ -127,7 +127,7 @@ The same screens, with a home screen widget and a share button. How it differs f
 > [!TIP]
 > New here? Open **More**, then **Add sample data**, to try everything with made-up people. **Remove sample data** takes only them out again.
 >
-> Also built in: shortcuts on the app icon, notes, photos and contacts shared from other apps, visiting card scan that is read on the phone, ready-to-edit messages in English, Hindi and Tamil, a short reminder of what to know before you talk, promises to keep, merging people who are there twice, a break for holidays, a look back on your year, backup, and Undo after most actions.
+> Also built in: shortcuts on the app icon, notes, photos and contacts shared from other apps, visiting card scan that is read on the phone, ready-to-edit messages, a short reminder of what to know before you talk, promises to keep, merging people who are there twice, a break for holidays, a look back on your year, backup, and Undo after most actions.
 
 ## Design
 
@@ -147,12 +147,12 @@ Get the latest files from the [**Releases**](https://github.com/Veda-rathna/soci
 
 | File | Use it to |
 | :-- | :-- |
-| `SocialLink-0.12.0.apk` | Android phone. Allow "Install unknown apps" for your browser or file manager |
-| `SocialLink-0.12.0-windows.msi` | Windows 10 or 11, 64-bit. If Windows warns, choose **More info**, then **Run anyway** |
-| `SocialLink-0.12.0-linux.deb` | Ubuntu, Debian and Mint: `sudo apt install ./SocialLink-0.12.0-linux.deb` |
-| `SocialLink-0.12.0-linux.rpm` | Fedora: `sudo dnf install ./SocialLink-0.12.0-linux.rpm` |
-| `SocialLink-0.12.0-mac.dmg` | Mac with an Apple chip (M1 or newer), macOS 12 or newer. The first time, allow it under **System Settings, Privacy & Security** |
-| `SocialLink-0.12.0-iphone-unsigned.ipa` | iPhone with iOS 17 or newer, through a signing tool and your own Apple account |
+| `SocialLink-0.13.0.apk` | Android phone. Allow "Install unknown apps" for your browser or file manager |
+| `SocialLink-0.13.0-windows.msi` | Windows 10 or 11, 64-bit. If Windows warns, choose **More info**, then **Run anyway** |
+| `SocialLink-0.13.0-linux.deb` | Ubuntu, Debian and Mint: `sudo apt install ./SocialLink-0.13.0-linux.deb` |
+| `SocialLink-0.13.0-linux.rpm` | Fedora: `sudo dnf install ./SocialLink-0.13.0-linux.rpm` |
+| `SocialLink-0.13.0-mac.dmg` | Mac with an Apple chip (M1 or newer), macOS 12 or newer. The first time, allow it under **System Settings, Privacy & Security** |
+| `SocialLink-0.13.0-iphone-unsigned.ipa` | iPhone with iOS 17 or newer, through a signing tool and your own Apple account |
 
 Every Android version is signed with the same key, so a new one installs as an update and keeps your data. The other
 files are not signed by a company yet, which is why Windows and Mac ask before they open them.
@@ -163,7 +163,8 @@ files are not signed by a company yet, which is why Windows and Mac ask before t
 
 | Version | Highlights |
 | :-- | :-- |
-| [**0.12.0**](https://github.com/Veda-rathna/social-link/releases/tag/v0.12.0) | Windows, Linux, Mac and iPhone |
+| [**0.13.0**](https://github.com/Veda-rathna/social-link/releases/tag/v0.13.0) | A computer app that fills its window, app lock, promises, repeating events that go on, and merging duplicates |
+| [0.12.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.12.0) | Windows, Linux, Mac and iPhone |
 | 0.11.0 (released as part of 0.12.0) | No account and no server: your data on your phone, and a copy in your own Google Drive |
 | [0.10.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.10.0) | Google Calendar, and people kept up to date from your contacts |
 | [0.9.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.9.0) | Circle badges, starred people, swipes, shortcuts, sharing into the app, and a steady family tree |
@@ -281,7 +282,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules a change should 
 ./gradlew :app:testDebugUnitTest
 ```
 
-The 301 Android tests cover the rules, the calendar and contact sync, saving to Google Drive from up to three phones, and the contrast of every theme.
+The 333 Android tests cover the rules, the calendar and contact sync, saving to Google Drive from up to three phones, and the contrast of every theme.
 
 ### Screenshots from the tests
 
