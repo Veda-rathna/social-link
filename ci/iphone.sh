@@ -24,7 +24,9 @@ phone=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 phones = [d for os, ds in sorted(json.load(sys.stdin)["devices"].items()) if "iOS" in os for d in ds if d["name"] == "iPhone 17"]
 print(phones[-1]["udid"])')
-xcrun simctl boot "$phone" &
+step() { echo "$(date +%T) $*"; }
+step "Start of the simulator and the build"
+(xcrun simctl boot "$phone"; xcrun simctl bootstatus "$phone" >/dev/null; step "The simulator is ready") &
 
 xcodebuild -project "$project" -scheme iosApp -configuration Debug -sdk iphonesimulator \
   -destination "id=$phone" -derivedDataPath "$build" \
@@ -33,6 +35,7 @@ xcodebuild -project "$project" -scheme iosApp -configuration Debug -sdk iphonesi
     grep -E 'error:|FAILED' "$out/pictures/simulator-build.log" | sort -u | head -80
     exit 1
   }
+step "The app is built"
 wait
 xcrun simctl bootstatus "$phone"
 app=$(find "$build/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)

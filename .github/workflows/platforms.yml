@@ -46,6 +46,9 @@ jobs:
       - name: Unit tests
         timeout-minutes: 15
         run: ./gradlew :shared:desktopTest :desktopApp:test
+      - name: Time of each test
+        if: "!cancelled()"
+        run: python3 ci/slowest-tests.py
       - name: Build the installer
         if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
         id: installer
@@ -88,6 +91,9 @@ jobs:
       - name: Unit tests
         timeout-minutes: 15
         run: ./gradlew :shared:desktopTest :desktopApp:test
+      - name: Time of each test
+        if: "!cancelled()"
+        run: python3 ci/slowest-tests.py
       - name: Build the installer
         if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
         id: installer
@@ -129,6 +135,9 @@ jobs:
       - name: Unit tests
         timeout-minutes: 15
         run: ./gradlew :desktopApp:test
+      - name: Time of each test
+        if: "!cancelled()"
+        run: python3 ci/slowest-tests.py
       - name: Build the installer
         if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
         id: installer
@@ -170,6 +179,9 @@ jobs:
           key: konan-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Unit tests on the simulator
         run: ./gradlew :shared:iosSimulatorArm64Test
+      - name: Time of each test
+        if: "!cancelled()"
+        run: python3 ci/slowest-tests.py
       - name: Build the app and start it
         if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
         env: # Empty until the owner saves it, see docs/IPHONE.md.
