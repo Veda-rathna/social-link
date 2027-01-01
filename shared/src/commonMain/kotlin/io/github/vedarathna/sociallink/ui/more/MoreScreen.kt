@@ -1,6 +1,13 @@
 package io.github.vedarathna.sociallink.ui.more
 
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -53,31 +60,31 @@ fun MoreScreen() {
             val n = data.circles.size
             val family = remember(data) { Family.of(data).members.size - 1 }
             Entry(Icons.Rounded.AccountTree, Res.string.family_title, if (family == 0) stringResource(Res.string.family_detail) else pluralStringResource(Res.plurals.people_count_plain, family, family)) { nav.open(Route.FamilyTree()) }
-            Entry(Icons.Rounded.Groups, Res.string.more_circles, pluralStringResource(Res.plurals.more_circle_count, n, n)) { nav.open(Route.Circles) }
-            Entry(Icons.Rounded.History, Res.string.more_history, data.interactions.size.let { pluralStringResource(Res.plurals.more_talk_count, it, it) }) { nav.open(Route.History) }
+            Entry(Icons.Rounded.Groups, Res.string.more_circles, pluralStringResource(Res.plurals.more_circle_count, n, n), open = Route.Circles)
+            Entry(Icons.Rounded.History, Res.string.more_history, data.interactions.size.let { pluralStringResource(Res.plurals.more_talk_count, it, it) }, open = Route.History)
             val twins = remember(data) { findTwins(data).size }
-            if (twins > 0) Entry(Icons.Rounded.MergeType, Res.string.twin_title, pluralStringResource(Res.plurals.twin_count, twins, twins)) { nav.open(Route.Duplicates) }
+            if (twins > 0) Entry(Icons.Rounded.MergeType, Res.string.twin_title, pluralStringResource(Res.plurals.twin_count, twins, twins), open = Route.Duplicates)
             val year = LocalRules.current.today.let { if (it.month.number == 1 && it.day <= 15) it.year - 1 else it.year }
-            if (data.interactions.isNotEmpty()) Entry(Icons.Rounded.Insights, Res.string.year_title, year.toString()) { nav.open(Route.YearReview(year)) }
-            if (features.contacts) Entry(Icons.Rounded.Contacts, Res.string.import_title, stringResource(Res.string.import_detail)) { nav.open(Route.ImportContacts) }
-            Entry(Icons.Rounded.UploadFile, Res.string.list_title, stringResource(Res.string.list_detail)) { nav.open(Route.ImportFile) }
+            if (data.interactions.isNotEmpty()) Entry(Icons.Rounded.Insights, Res.string.year_title, year.toString(), open = Route.YearReview(year))
+            if (features.contacts) Entry(Icons.Rounded.Contacts, Res.string.import_title, stringResource(Res.string.import_detail), open = Route.ImportContacts)
+            Entry(Icons.Rounded.UploadFile, Res.string.list_title, stringResource(Res.string.list_detail), open = Route.ImportFile)
         }
     }
     val settings: @Composable () -> Unit = {
         TitledPanel(stringResource(Res.string.more_settings)) {
             val value = if (phone.remindersOn) clockTime(LocalTime(phone.summaryMinute / 60, phone.summaryMinute % 60)) else stringResource(Res.string.more_off)
-            Entry(Icons.Rounded.Notifications, Res.string.more_reminders, value) { nav.open(Route.ReminderSettings) }
-            Entry(Icons.Rounded.Palette, Res.string.look_title, stringResource(Look.of(phone.look).label) + ", " + stringResource((modes.find { it.first == phone.theme } ?: modes[0]).second).lowercase()) { nav.open(Route.Appearance) }
-            if (features.calendar) Entry(Icons.Rounded.CalendarMonth, Res.string.gcal_title, stringResource(when { phone.calendarShown && phone.calendarTo.isNotEmpty() -> Res.string.gcal_both; phone.calendarShown -> Res.string.gcal_shown; phone.calendarTo.isNotEmpty() -> Res.string.gcal_added; else -> Res.string.more_off })) { nav.open(Route.CalendarSettings) }
-            if (features.contacts) Entry(Icons.Rounded.Sync, Res.string.csync_title, stringResource(if (phone.contactSync) Res.string.csync_on else Res.string.more_off)) { nav.open(Route.ContactSettings) }
-            Entry(Icons.Rounded.Label, Res.string.more_categories, stringResource(Res.string.more_categories_detail)) { nav.open(Route.CategorySettings) }
-            Entry(Icons.Rounded.Lock, Res.string.lock_title, stringResource(if (phone.lock.isEmpty()) Res.string.more_off else Res.string.lock_on)) { nav.open(Route.Lock) }
+            Entry(Icons.Rounded.Notifications, Res.string.more_reminders, value, open = Route.ReminderSettings)
+            Entry(Icons.Rounded.Palette, Res.string.look_title, stringResource(Look.of(phone.look).label) + ", " + stringResource((modes.find { it.first == phone.theme } ?: modes[0]).second).lowercase(), open = Route.Appearance)
+            if (features.calendar) Entry(Icons.Rounded.CalendarMonth, Res.string.gcal_title, stringResource(when { phone.calendarShown && phone.calendarTo.isNotEmpty() -> Res.string.gcal_both; phone.calendarShown -> Res.string.gcal_shown; phone.calendarTo.isNotEmpty() -> Res.string.gcal_added; else -> Res.string.more_off }), open = Route.CalendarSettings)
+            if (features.contacts) Entry(Icons.Rounded.Sync, Res.string.csync_title, stringResource(if (phone.contactSync) Res.string.csync_on else Res.string.more_off), open = Route.ContactSettings)
+            Entry(Icons.Rounded.Label, Res.string.more_categories, stringResource(Res.string.more_categories_detail), open = Route.CategorySettings)
+            Entry(Icons.Rounded.Lock, Res.string.lock_title, stringResource(if (phone.lock.isEmpty()) Res.string.more_off else Res.string.lock_on), open = Route.Lock)
             Entry(Icons.Rounded.Phone, Res.string.acc_code, if (phone.countryCode.isEmpty()) stringResource(Res.string.acc_code_none) else "+" + phone.countryCode) { code = true }
         }
     }
     val yours: @Composable () -> Unit = {
         TitledPanel(stringResource(Res.string.data_title)) {
-            Entry(Icons.Rounded.CloudDone.takeIf { phone.google.isNotEmpty() && !phone.signInAgain } ?: Icons.Rounded.CloudOff, Res.string.data_screen, if (phone.signInAgain) stringResource(Res.string.drive_again) else phone.google.ifEmpty { stringResource(Res.string.drive_off) }) { nav.open(Route.YourData) }
+            Entry(Icons.Rounded.CloudDone.takeIf { phone.google.isNotEmpty() && !phone.signInAgain } ?: Icons.Rounded.CloudOff, Res.string.data_screen, if (phone.signInAgain) stringResource(Res.string.drive_again) else phone.google.ifEmpty { stringResource(Res.string.drive_off) }, open = Route.YourData)
             val loaded = data.hasSample
             Entry(if (loaded) Icons.Rounded.CleaningServices else Icons.Rounded.AutoAwesome, if (loaded) Res.string.sample_remove else Res.string.sample_add, stringResource(if (loaded) Res.string.sample_remove_detail else Res.string.sample_off)) { sample = true }
             if (data.contacts.isNotEmpty() || data.interactions.isNotEmpty() || data.events.isNotEmpty() || data.circles.isNotEmpty())
@@ -86,21 +93,21 @@ fun MoreScreen() {
     }
     val help: @Composable () -> Unit = {
         TitledPanel(stringResource(Res.string.more_help_title)) {
-            Entry(Icons.AutoMirrored.Rounded.HelpOutline, Res.string.more_help, null) { nav.open(Route.Help) }
+            Entry(Icons.AutoMirrored.Rounded.HelpOutline, Res.string.more_help, null, open = Route.Help)
             Entry(Icons.Rounded.SupportAgent, Res.string.support_title, stringResource(Res.string.support_detail)) { if (!contactSupport(app.platform)) nav.say(text(Res.string.no_app)) }
-            Entry(Icons.Rounded.Info, Res.string.more_about, null) { nav.open(Route.About) }
+            Entry(Icons.Rounded.Info, Res.string.more_about, null, open = Route.About)
         }
     }
     val title = stringResource(Res.string.more_title)
     val large = roomy
-    // A window wide enough for two columns. The side bar already says where the data is saved.
-    if (large && windowWidth >= 1080) Page(TwoColumns) {
-        val left = rememberLazyListState()
-        val right = rememberLazyListState()
-        TopOnTabTap(left); TopOnTabTap(right)
+    // Alone the menu uses the width of the window. Beside a page that was opened from it, it is one list.
+    val wide = large && !LocalBeside.current && pageRoom >= 840
+    val three = pageRoom >= 1240
+    if (wide) Page(if (three) ThreeColumns else TwoColumns) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             ScreenBar(title)
-            TwoLists({ item { people() }; item { yours() } }, { item { settings() }; item { help() } }, left, right)
+            if (three) Lists({ item { people() } }, { item { settings() } }, { item { yours() }; item { help() } }, topOnTap = true)
+            else Lists({ item { people() }; item { yours() } }, { item { settings() }; item { help() } }, topOnTap = true)
         }
     } else ListScreen(title) {
         if (!large) item { Text(syncText(sync, phone), Modifier.padding(start = 8.dp, bottom = 12.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -144,10 +151,15 @@ private fun WipeSheet(onClose: () -> Unit) {
     }
 }
 
+/** A line of the menu: opens the page [open], or does [onClick]. The page that is open beside the menu is marked. */
 @Composable
-private fun Entry(icon: ImageVector, title: StringResource, detail: String?, onClick: () -> Unit) =
-    ItemRow(stringResource(title), detail = detail, onClick = onClick, leading = { IconTile(icon) },
+private fun Entry(icon: ImageVector, title: StringResource, detail: String?, open: Route? = null, onClick: () -> Unit = {}) {
+    val nav = LocalNav.current
+    val on = open != null && LocalBeside.current && nav.isOpen(open)
+    val fill by animateColorAsState(if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0f), tween(180), label = "chosen")
+    ItemRow(stringResource(title), Modifier.drawBehind { val side = 8.dp.toPx(); drawRoundRect(fill, Offset(side, 0f), Size(size.width - side * 2, size.height), CornerRadius(12.dp.toPx())) }.semantics { if (on) selected = true }, detail = detail, onClick = { if (open != null) nav.openFrom(Route.More, open) else onClick() }, leading = { IconTile(icon) },
         trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
+}
 
 @Composable
 internal fun syncText(s: SyncState, phone: PhoneSettings): String = when {

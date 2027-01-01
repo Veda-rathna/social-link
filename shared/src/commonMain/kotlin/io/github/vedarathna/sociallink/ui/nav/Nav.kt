@@ -112,6 +112,10 @@ class Nav(private val stack: MutableList<NavKey>) {
     fun open(r: Route) { if (stack.lastOrNull() != r) stack.add(r) }
     /** Replaces the current screen, for example after saving a new person. */
     fun replace(r: Route) { stack.removeAt(stack.lastIndex); stack.add(r) }
+    /** Opens [r] from the list [from]. Beside that list it takes the place of what was open there. */
+    fun openFrom(from: Route, r: Route) { while (stack.size > 1 && from in stack && stack.last() != from) stack.removeAt(stack.lastIndex); open(r) }
+    /** True when [r] is open, also under something else. */
+    fun isOpen(r: Route) = r in stack
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
     /** Leaves every screen about a deleted record. */
     fun closeAll(match: (NavKey) -> Boolean) { stack.removeAll { it != Route.Today && match(it) } }

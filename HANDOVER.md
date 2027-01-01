@@ -1,6 +1,6 @@
 # Handover
 
-Everything a new developer, or a new Claude account, needs to continue Social Link. Written on 1 January 2027, for version 0.12.0 (`a8172f8` on `main`).
+Everything a new developer, or a new Claude account, needs to continue Social Link. Written on 1 January 2027, for version 0.13.0.
 
 Start here, then read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing code and [docs/BUILD.md](docs/BUILD.md) before building.
 
@@ -8,14 +8,15 @@ Start here, then read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changi
 
 Social Link is a personal contact app for Android, Windows, Linux, Mac and iPhone. It shows who to call today, and keeps birthdays, notes, call logs, circles and a family tree. There is no account and no server. Data stays on the device, with an optional copy in the user's own Google Drive.
 
-- **Released:** [0.12.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.12.0), for all five systems. 0.11.0 was never released on its own; it is part of 0.12.0.
+- **Released:** [0.13.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.13.0), for all five systems. What is new is in [its notes](docs/releases/v0.13.0.md).
 - **Code:** all finished work is in `main`. The older `claude/...` branches hold nothing that is missing there, so start new work from `main`.
-- **Checks:** the Android and Linux checks passed on the last code change before the merge, and the Android checks passed again on `main`.
+- **Checks:** all tests pass, and every system was built and started on GitHub's machines before the release.
 - **In progress:** nothing is half built.
+- **Not released yet:** logging a talk from one sentence, importing a list such as LinkedIn's, and saving the family tree as a picture or PDF (#7). They were merged while 0.13.0 was being built, so they are in `main` but not in 0.13.0.
 
 | System | State | Never tried |
 | :-- | :-- | :-- |
-| Android | 301 tests pass, signed file released | 0.12.0 on a real phone |
+| Android | 344 tests pass, signed file released | 0.13.0 on a real phone |
 | Windows, Linux | Installed, opened and pictured on GitHub's machines | By hand on a real computer |
 | Mac (Apple chip) | The same | By hand on a real computer |
 | iPhone (iOS 17+) | Opens on all main screens in the simulator, unsigned file released | On a real iPhone |
@@ -34,7 +35,7 @@ Social Link is a personal contact app for Android, Windows, Linux, Mac and iPhon
 
 - App lock hides the app. It does not encrypt the data, and names can still show in notifications and on the widget.
 - Fingerprint and Face ID were never tried on a real phone. The PIN is tested.
-- The ready-written Hindi and Tamil messages (`rules/Wishes.kt`) were not checked by a native speaker.
+- Ready-written messages are in English only. Hindi and Tamil texts are in `rules/Wishes.kt`, but were not checked by a native speaker and are not offered. Add them to `TONGUES` there to offer them.
 - One-sentence logging (`rules/Sentence.kt`) guesses by fixed rules and is made for English. The person always checks the result before it is saved.
 - The list import was tested with a made-up file in LinkedIn's layout, not with a real export.
 - `SUPPORT_EMAIL` in `ui/more/Support.kt` is empty, so "Contact us" and problem reports open GitHub issues, which are public.
@@ -43,6 +44,7 @@ Social Link is a personal contact app for Android, Windows, Linux, Mac and iPhon
 - With a free Apple account, the iPhone widget and share button may not work after sideloading.
 - In one Windows test the window was missing in 2 of 5 starts. It did not happen in 79 more starts, and the cause was not proven.
 - There is no version for Intel Macs.
+- The Windows title bar is drawn by the app (`desktop/system/WindowsFrame.kt`). GitHub's Windows machine tries dragging and the three buttons. Windows 10, the snap menu and two screens with different scaling were never tried.
 
 ## What the owner decided
 
@@ -135,6 +137,6 @@ keytool -list -v -keystore /path/to/key.jks
 - **The user is `me` in family links**, and has no contact record.
 - **An unknown birth year is saved as 1900**, or 1896 for 29 February.
 - **Photos are kept very small**, because every save to Google Drive holds all records.
-- **Mac packages show 1.12.0** for 0.12.0, because a Mac version may not start with 0.
+- **Mac packages show 1.13.0** for 0.13.0, because a Mac version may not start with 0.
 - **Signing the Mac app** will need the JNA entitlements `allow-unsigned-executable-memory` and `disable-library-validation`.
 - **Maven Central answers 429** at times. Google's mirror works: `https://maven-central.storage-download.googleapis.com/maven2/`.

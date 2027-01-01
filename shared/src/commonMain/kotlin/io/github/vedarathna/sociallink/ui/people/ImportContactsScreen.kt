@@ -107,7 +107,8 @@ fun ImportContactsScreen() {
 
     val busy = progress != null
     val low = roomForBottomButton
-    Column(Modifier.fillMaxSize()) {
+    val columns = pageColumns.coerceAtMost(2)
+    Page(if (columns > 1) TwoColumns else OneColumn) { Column(Modifier.fillMaxSize()) {
         ScreenBar(stringResource(Res.string.import_title), onBack = { nav.back() }) {
             if (fromFile && allowed) TextButton({ another() }, Modifier.heightIn(min = 48.dp).padding(end = 8.dp), enabled = !busy) { Text(stringResource(Res.string.import_other_file)) }
             if (picking && book != null) TextButton(::pick, Modifier.heightIn(min = 48.dp).padding(end = 8.dp), enabled = !busy) { Text(stringResource(Res.string.import_pick_again)) }
@@ -117,7 +118,7 @@ fun ImportContactsScreen() {
             val state = rememberLazyListState()
             val large = roomy
             val room = if (large) pagePadding() else PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace)
-            LazyColumn((if (large) Modifier.pageWidth() else Modifier.widthIn(max = MaxContentWidth)).fillMaxSize(), state, contentPadding = room) {
+            LazyColumn((if (large) Modifier.fillMaxWidth().wrapContentWidth(pageSide).pageWidth() else Modifier.widthIn(max = MaxContentWidth)).fillMaxSize(), state, contentPadding = room) {
                 if (picking && book == null) {
                     item("pick") { EmptyState(Icons.Rounded.Contacts, stringResource(Res.string.import_ask), stringResource(Res.string.import_pick_text), action = stringResource(Res.string.import_pick)) { pick() } }
                     return@LazyColumn
@@ -153,7 +154,7 @@ fun ImportContactsScreen() {
                 cardItems("list", shown, { it.id }, title = {
                     CardTitle(pluralStringResource(Res.plurals.people_count, shown.size, shown.size), action = if (shown.isEmpty()) null else stringResource(if (all) Res.string.import_clear else Res.string.import_all),
                         onAction = { buzz.tick(); chosen = if (all) chosen - shown.map { it.id }.toSet() else (chosen + shown.map { it.id }).distinct() })
-                }) { p ->
+                }, columns = columns) { p ->
                     val on = p.id in chosen
                     Row(Modifier.fillMaxWidth().toggleable(on, enabled = !busy, role = Role.Checkbox) { buzz.tick(); chosen = if (it) chosen + p.id else chosen - p.id }.padding(horizontal = 16.dp).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(on, null)
@@ -168,7 +169,7 @@ fun ImportContactsScreen() {
             if (large) ScrollBar(state, Modifier.align(Alignment.CenterEnd))
         }
         if (low && (allowed || picking) && fresh.isNotEmpty()) BottomButton(if (chosen.isEmpty()) stringResource(Res.string.add) else stringResource(Res.string.import_add, chosen.size), ::add, chosen.isNotEmpty() && !busy)
-    }
+    } }
 }
 
 @Composable

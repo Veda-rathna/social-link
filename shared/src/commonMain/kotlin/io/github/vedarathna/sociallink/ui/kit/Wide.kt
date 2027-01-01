@@ -33,11 +33,38 @@ val roomy: Boolean @Composable get() = !LocalApp.current.platform.features.touch
 
 /** The space around a page. */
 val pageMargin: Dp @Composable get() = if (roomy) 32.dp else 12.dp
+/** The space at the start and the end of a page where the two differ: a list and the page beside it make one gap between columns. */
+val LocalPageMargins = staticCompositionLocalOf<Pair<Dp, Dp>?> { null }
+val pageStart: Dp @Composable get() = LocalPageMargins.current?.first ?: pageMargin
+val pageEnd: Dp @Composable get() = LocalPageMargins.current?.second ?: pageMargin
+
+/** True while a list and what was chosen from it are next to each other, as for a person beside the people, or a setting beside the menu. */
+val LocalBeside = staticCompositionLocalOf { false }
+/** True for a page beside a list that was opened from that list. It has a cross to close it in place of an arrow back. */
+val LocalCloses = staticCompositionLocalOf { false }
+
+/** How wide the side bar of a large window is, and the list beside something chosen from it. */
+val SideBarWidth = 232.dp
+val ListWidth = 416.dp
+
+/** The width there is for a page, in dp, margins included. */
+val pageRoom: Float @Composable get() = windowWidth - (if (roomy) SideBarWidth.value else 0f) - (if (LocalBeside.current) ListWidth.value else 0f)
+
+/** How many columns of rows fit on a page. Always one on a phone. */
+val pageColumns: Int @Composable get() = if (!roomy) 1 else ((pageRoom - 64) / 400).toInt().coerceIn(1, 3)
+
+/** The program's own title bar, drawn in the top [height] of the window, above everything else. Null where the system draws one. */
+class TitleBar(val height: Dp, val content: @Composable () -> Unit)
+val LocalTitleBar = staticCompositionLocalOf<TitleBar?> { null }
+/** What the title bar takes from the height of the window. */
+val titleBarHeight: Dp @Composable get() = LocalTitleBar.current?.height ?: 0.dp
 /** The space between two columns of a page. */
 val ColumnGap = 24.dp
 /** How wide a page gets: settings and other single columns, and pages with two columns. */
 val OneColumn = 720.dp
+private val BesideColumn = 840.dp
 val TwoColumns = 1160.dp
+val ThreeColumns = 1720.dp
 
 /** How wide the page is that is drawn now. [ScreenBar] keeps to it, so the title lines up with what is below it. */
 val LocalPageWidth = compositionLocalOf { OneColumn }
@@ -46,21 +73,28 @@ val LocalPageWidth = compositionLocalOf { OneColumn }
 @Composable
 fun Page(width: Dp, content: @Composable () -> Unit) = CompositionLocalProvider(LocalPageWidth provides width, content = content)
 
-/** The page itself: in the middle of a large window and never wider than [LocalPageWidth], margins included. */
+/** The page itself, never wider than [LocalPageWidth], margins included. Goes with [pageSide]. */
 @Composable
-fun Modifier.pageWidth(): Modifier = widthIn(max = if (roomy) LocalPageWidth.current + pageMargin * 2 else MaxContentWidth)
+fun Modifier.pageWidth(): Modifier = widthIn(max = if (roomy) LocalPageWidth.current.let { if (it == OneColumn && LocalBeside.current) BesideColumn else it } + pageStart + pageEnd else MaxContentWidth)
+
+/** A page is in the middle of a large window. Beside a list all pages start at the same place, next to it. */
+val pageSide: Alignment.Horizontal @Composable get() = if (LocalBeside.current) Alignment.Start else Alignment.CenterHorizontally
 
 /** The padding of a list on a page. */
 @Composable
-fun pagePadding(bottom: Dp = EndSpace) = PaddingValues(start = pageMargin, end = pageMargin, top = if (roomy) 8.dp else 4.dp, bottom = if (roomy) 32.dp else bottom)
+fun pagePadding(bottom: Dp = EndSpace) = PaddingValues(start = pageStart, end = pageEnd, top = if (roomy) 8.dp else 4.dp, bottom = if (roomy) 32.dp else bottom)
 
-/** Two lists next to each other, each with its own scrolling, for a page of width [TwoColumns]. */
+/** Lists next to each other, each with its own scrolling. They come in one after the other. */
 @Composable
-fun TwoLists(left: LazyListScope.() -> Unit, right: LazyListScope.() -> Unit, leftState: LazyListState = rememberLazyListState(), rightState: LazyListState = rememberLazyListState(), leftShare: Float = 1f) =
-    Row(Modifier.pageWidth().fillMaxSize().padding(horizontal = pageMargin), horizontalArrangement = Arrangement.spacedBy(ColumnGap)) {
-        for ((state, list, share) in listOf(Triple(leftState, left, leftShare), Triple(rightState, right, 1f))) Box(Modifier.weight(share).fillMaxHeight()) {
-            LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp), content = list)
-            ScrollBar(state, Modifier.align(Alignment.CenterEnd).offset(x = 14.dp))
+fun Lists(vararg lists: LazyListScope.() -> Unit, firstShare: Float = 1f, topOnTap: Boolean = false) =
+    Row(Modifier.fillMaxWidth().wrapContentWidth(pageSide).pageWidth().fillMaxSize().padding(start = pageStart, end = pageEnd), horizontalArrangement = Arrangement.spacedBy(ColumnGap)) {
+        lists.forEachIndexed { i, list ->
+            val state = rememberLazyListState()
+            if (topOnTap) TopOnTabTap(state)
+            Box(Modifier.weight(if (i == 0) firstShare else 1f).fillMaxHeight().rise(i)) {
+                LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp), content = list)
+                ScrollBar(state, Modifier.align(Alignment.CenterEnd).offset(x = 14.dp))
+            }
         }
     }
 
@@ -71,7 +105,7 @@ fun Overlay(onClose: () -> Unit, width: Dp = 520.dp, full: Boolean = true, conte
     if (!roomy) { ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = full), content = content); return }
     val high = windowHeight.dp - 64.dp
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.padding(32.dp).widthIn(max = width).fillMaxWidth().heightIn(max = high), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 12.dp) {
+        Surface(Modifier.padding(32.dp).popIn().widthIn(max = width).fillMaxWidth().heightIn(max = high), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 12.dp) {
             Column(Modifier.padding(horizontal = 8.dp).padding(top = 24.dp, bottom = 8.dp), content = content)
         }
     }

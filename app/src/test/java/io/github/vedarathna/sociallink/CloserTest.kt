@@ -41,9 +41,11 @@ class CloserTest : ScreenTest() {
         open(Route.People, Route.Person("arun")); settle()
         tap("Before you talk"); rule.onNodeWithText("Last talks").assertIsDisplayed(); shot("closer_brief")
         rule.onNodeWithText("Open profile").performClick(); settle()
-        tap("Write a message"); tap("Playful"); tap("தமிழ்"); shot("closer_message")
-        rule.onNode(hasSetTextAction() and hasText("ஹாய் Arun", substring = true)).assertExists()
-        waitFor { runBlocking { app.repo.phone.first().tongue } == "ta" }
+        tap("Write a message"); tap("Playful"); shot("closer_message")
+        rule.onNode(hasSetTextAction() and hasText("Hey Arun!", substring = true)).assertExists()
+        // The other languages are not offered yet.
+        rule.onNodeWithText("தமிழ்").assertDoesNotExist()
+        waitFor { runBlocking { app.repo.phone.first().tone } == "playful" }
     }
     @Test fun moreDetails() {
         open(Route.People, Route.EditPerson("arun")); settle()

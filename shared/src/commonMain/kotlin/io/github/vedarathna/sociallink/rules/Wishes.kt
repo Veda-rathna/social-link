@@ -4,6 +4,9 @@ package io.github.vedarathna.sociallink.rules
 enum class Tone(val key: String) { WARM("warm"), PLAYFUL("playful"), FORMAL("formal") }
 enum class Tongue(val key: String, /** In its own script, as the person who reads it would look for it. */ val label: String) { ENGLISH("en", "English"), HINDI("hi", "हिन्दी"), TAMIL("ta", "தமிழ்") }
 
+/** The languages a person can choose. The Hindi and Tamil texts below wait for a check by a native speaker; name them here to offer them. */
+val TONGUES = listOf(Tongue.ENGLISH)
+
 /** What a message is for, from the key of a date. An empty key = just saying hello. */
 private fun occasion(dateKey: String) = when (dateKey) { "bday" -> 0; "anniv" -> 1; "" -> 3; else -> 2 }
 
@@ -21,7 +24,7 @@ private val texts: Map<Pair<Tongue, Tone>, List<String>> = mapOf(
 )
 
 fun toneOf(key: String) = Tone.entries.find { it.key == key } ?: Tone.WARM
-fun tongueOf(key: String) = Tongue.entries.find { it.key == key } ?: Tongue.ENGLISH
+fun tongueOf(key: String) = TONGUES.find { it.key == key } ?: Tongue.ENGLISH
 
 /** The ready-written message for a birthday, an anniversary, another day, or with an empty [dateKey] just to say hello. */
 fun draftMessage(dateKey: String, name: String, tone: Tone = Tone.WARM, tongue: Tongue = Tongue.ENGLISH): String =

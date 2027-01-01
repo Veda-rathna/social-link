@@ -92,13 +92,16 @@ fun TodayScreen() {
     }
     val phone = LocalPhone.current
     val year = reviewYear(rules.today)?.takeIf { everything && it > phone.reviewSeen && data.interactions.any { x -> x.date!!.year == it } }
+    // In a very wide window what is coming has a column of its own.
+    val three = large && pageRoom >= THREE_WIDE && everything && coming.isNotEmpty() && (calls.isNotEmpty() || next.isNotEmpty())
+    val comingShown = if (three) 8 else 3
+    val lookBack: LazyListScope.() -> Unit = { if (year != null) item(key = "year") { YearCard(year, Modifier.animateItem()) } }
     val ahead: LazyListScope.() -> Unit = {
-        if (year != null) item(key = "year") { YearCard(year, Modifier.animateItem()) }
         if (coming.isNotEmpty()) {
-            val shown = if (expanded || !everything) coming else coming.take(3)
+            val shown = if (expanded || !everything) coming else coming.take(comingShown)
             cardItems(
                 "coming", shown, { it.key }, title = { CardTitle(stringResource(Res.string.filter_up)) },
-                end = if (!everything || coming.size <= 3) null else { { MoreRow(if (expanded) stringResource(Res.string.show_less) else pluralStringResource(Res.plurals.more_coming, coming.size - 3, coming.size - 3), { expanded = !expanded }, open = expanded) } },
+                end = if (!everything || coming.size <= comingShown) null else { { MoreRow(if (expanded) stringResource(Res.string.show_less) else pluralStringResource(Res.plurals.more_coming, coming.size - comingShown, coming.size - comingShown), { expanded = !expanded }, open = expanded) } },
             ) { ComingRow(it) }
         }
     }
@@ -112,7 +115,7 @@ fun TodayScreen() {
         }
     }
 
-    Page(if (two) TwoColumns else OneColumn) {
+    Page(if (three) ThreeColumns else if (two) TwoColumns else OneColumn) {
         Column(Modifier.fillMaxSize()) {
             ScreenBar(dayName(rules.today)) {
                 // In a large window the filter is named up here, so that the columns keep the same top.
@@ -123,12 +126,11 @@ fun TodayScreen() {
             }
             PullToRefreshBox(refreshing, refresh, Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 val scroll = rememberLazyListState()
-                val beside = rememberLazyListState()
                 TopOnTabTap(scroll)
-                TopOnTabTap(beside)
-                if (two) TwoLists({ answers(); ahead() }, people, scroll, beside)
+                if (three) Lists({ answers(); lookBack() }, people, ahead, topOnTap = true)
+                else if (two) Lists({ answers(); lookBack(); ahead() }, people, topOnTap = true)
                 else {
-                    LazyColumn(Modifier.pageWidth().fillMaxSize(), scroll, contentPadding = pagePadding()) { answers(); people(); ahead() }
+                    LazyColumn(Modifier.pageWidth().fillMaxSize().rise(), scroll, contentPadding = pagePadding()) { answers(); people(); lookBack(); ahead() }
                     if (large) ScrollBar(scroll, Modifier.align(Alignment.CenterEnd))
                 }
             }
@@ -144,6 +146,8 @@ private const val CALLS_TALL = 8
 private const val TALL = 760
 /** The narrowest window where Today has two columns. */
 private const val TWO_WIDE = 1080
+/** The narrowest page with three columns. */
+private const val THREE_WIDE = 1240
 
 /** Names what alone is shown. Tapping it shows everything again. */
 @Composable
@@ -208,8 +212,9 @@ private fun ClearDialog(items: List<TodayItem>, onDismiss: () -> Unit, onClear: 
     ConfirmDialog(pluralStringResource(Res.plurals.clear_title, items.size, items.size), lines.joinToString("\n\n"), stringResource(Res.string.clear_all), onClear, onDismiss)
 }
 
+/** A day that is coming, with its date in front. */
 @Composable
-private fun ComingRow(item: TodayItem) {
+internal fun ComingRow(item: TodayItem) {
     val data = LocalData.current
     val nav = LocalNav.current
     val person = personOf(data, item)

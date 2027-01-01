@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.data.dated
 import io.github.vedarathna.sociallink.res.*
 import io.github.vedarathna.sociallink.rules.Tone
+import io.github.vedarathna.sociallink.rules.TONGUES
 import io.github.vedarathna.sociallink.rules.Tongue
 import io.github.vedarathna.sociallink.rules.draftMessage
 import io.github.vedarathna.sociallink.rules.toneOf
@@ -48,7 +49,7 @@ fun WishSheet(id: String, dateKey: String, onClose: () -> Unit) {
     Sheet(onClose) {
         SheetTitle(stringResource(Res.string.wish_title, c.first))
         Choices(Tone.entries, tone, { stringResource(when (it) { Tone.WARM -> Res.string.wish_warm; Tone.PLAYFUL -> Res.string.wish_playful; Tone.FORMAL -> Res.string.wish_formal }) }, { change(it, tongue) })
-        Choices(Tongue.entries, tongue, { it.label }, { change(tone, it) })
+        if (TONGUES.size > 1) Choices(TONGUES, tongue, { it.label }, { change(tone, it) })
         TextBox(message, { message = it }, stringResource(Res.string.wish_text), lines = 4, maxLength = 1000)
         if (notes.isNotEmpty()) Column {
             Text(stringResource(Res.string.wish_notes), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.secondary)

@@ -2,16 +2,24 @@
 
 package io.github.vedarathna.sociallink.desktop
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.ui.AppRoot
+import io.github.vedarathna.sociallink.ui.kit.TitleBar
 import io.github.vedarathna.sociallink.ui.nav.Route
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -34,9 +42,9 @@ class PeopleTest {
 
     private val data get() = desktop.app.repo.snapshot.value!!
 
-    private fun window(width: Int = 1240, height: Int = 820, start: List<Route> = listOf(Route.Today, Route.People), test: DesktopComposeUiTest.() -> Unit) =
+    private fun window(width: Int = 1240, height: Int = 820, start: List<Route> = listOf(Route.Today, Route.People), bar: TitleBar? = null, test: DesktopComposeUiTest.() -> Unit) =
         runDesktopComposeUiTest(width, height) {
-            setContent { CompositionLocalProvider(LocalDensity provides Density(1f)) { AppRoot(desktop.app, target, { target = null }, start = start) } }
+            setContent { CompositionLocalProvider(LocalDensity provides Density(1f)) { AppRoot(desktop.app, target, { target = null }, start = start, bar = bar) } }
             waitForIdle()
             test()
         }
@@ -68,6 +76,50 @@ class PeopleTest {
         waitForIdle()
         assertEquals(1, count("Starred"))
         onNodeWithTag("search").assertIsNotFocused()
+    }
+
+    @Test fun theTitleBarOnlyTakesTheTopOfTheWindow() = window(bar = TitleBar(40.dp) { Box(Modifier.fillMaxSize().background(Color.Red).testTag("bar")) }) {
+        picture("title-bar")
+        assertEquals(40f, onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot.height)
+        assertTrue(onNodeWithTag("search").fetchSemanticsNode().boundsInRoot.top > 40f)
+        click("Arun Kumar")
+        assertEquals(1, count("19 days since you talked"))
+    }
+
+    @Test fun aPersonOpensBesideTheListAndClosesAgain() = window(1915, 1000) {
+        // With nobody open the groups are next to each other.
+        fun card(name: String) = onAllNodesWithText(name, substring = true).onFirst().fetchSemanticsNode().boundsInRoot
+        assertTrue(card("Sanjay Rao").left > card("Geetha Senthil").right)
+        click("Divya Krishnan")
+        assertEquals(1, onAllNodes(isSelected() and hasText("Divya Krishnan")).fetchSemanticsNodes().size)
+        // Now they are one list, scrolled to the open person.
+        assertTrue(onNode(isSelected() and hasText("Divya Krishnan")).fetchSemanticsNode().boundsInRoot.right < 232 + 416)
+        onNodeWithContentDescription("Close").performClick()
+        waitForIdle()
+        assertEquals(0, onAllNodes(isSelected() and hasText("Divya Krishnan")).fetchSemanticsNodes().size)
+        assertTrue(card("Sanjay Rao").left > card("Geetha Senthil").right)
+    }
+
+    @Test fun theNextSettingTakesThePlaceOfTheOpenOne() = window(1240, 1000, start = listOf(Route.Today, Route.More)) {
+        click("Themes")
+        assertEquals(1, count("Colours"))
+        click("App lock")
+        assertEquals(0, count("Colours")); assertEquals(1, count("New PIN"))
+        onNodeWithContentDescription("Close").performClick()
+        waitForIdle()
+        assertEquals(0, count("New PIN")); assertEquals(1, count("Themes"))
+    }
+
+    @Test fun escapeClosesAFormButAsksFirstWhenSomethingWasTyped() = window(start = listOf(Route.Today, Route.Calendar, Route.EditEvent())) {
+        // The page stays in sight behind the form.
+        assertEquals(1, count("Add an event"))
+        onNodeWithText("Title").performClick()
+        onNode(isFocused() and hasSetTextAction()).performTextInput("Tea")
+        onNode(isFocused() and hasSetTextAction()).performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        picture("form-escape")
+        click("Discard")
+        assertEquals(0, count("New event")); assertEquals(1, count("Add an event"))
     }
 
     @Test fun aPhoneWidthKeepsSearchBehindItsButton() = window(420, 800) {

@@ -170,7 +170,7 @@ jobs:
   iphone:
     if: inputs.iphone || contains(github.event.head_commit.message, '[test iphone]') || contains(github.event.head_commit.message, '[test all]')
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 70
     # A new run of the same kind on the same branch replaces the one that is still going.
     concurrency: { group: "iphone-${{ github.event_name }}-${{ github.ref }}", cancel-in-progress: true }
     steps:

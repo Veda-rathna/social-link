@@ -29,7 +29,7 @@ const pictures = {
   sync: phones('show_gcal', 'show_met2', 'gcal_on', 'show_csync'),
   themes: phones('looks', 'ocean_today', 'violet_people', 'lagoon_person'),
   tablet: tablets('show_tablet', 'show_tree_tablet'),
-  computer: `<main class="tablets">${['computer-today', 'computer-calendar'].map(n => `<figure>${other(n)}</figure>`).join('')}</main>`,
+  computer: `<main class="tablets">${['computer-people', 'computer-calendar'].map(n => `<figure>${other(n)}</figure>`).join('')}</main>`,
   iphone: `<main class="phones">${['iphone-today', 'iphone-people', 'iphone-calendar', 'iphone-dark'].map(n => `<figure>${other(n)}</figure>`).join('')}</main>`,
 }
 const style = `

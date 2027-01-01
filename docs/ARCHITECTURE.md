@@ -27,6 +27,12 @@ Texts, the font and the sample pictures are in `shared/src/commonMain/composeRes
 
 From 900 dp wide (`roomy` in `ui/kit/Wide.kt`) the screens use a side bar, two columns, and windows in the middle instead of sheets from the bottom. The spacing is in that file: 32 dp around a page, 24 dp between columns, 12 dp between cards, and a title starts where its cards start. A phone never gets this layout.
 
+- **Filling the window:** `pageRoom` is the space a page really has, without the side bar and the list beside it. Pages ask it (or `pageColumns`) for one, two or three columns, so nothing stays empty on a wide screen and nothing is squeezed on a small one. Text and forms keep a width that is easy to read.
+- **Two panes** from 1080 dp: a person opens beside the people, and a setting beside the More menu (`listUnder` in `AppRoot.kt`). The page on the right closes with an X, because the list never left.
+- **Forms** are windows over the page (`FormWindow` in `Kit.kt`). Escape closes them, and asks first when something was typed.
+- **Motion** is in `ui/kit/Motion.kt`: cards rise in once, in order, when a page opens (`rise`), windows pop in (`popIn`), and bars fill up. It only moves what is drawn, so it costs no new layout. It is off on phones, and when the system asks for less motion (`calmMotion`).
+- **Title bar:** on Windows and Mac the app's own colours go to the top edge (`TitleBar.kt` in `desktopApp/`). On Windows `system/WindowsFrame.kt` takes the system's bar away and answers its questions about dragging, snapping and the three buttons. If that fails, the system's bar stays. Linux keeps the bar of the desktop.
+
 `ScreenTest` in `desktopApp/` opens every screen in a small and a large window, and draws any screen you name:
 
 ```
