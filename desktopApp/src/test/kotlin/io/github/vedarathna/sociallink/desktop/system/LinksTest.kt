@@ -33,8 +33,15 @@ class LinksTest {
     @Test fun strangeLinksAreIgnored() {
         for (u in listOf("sociallink:", "sociallink:open", "sociallink:open/", "sociallink:open/person/", "sociallink:open/person/a/b", "sociallink:open/person/a b", "sociallink:open/person/a%20b",
             "sociallink:open/person/%2e%2e%2fx", "sociallink:open/person/a%00", "sociallink:open/person/a%", "sociallink:open/person/é", "sociallink:open/person/a+b", "sociallink:open/today?x=1", "sociallink:open/today#x",
-            "sociallink://open/today", "sociallink:delete/x", "sociallink:OPEN/today", "sociallink:open/settings", "http:open/today", "sociallink:open/today\n", "sociallink:open/person/" + "a".repeat(121)))
+            "sociallink:delete/x", "sociallink:OPEN/today", "sociallink:open/settings", "http:open/today", "sociallink:open/today\n", "sociallink:open/person/" + "a".repeat(121)))
             assertNull(u, AppLink.fromUri(u, key))
+    }
+
+    @Test fun linksFromLiforaShowAScreen() {
+        assertEquals("open/person/c_1", AppLink.fromUri("sociallink://open/person/c_1", key).toString())
+        assertEquals("open/connect?files=1AbC_d-9,2xyzZ", AppLink.fromUri("sociallink://open/connect?files=1AbC_d-9%2C2xyzZ", key).toString())
+        for (u in listOf("sociallink://open/connect", "sociallink://open/connect?files=1AbCd", "sociallink://open/connect?files=1AbCd,2/yz5", "sociallink://open/connect?files=1AbCd,2xyzZ,3xyzZ",
+            "sociallink://open/connect?files=1AbCd,2xyzZ&k=$key", "sociallink://done/c_1?k=$key", "sociallink-test://open/today")) assertNull(u, AppLink.fromUri(u, key))
     }
 
     @Test fun argumentsOfAStart() {

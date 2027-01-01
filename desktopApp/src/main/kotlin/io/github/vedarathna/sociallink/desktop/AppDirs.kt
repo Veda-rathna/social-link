@@ -11,14 +11,14 @@ enum class Os { WINDOWS, MAC, LINUX;
 /** Where the app keeps its files on this computer. */
 object AppDirs {
     /** The folder for all data. SOCIALLINK_DATA_DIR replaces it, for tests of the installed program. */
-    val data: File by lazy { folder(Os.current, System.getenv(), System.getProperty("user.home")).apply { mkdirs() } }
+    val data: File by lazy { folder(Os.current, System.getenv(), System.getProperty("user.home"), Edition.current).apply { mkdirs() } }
 
-    internal fun folder(os: Os, env: Map<String, String>, home: String): File {
+    internal fun folder(os: Os, env: Map<String, String>, home: String, edition: Edition = Edition(false)): File {
         env["SOCIALLINK_DATA_DIR"]?.ifBlank { null }?.let { return File(it) }
         return when (os) {
-            Os.WINDOWS -> File(env["LOCALAPPDATA"]?.ifBlank { null } ?: "$home/AppData/Local", "Social Link/data")
-            Os.MAC -> File(home, "Library/Application Support/Social Link")
-            Os.LINUX -> File(env["XDG_DATA_HOME"]?.ifBlank { null } ?: "$home/.local/share", "social-link")
+            Os.WINDOWS -> File(env["LOCALAPPDATA"]?.ifBlank { null } ?: "$home/AppData/Local", edition.name + "/data")
+            Os.MAC -> File(home, "Library/Application Support/" + edition.name)
+            Os.LINUX -> File(env["XDG_DATA_HOME"]?.ifBlank { null } ?: "$home/.local/share", edition.unix)
         }
     }
 }

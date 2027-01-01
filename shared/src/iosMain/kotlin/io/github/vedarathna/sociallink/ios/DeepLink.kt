@@ -4,15 +4,19 @@ import platform.Foundation.NSURLComponents
 
 /**
  * Where a link, the widget or a home screen quick action asks to go: "today", "person/<id>", "event/<id>" or
- * "add/<what>". Any other app can open a link, so only these shapes pass.
+ * "add/<what>". Lifora also uses "connect?files=<id>,<id>". Any other app can open a link, so only these shapes pass.
  */
 object DeepLink {
     private val adds = setOf("add/talk", "add/note", "add/reminder", "add/person")
 
-    /** The target of "sociallink://open/<target>", or null. */
-    fun parse(url: String): String? {
+    private val files = Regex("files=[A-Za-z0-9_-]{5,120},[A-Za-z0-9_-]{5,120}")
+
+    /** The target of "sociallink://open/<target>", or null. The test version has its own [scheme]. */
+    fun parse(url: String, scheme: String = Edition.scheme): String? {
         val parts = NSURLComponents.componentsWithString(url) ?: return null
-        if (parts.scheme?.lowercase() != "sociallink" || parts.host != "open" || parts.query != null || parts.fragment != null) return null
+        if (parts.scheme?.lowercase() != scheme || parts.host != "open" || parts.fragment != null) return null
+        if (parts.path == "/connect") return parts.query?.takeIf { files.matches(it) }?.let { "connect?$it" }
+        if (parts.query != null) return null
         return target(parts.path?.removePrefix("/") ?: return null)
     }
 

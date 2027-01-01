@@ -3,7 +3,7 @@ import Foundation
 /// The folder the app, its widget and its share button have in common. The Kotlin twin is AppGroup in SharedIn.kt; both must pick the same group.
 /// Tools that sign the app for another Apple account rename the group, so the profile they put into the app tells its new name.
 enum AppGroup {
-    static let id = "group.io.github.vedarathna.sociallink"
+    static let id = Bundle.main.object(forInfoDictionaryKey: "SocialLinkGroup") as? String ?? "group.io.github.vedarathna.sociallink"
 
     /// Nil when the app was signed without any group.
     static var folder: URL? {

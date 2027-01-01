@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink.desktop.google
 
+import io.github.vedarathna.sociallink.data.GoogleAccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -62,8 +63,16 @@ class GoogleAddresses(
     val revoke: String = "https://oauth2.googleapis.com/revoke",
 )
 
+/** One permission from Google. Each has a lasting key of its own, stored as [key]. [refused] is for a person who left its box empty. */
+enum class GoogleKind(val scope: String, internal val key: String, internal val done: String, internal val refused: String) {
+    /** Only the app's own hidden folder, none of the person's files. */
+    COPY(GoogleAccess.SCOPE, "google", "Google Drive is connected.", "Social Link was not allowed to use its folder in Google Drive. Try again and leave that box ticked."),
+    /** Files this app made, or that the person picked for it: what is shared with Lifora. */
+    FILES(GoogleAccess.FILES, "files", "Social Link may use the folder it shares with Lifora.", "Social Link was not allowed to use the folder it shares with Lifora. Try again and leave that box ticked."),
+}
+
 /**
- * Permission from Google to use Social Link's own hidden folder in the person's Drive, given in their own browser.
+ * Permission from Google to use what [kind] says in the person's Drive, given in their own browser.
  * The lasting key (refresh token) is only in [store]. Tokens for an hour are only in memory. [browse] opens an address in the browser.
  */
 class DesktopGoogle(
@@ -72,6 +81,7 @@ class DesktopGoogle(
     private val at: GoogleAddresses = GoogleAddresses(),
     private val patience: kotlin.time.Duration = 5.minutes,
     private val now: () -> Long = System::currentTimeMillis,
+    private val kind: GoogleKind = GoogleKind.COPY,
     private val browse: (String) -> Unit,
 ) {
     // Plain classes: a data class would print its tokens.
@@ -90,15 +100,22 @@ class DesktopGoogle(
      * Opens Google's page in the browser and waits for the answer. [email] = the account to use again, null = let the person pick one.
      * Returns a token that works for an hour. Call [remember] once the account is known, or the next start has to ask again.
      */
-    suspend fun connect(email: String?): String {
+    suspend fun connect(email: String?): String = ask(email, emptyList()).first
+
+    /** Like [connect], and lets the person pick [files] on Google's page. Returns the token and the ids that were picked. */
+    suspend fun pick(email: String?, files: List<String>): Pair<String, List<String>> = ask(email, files)
+
+    private suspend fun ask(email: String?, files: List<String>): Pair<String, List<String>> {
         val c = client ?: throw GoogleError.notSetUp()
         val verifier = random()
         val state = random()
         return Loopback(state).use { page ->
             val url = at.ask + "?" + form(
-                "client_id" to c.id, "redirect_uri" to page.address, "response_type" to "code", "scope" to SCOPE,
+                "client_id" to c.id, "redirect_uri" to page.address, "response_type" to "code", "scope" to kind.scope,
                 "code_challenge" to challenge(verifier), "code_challenge_method" to "S256", "state" to state,
-                "access_type" to "offline", "prompt" to "select_account consent", "login_hint" to email?.ifBlank { null },
+                "access_type" to "offline", "prompt" to if (files.isEmpty()) "select_account consent" else "consent", "login_hint" to email?.ifBlank { null },
+                // Google's page for picking files. It allows no other permission in the same request.
+                "trigger_onepick" to "true".takeIf { files.isNotEmpty() }, "allow_multiple" to "true".takeIf { files.isNotEmpty() }, "file_ids" to files.joinToString(",").ifEmpty { null },
             )
             try { runInterruptible(Dispatchers.IO) { browse(url) } } catch (e: CancellationException) { throw e } catch (_: Exception) {
                 throw GoogleError(GoogleError.Kind.SERVER, "The browser could not be opened. Please try again.")
@@ -110,8 +127,8 @@ class DesktopGoogle(
                 throw e
             }
             fresh.set(tokens)
-            answer.reply("Done", "Google Drive is connected. You can close this page and go back to Social Link.")
-            tokens.access
+            answer.reply("Done", kind.done + " You can close this page and go back to Social Link.")
+            tokens.access to answer.query["picked_file_ids"].orEmpty().split(',', ' ').filter { it.isNotEmpty() }
         }
     }
 
@@ -120,7 +137,7 @@ class DesktopGoogle(
         val code = answer.query["code"]?.ifEmpty { null } ?: throw GoogleError.server("no code")
         val t = ask(c, "grant_type" to "authorization_code", "code" to code, "code_verifier" to verifier, "redirect_uri" to address)
         // Google's page has a tick box for the folder. Without it nothing can be saved there.
-        if (SCOPE !in t.scopes) throw GoogleError(GoogleError.Kind.SERVER, "Social Link was not allowed to use its folder in Google Drive. Try again and leave that box ticked.")
+        if (kind.scope !in t.scopes) throw GoogleError(GoogleError.Kind.SERVER, kind.refused)
         if (t.refresh == null) throw GoogleError.server("no lasting key")
         return t
     }
@@ -161,7 +178,7 @@ class DesktopGoogle(
     suspend fun signOut(revoke: Boolean = true) = lock.withLock {
         val keys = listOfNotNull(runCatching { saved() }.getOrNull()?.refresh, fresh.getAndSet(null)?.refresh)
         cache.set(null)
-        try { secret { store.remove(KEY) } } finally {
+        try { secret { store.remove(kind.key) } } finally {
             if (revoke) for (k in keys.distinct()) withTimeoutOrNull(10.seconds) { try { post(at.revoke, "token" to k) } catch (_: IOException) { } }
         }
     }
@@ -169,11 +186,11 @@ class DesktopGoogle(
     // ---- The stored key ----
 
     private suspend fun saved(): Saved? {
-        val o = secret { store.get(KEY) }?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() } ?: return null
+        val o = secret { store.get(kind.key) }?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() } ?: return null
         return Saved(o.text("email") ?: return null, o.text("refresh") ?: return null)
     }
 
-    private suspend fun save(s: Saved) = secret { store.set(KEY, buildJsonObject { put("email", s.email); put("refresh", s.refresh) }.toString()) }
+    private suspend fun save(s: Saved) = secret { store.set(kind.key, buildJsonObject { put("email", s.email); put("refresh", s.refresh) }.toString()) }
 
     /** Once begun it is finished, so that a closed window cannot lose the key. */
     private suspend fun <T> secret(work: () -> T): T = withContext(NonCancellable + Dispatchers.IO) {
@@ -203,10 +220,6 @@ class DesktopGoogle(
     private fun JsonObject.text(key: String) = (get(key) as? JsonPrimitive)?.contentOrNull?.ifEmpty { null }
 
     companion object {
-        /** Only the app's own hidden folder, none of the person's files. */
-        const val SCOPE = "https://www.googleapis.com/auth/drive.appdata"
-        private const val KEY = "google"
-
         /** Google's error answers in the person's words. */
         internal fun explain(code: Int, error: String, about: String): GoogleError = when {
             error == "invalid_grant" -> GoogleError.signIn()

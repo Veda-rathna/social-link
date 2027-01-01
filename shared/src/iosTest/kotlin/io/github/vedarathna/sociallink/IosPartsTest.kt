@@ -79,6 +79,10 @@ class IosPartsTest {
         assertEquals("person/abc", DeepLink.parse("sociallink://open/person/abc"))
         assertEquals("today", DeepLink.parse("sociallink://open/today"))
         for (bad in listOf("sociallink://open/person/a/b", "https://open/today", "sociallink://open/wipe", "sociallink://open/person/")) assertNull(DeepLink.parse(bad), bad)
+        assertEquals("connect?files=1AbCd,2xy_Z", DeepLink.parse("sociallink://open/connect?files=1AbCd,2xy_Z"))
+        assertEquals("today", DeepLink.parse("sociallink-test://open/today", "sociallink-test"))
+        for (bad in listOf("sociallink://open/connect", "sociallink://open/connect?files=1AbCd", "sociallink://open/today?x=1", "sociallink-test://open/today")) assertNull(DeepLink.parse(bad), bad)
+        assertNull(Edition.tie, "only the test version works together with Lifora")
         assertEquals("add/talk", DeepLink.quickAction("add/talk")); assertNull(DeepLink.quickAction("person/abc"))
     }
 

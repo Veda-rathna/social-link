@@ -2,6 +2,7 @@ package io.github.vedarathna.sociallink.desktop.system
 
 import com.sun.jna.platform.win32.Advapi32Util
 import com.sun.jna.platform.win32.WinReg.HKEY_CURRENT_USER
+import io.github.vedarathna.sociallink.desktop.Edition
 
 /** The current user's part of the Windows registry. */
 interface Registry {
@@ -37,9 +38,9 @@ internal object WindowsRegistry : Registry {
 class WindowsSetup(private val registry: Registry = WindowsRegistry) {
     /** Writes only what is missing or different, so it can run at every start. [icon] is a PNG file. */
     fun register(program: String, icon: String?) {
-        put(APP, "DisplayName", "Social Link")
+        put(APP, "DisplayName", Edition.current.name)
         if (icon != null) put(APP, "IconUri", icon)
-        put(LINKS, "", "URL:Social Link")
+        put(LINKS, "", "URL:" + Edition.current.name)
         put(LINKS, "URL Protocol", "")
         put("$LINKS\\shell\\open\\command", "", "\"$program\" \"%1\"")
     }
@@ -51,8 +52,8 @@ class WindowsSetup(private val registry: Registry = WindowsRegistry) {
 
     companion object {
         /** The name under which Windows knows the program. */
-        const val APP_ID = "io.github.vedarathna.sociallink"
-        internal const val APP = "Software\\Classes\\AppUserModelId\\$APP_ID"
-        internal const val LINKS = "Software\\Classes\\$SCHEME"
+        val APP_ID = Edition.current.id
+        internal val APP = "Software\\Classes\\AppUserModelId\\$APP_ID"
+        internal val LINKS = "Software\\Classes\\$SCHEME"
     }
 }

@@ -19,7 +19,6 @@ class SharedContent(val text: String = "", val image: ByteArray? = null, val vca
  * Tools that sign the app for another Apple account rename the group, so the profile they put into the app tells its new name.
  */
 object AppGroup {
-    private const val ID = "group.io.github.vedarathna.sociallink"
     private const val MAX_JSON = 8_000_000L
     private const val MAX_IMAGE = 40_000_000L
     private const val MAX_TEXT = 2000
@@ -29,7 +28,7 @@ object AppGroup {
 
     private fun container(): NSURL? {
         val granted = readFile("${NSBundle.mainBundle.bundlePath}/embedded.mobileprovision", MAX_PROFILE)?.let(::profileGroups).orEmpty()
-        return (listOf(ID) + granted.distinct().sorted()).filter { '*' !in it }.firstNotNullOfOrNull { files.containerURLForSecurityApplicationGroupIdentifier(it) }
+        return (listOf(Edition.group) + granted.distinct().sorted()).filter { '*' !in it }.firstNotNullOfOrNull { files.containerURLForSecurityApplicationGroupIdentifier(it) }
     }
 
     /**

@@ -25,7 +25,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /** Google sign-in in the browser, with the errors that the shared app knows. */
-class BrowserGoogle(private val google: DesktopGoogle, private val http: Http) : GoogleAccess {
+class BrowserGoogle(private val google: DesktopGoogle, private val http: Http, private val files: DesktopGoogle? = null) : GoogleAccess {
     private suspend fun <T> work(block: suspend () -> T): T = try { block() } catch (e: GoogleError) {
         throw when (e.kind) {
             GoogleError.Kind.OFFLINE -> NetError.offline()
@@ -44,9 +44,21 @@ class BrowserGoogle(private val google: DesktopGoogle, private val http: Http) :
         token
     }
     override suspend fun token(email: String): String = work { google.token(email) }
-    override suspend fun forget(token: String) = google.forget(token)
+    override suspend fun forget(token: String) { google.forget(token); files?.forget(token) }
     /** The person's phones stay connected. */
-    override suspend fun disconnected() = work { google.signOut(revoke = false) }
+    override suspend fun disconnected() = work { try { google.signOut(revoke = false) } finally { files?.signOut(revoke = false) } }
+
+    override suspend fun fileToken(email: String): String = files?.let { work { it.token(email) } } ?: super.fileToken(email)
+    override suspend fun allowFiles(email: String, files: List<String>): List<String> {
+        val google = this.files ?: return super.allowFiles(email, files)
+        return work {
+            val (token, picked) = google.pick(email, files)
+            // The browser lets the person change the account there. The shared files belong to the one that has the copy.
+            if (!Drive(http) { token }.about().second.equals(email, ignoreCase = true)) throw NetError(403, "That was another Google account. Please choose $email.")
+            google.remember(email)
+            picked
+        }
+    }
 }
 
 /** People from a file that the person exported from Google Contacts, a phone or Outlook. The app keeps its own copy of the last one. */

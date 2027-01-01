@@ -42,6 +42,7 @@ class IosPlatform(private val scope: CoroutineScope, override val reminders: Rem
         accountSettings = false, exactTime = false, batterySettings = false,
     )
     override val version = NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: ""
+    override val tie: Tie? get() = Edition.tie
     override val country get() = NSLocale.currentLocale.countryCode.orEmpty()
     override val http = object : Http {
         override suspend fun send(method: String, url: String, headers: Map<String, String>, body: ByteArray?, once: Boolean): HttpAnswer =
@@ -100,13 +101,22 @@ private class IosGoogle(private val http: Http) : GoogleAccess {
 
     /** The key is kept under the address of the account, which only Drive knows. */
     override suspend fun connect(email: String?): String = plain {
-        val token = GoogleSignIn.begin(email)
-        GoogleSignIn.keep(Drive(http) { token }.about().second, token)
+        val token = GoogleSignIn.Copy.begin(email)
+        GoogleSignIn.Copy.keep(Drive(http) { token }.about().second, token)
         token
     }
-    override suspend fun token(email: String): String = plain { GoogleSignIn.token(email) }
-    override suspend fun forget(token: String) = plain { GoogleSignIn.forget(token) }
-    override suspend fun disconnected() = plain { GoogleSignIn.signOut() }
+    override suspend fun token(email: String): String = plain { GoogleSignIn.Copy.token(email) }
+    override suspend fun forget(token: String) = plain { GoogleSignIn.Copy.forget(token); GoogleSignIn.Files.forget(token) }
+    override suspend fun disconnected() = plain { try { GoogleSignIn.Copy.signOut() } finally { GoogleSignIn.Files.signOut() } }
+
+    override suspend fun fileToken(email: String): String = plain { GoogleSignIn.Files.token(email) }
+    override suspend fun allowFiles(email: String, files: List<String>): List<String> = plain {
+        val token = GoogleSignIn.Files.begin(email, files)
+        // The person can change the account on Google's page. The shared files belong to the one that has the copy.
+        if (!Drive(http) { token }.about().second.equals(email, ignoreCase = true)) throw NetError(403, "That was another Google account. Please choose $email.")
+        GoogleSignIn.Files.keep(email, token)
+        GoogleSignIn.Files.picked
+    }
 }
 
 class IosPhoneBook : PhoneBook {

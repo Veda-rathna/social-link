@@ -39,6 +39,7 @@ class DesktopPlatform(
         exactTime = false, batterySettings = false, widget = false, shareInto = false, touch = false, contactFile = true, calendarFile = true,
     )
     override val version: String = System.getProperty("sociallink.version") ?: "dev"
+    override val tie: Tie? = Edition.current.tie
     override val country: String = Locale.getDefault().country
     override val pickers: Pickers = DesktopPickers()
 

@@ -152,12 +152,14 @@ The prototype is built only as a test version, installed beside the normal app, 
 | | Social Link Test | Lifora Test |
 | :-- | :-- | :-- |
 | Android app id | `io.github.vedarathna.sociallink.test` | `com.lifora.app.lab` |
-| Links start with | `sociallink-test://` | `lifora-test://` |
+| iPhone bundle id | `io.github.vedarathna.sociallink.test` | chosen by Lifora |
+| Name on Windows, Mac and Linux | `Social Link Test` | chosen by Lifora |
+| Links start with, on every system | `sociallink-test://` | `lifora-test://` |
 | Google project | `Social Link Test` | `Lifora Test` |
 
 - **Each test version has a Google project of its own.** A project has one hidden folder for all its apps. In the real project, the test version would open and change the person's real data.
 - The shared folder is called `Social Link and Lifora (test)`, and both files have `"test": true`. A normal version refuses such a file, and a test version refuses one without it.
-- Name and icon show that it is the test version. It is never offered as an update, and never published as a normal release.
+- Name and icon show that it is the test version. It is never offered as an update, and never published as a normal release. When it is published, it is marked as a pre-release.
 
 ## Disconnecting
 

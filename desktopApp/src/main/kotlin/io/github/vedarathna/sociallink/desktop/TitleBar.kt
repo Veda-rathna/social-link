@@ -84,7 +84,7 @@ internal fun titleBar(window: ComposeWindow, icon: Painter): TitleBar? {
 private fun Bar(f: WindowsFrame, icon: Painter) = Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
     val quiet = Modifier.graphicsLayer { alpha = if (f.active) 1f else 0.55f }
     Image(icon, null, quiet.padding(start = 18.dp).size(20.dp))
-    Text("Social Link", quiet.padding(start = 10.dp).weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+    Text(Edition.current.name, quiet.padding(start = 10.dp).weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
     SystemButton(f, WindowsFrame.MINIMIZE, stringResource(Res.string.pc_minimize)) { ink, line -> drawLine(ink, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), line) }
     SystemButton(f, WindowsFrame.MAXIMIZE, stringResource(if (f.maximized) Res.string.pc_restore else Res.string.pc_maximize)) { ink, line ->
         if (!f.maximized) drawRect(ink, style = Stroke(line)) else {

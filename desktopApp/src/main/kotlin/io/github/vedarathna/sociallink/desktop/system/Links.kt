@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink.desktop.system
 
+import io.github.vedarathna.sociallink.desktop.Edition
 import io.github.vedarathna.sociallink.desktop.Os
 import java.io.File
 import java.net.URI
@@ -11,12 +12,12 @@ import java.security.SecureRandom
 
 // Links such as "open/person/x" or "done/x" inside the program, and "sociallink:done/x?k=..." outside it.
 
-const val SCHEME = "sociallink"
+val SCHEME = Edition.current.scheme
 
 /** What a link can ask for. Any web page can start a link, so one that is not [safe] works only with the key of this installation. */
 enum class Verb(val word: String, val safe: Boolean, internal val rest: Regex) {
     /** Only shows a screen. */
-    OPEN("open", true, Regex("today|people|calendar|(person|event)/$ID|add/(talk|note|reminder|person)")),
+    OPEN("open", true, Regex("today|people|calendar|(person|event)/$ID|add/(talk|note|reminder|person)|connect\\?files=$FILE,$FILE")),
     /** Start another program, and make the app ask afterwards how it went. */
     CALL("call", false, Regex(ID)),
     WISH("wish", false, Regex("$ID/$ID")),
@@ -29,6 +30,9 @@ enum class Verb(val word: String, val safe: Boolean, internal val rest: Regex) {
 
 /** The keys of dates have "|" in them. */
 private const val ID = "[A-Za-z0-9_.|@-]{1,120}"
+
+/** The id of a file in Google Drive. */
+private const val FILE = "[A-Za-z0-9_-]{5,120}"
 
 /** A link that was checked. [rest] is "person/x" for "open/person/x", and the id for the other verbs. */
 data class AppLink(val verb: Verb, val rest: String) {
@@ -44,14 +48,17 @@ data class AppLink(val verb: Verb, val rest: String) {
         /** Reads "sociallink:..." from outside. Null when it is not exactly right, or needs the key and does not have it. */
         fun fromUri(uri: String, key: String): AppLink? {
             if (uri.length > 600 || !isUri(uri)) return null
-            val body = uri.substring(SCHEME.length + 1)
+            // Lifora writes "sociallink://open/...", as on a phone. That form only ever shows a screen.
+            val outside = uri.startsWith("//", SCHEME.length + 1)
+            val body = uri.substring(SCHEME.length + 1).removePrefix("//")
             val path = body.substringBefore('?')
+            if (path == "open/connect") return parse(body.replace("%2C", ","))
             // A "+" would become a space, and no id has one.
             if (!Regex("([A-Za-z0-9_.@|/-]|%[0-9A-Fa-f]{2})+").matches(path)) return null
             val link = parse(URLDecoder.decode(path, Charsets.UTF_8)) ?: return null
             val given = body.substringAfter('?', "")
             if (given.isNotEmpty() && !given.startsWith("k=")) return null
-            return link.takeIf { it.verb.safe || key.isNotEmpty() && sameText(given.removePrefix("k="), key) }
+            return link.takeIf { it.verb.safe || !outside && key.isNotEmpty() && sameText(given.removePrefix("k="), key) }
         }
 
         fun isUri(text: String) = text.startsWith("$SCHEME:", ignoreCase = true)

@@ -9,6 +9,7 @@ name: All platforms
 #     Add [keep files] to keep the installers with the run for 3 days. They are about 100 MB each, and the free
 #     plan stores 500 MB.
 #     [iphone file] builds the file for real iPhones, on a Mac of its own.
+#     [test version] makes all of these the test version that works together with Lifora, see docs/BUILD.md.
 #   - or, once this file is on main: Actions > All platforms > Run workflow.
 
 on:
@@ -22,9 +23,17 @@ on:
       windows: { type: boolean, default: false }
       mac: { type: boolean, default: false }
       iphone: { type: boolean, default: false }
+      test_version: { type: boolean, default: false, description: "The test version with Lifora" }
 
 permissions:
   contents: read
+
+env: # The test version has a Google project of its own, and never gets the real one.
+  LAB: ${{ inputs.test_version || contains(github.event.head_commit.message, '[test version]') }}
+  ORG_GRADLE_PROJECT_lab: ${{ inputs.test_version || contains(github.event.head_commit.message, '[test version]') }}
+  ORG_GRADLE_PROJECT_googleTestDesktopClientId: ${{ secrets.GOOGLE_TEST_DESKTOP_CLIENT_ID }}
+  ORG_GRADLE_PROJECT_googleTestDesktopClientSecret: ${{ secrets.GOOGLE_TEST_DESKTOP_CLIENT_SECRET }}
+  GOOGLE_TEST_IOS_CLIENT_ID: ${{ secrets.GOOGLE_TEST_IOS_CLIENT_ID }}
 
 defaults:
   run:

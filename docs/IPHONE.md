@@ -11,7 +11,7 @@ Only a Mac with Xcode can build the app. Open `iosApp/iosApp.xcodeproj` and run 
 On Linux or Windows, `./gradlew :shared:compileKotlinIosArm64` checks the Kotlin part.
 
 To run it on a real iPhone, make `iosApp/Configuration/Local.xcconfig` (it is not committed) with `DEVELOPMENT_TEAM = ` and your Apple team id. The app group
-`group.io.github.vedarathna.sociallink` belongs to all three parts, because the widget and the share button hand things over through it.
+`group.io.github.vedarathna.sociallink` (with `.test` at the end in the [test version](BUILD.md#test-version-with-lifora)) belongs to all three parts, because the widget and the share button hand things over through it.
 
 ## Google Drive
 

@@ -23,40 +23,47 @@ dependencies {
 // The same version as the Android app, see app/build.gradle.kts.
 val appVersion = "0.13.0"
 
+// -Plab=true builds the test version that works together with Lifora. It is installed beside the normal program and never touches its data.
+// Desktop twin of the build type "lab" in app/build.gradle.kts; the running program reads it in Edition.kt.
+val lab = providers.gradleProperty("lab").orNull == "true"
+val programName = if (lab) "Social Link Test" else "Social Link"
+val programId = "io.github.vedarathna.sociallink" + if (lab) ".test" else ""
+val scheme = if (lab) "sociallink-test" else "sociallink"
+val iconFolder = rootProject.layout.projectDirectory.dir(if (lab) "packaging/icons/test" else "packaging/icons")
+
 compose.desktop {
     application {
         mainClass = "io.github.vedarathna.sociallink.desktop.MainKt"
-        jvmArgs("-Xmx512m", "-Dsociallink.version=$appVersion")
+        jvmArgs("-Xmx512m", "-Dsociallink.version=$appVersion" + if (lab) "-test" else "", "-Dsociallink.test=$lab")
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb, TargetFormat.Rpm)
-            packageName = "Social Link"
+            packageName = programName
             packageVersion = appVersion
             description = "Remember who to call, and what you talked about"
             vendor = "Social Link"
             modules("java.net.http", "java.logging", "java.datatransfer", "jdk.crypto.ec", "jdk.unsupported")
-            val icons = rootProject.layout.projectDirectory.dir("packaging/icons")
             windows {
-                iconFile.set(icons.file("windows.ico"))
-                menuGroup = "Social Link"
+                iconFile.set(iconFolder.file("windows.ico"))
+                menuGroup = programName
                 shortcut = true
                 perUserInstall = true
                 // Never change this: Windows uses it to replace an older version instead of adding a second one.
-                upgradeUuid = "d9a719f1-8f0c-4d43-b305-b1e435260048"
+                upgradeUuid = if (lab) "5b1f6c0e-7d1a-4c55-9a52-3f0d2a8e4b17" else "d9a719f1-8f0c-4d43-b305-b1e435260048"
             }
             macOS {
-                iconFile.set(icons.file("mac.icns"))
-                bundleID = "io.github.vedarathna.sociallink"
+                iconFile.set(iconFolder.file("mac.icns"))
+                bundleID = programId
                 appCategory = "public.app-category.productivity"
                 minimumSystemVersion = "12.0"
                 // Mac packages may not start with 0, so 0.13.0 becomes 1.13.0 until the app reaches 1.0.
                 packageVersion = if (appVersion.startsWith("0.")) "1" + appVersion.drop(1) else appVersion
                 infoPlist {
-                    extraKeysRawXml = "<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>io.github.vedarathna.sociallink</string><key>CFBundleURLSchemes</key><array><string>sociallink</string></array></dict></array>"
+                    extraKeysRawXml = "<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>$programId</string><key>CFBundleURLSchemes</key><array><string>$scheme</string></array></dict></array>"
                 }
             }
             linux {
-                iconFile.set(icons.file("linux.png"))
-                packageName = "social-link"
+                iconFile.set(iconFolder.file("linux.png"))
+                packageName = if (lab) "social-link-test" else "social-link"
                 menuGroup = "Office"
                 appCategory = "Office"
                 shortcut = true
@@ -66,7 +73,7 @@ compose.desktop {
 }
 
 // The window and the tray show the same icon as the installed program.
-tasks.processResources { from(rootProject.file("packaging/icons/linux.png")) { rename { "icon.png" } } }
+tasks.processResources { from(iconFolder.file("linux.png")) { rename { "icon.png" } } }
 
 /** Writes how Google knows this program into it, see docs/GOOGLE_DRIVE.md. Without the two properties the file is empty and Google sign-in is off. */
 abstract class WriteGoogleClient : DefaultTask() {
@@ -81,8 +88,10 @@ abstract class WriteGoogleClient : DefaultTask() {
 }
 
 val writeGoogleClient = tasks.register<WriteGoogleClient>("writeGoogleClient") {
-    id = providers.gradleProperty("googleDesktopClientId").orElse("")
-    secret = providers.gradleProperty("googleDesktopClientSecret").orElse("")
+    // The test version has a Google project of its own. In the real one it would open the person's real copy.
+    val whose = if (lab) "googleTestDesktopClient" else "googleDesktopClient"
+    id = providers.gradleProperty(whose + "Id").orElse("")
+    secret = providers.gradleProperty(whose + "Secret").orElse("")
     dir = layout.buildDirectory.dir("generated/googleClient")
 }
 sourceSets.main { resources.srcDir(writeGoogleClient) }
