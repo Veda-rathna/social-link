@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink
 
+import io.github.vedarathna.sociallink.time.*
 import io.github.vedarathna.sociallink.data.*
 import io.github.vedarathna.sociallink.platform.Platform
 import io.github.vedarathna.sociallink.platform.Tie
@@ -70,6 +71,21 @@ class TogetherTest {
         for ((list, fields) in allowed) { assertTrue(list, lifora.list(list)!!.isNotEmpty()); for (o in lifora.list(list)!!) assertTrue("$list $o", fields.containsAll(o.keys)) }
         for (c in now.contacts) { if (c.phone.length > 4) assertFalse(c.phone in lifora.theirs.text); if (c.notes.length > 4) assertFalse(c.notes in lifora.theirs.text) }
         assertEquals(now.contacts.map { it.id }.sorted(), lifora.list("people")!!.map { it.str("id") })
+    }
+
+    /** Also when the person tied sample people to their own events and people. */
+    @Test fun noSamplePersonReachesTheRealFile() {
+        val own = Sample.items()
+        own["mix"] = Sample.item("mix", "event", "title" to "Lunch", "date" to TODAY.plusDays(1).toString(), "people" to listOf("arun", "demo_kumar"))
+        own["only"] = Sample.item("only", "event", "title" to "Repairs", "date" to TODAY.plusDays(2).toString(), "people" to listOf("demo_kumar"), "reminder" to true)
+        own["tie"] = Sample.item("tie", "rel", "a" to "arun", "b" to "demo_arun", "type" to "friend")
+        own["j1"] = Sample.item("j1", "tjoin", "from" to "demo_arun", "to" to "arun", "at" to 1_000L)
+        sampleItems(TODAY).forEach { own[it.str("id")] = it }
+        val c = Connection(obj("id" to Connection.ID, "pair" to "p", "state" to "on"))
+        fun file(test: Boolean) = socialLinkFile(Snapshot(own.values.toList()), c, test, 1, "2026-12-22T09:00:00Z", TODAY, 2_000L, null).toString()
+        val real = file(false)
+        assertFalse("demo_" in real); assertFalse("Kumar\"" in real.replace("Arun Kumar", "")); assertFalse("Repairs" in real); assertTrue("Lunch" in real)
+        assertTrue("demo_arun" in file(true))
     }
 
     @Test fun nothingIsWrittenWhenNothingChanged() = runBlocking<Unit> {
