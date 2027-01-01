@@ -1,0 +1,54 @@
+{
+ "format": "social-link-lifora",
+ "version": 1,
+ "app": "lifora",
+ "pair": "p-7f3a",
+ "state": "on",
+ "basis": 907,
+ "written": "2027-01-01T12:00:00Z",
+ "tasks": [
+  {
+   "id": "t_drill",
+   "title": "Return the drill",
+   "people": [
+    "c_arun"
+   ],
+   "date": "2027-01-02",
+   "done": false,
+   "tick": true
+  }
+ ],
+ "owed": [
+  {
+   "id": "m_arun",
+   "name": "Arun Kumar",
+   "person": "c_arun",
+   "balance": "500",
+   "currency": "INR",
+   "due": "2027-01-10",
+   "last": [
+    {
+     "date": "2026-12-28",
+     "kind": "lent",
+     "amount": "500",
+     "note": "Cab"
+    }
+   ]
+  }
+ ],
+ "names": [
+  {
+   "key": "m_ravi",
+   "name": "Ravi",
+   "from": "owed"
+  }
+ ],
+ "requests": [],
+ "answers": [
+  {
+   "id": "r_0",
+   "ok": false,
+   "why": "moved"
+  }
+ ]
+}
