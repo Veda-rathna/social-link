@@ -39,7 +39,7 @@ class DesktopGoogleTest {
     @After fun stop() = fake.close()
 
     private fun google(patience: kotlin.time.Duration = 1.minutes, client: GoogleClient? = GoogleClient("id", "s&cret"), at: GoogleAddresses = fake.addresses, browse: (String) -> Unit = person { yes(it) }) =
-        DesktopGoogle(store, client, at, patience, { time }, browse)
+        DesktopGoogle(store, client, at, patience, { time }, browse = browse)
 
     /** A browser that opens the page and then goes where [then] says. */
     private fun person(then: (Map<String, String>) -> String): (String) -> Unit = { url ->
@@ -64,11 +64,32 @@ class DesktopGoogleTest {
         }
     }
 
+    @Test fun `picks the files shared with Lifora and keeps that permission apart`() = runBlocking {
+        val copy = google(); copy.connect(null); copy.remember("a@example.com")
+        fake.granted = GoogleKind.FILES.scope
+        val g = DesktopGoogle(store, GoogleClient("id", "s&cret"), fake.addresses, 1.minutes, { time }, GoogleKind.FILES, person { yes(it) + "&picked_file_ids=${FakeGoogle.enc("one,two")}" })
+        fails(Kind.SIGN_IN) { g.token("a@example.com") }
+        assertEquals("first" to listOf("one", "two"), g.pick("a@example.com", listOf("one", "two")))
+        assertEquals(GoogleKind.FILES.scope, asked["scope"])
+        assertEquals(listOf("true", "true", "one,two", "consent"), listOf("trigger_onepick", "allow_multiple", "file_ids", "prompt").map { asked[it] })
+        g.remember("a@example.com")
+        assertEquals("first", g.token("a@example.com"))
+        assertTrue("the copy keeps its own", store.get("google") != null && store.get("files") != null)
+        g.signOut(revoke = false)
+        assertEquals("first", copy.token("a@example.com"))
+
+        // Making the files needs no page for picking.
+        assertEquals("first" to emptyList<String>(), DesktopGoogle(store, GoogleClient("id", "s&cret"), fake.addresses, 1.minutes, { time }, GoogleKind.FILES, person { yes(it) }).pick("a@example.com", emptyList()))
+        assertNull(asked["trigger_onepick"]); assertNull(asked["file_ids"])
+        fake.granted = GoogleKind.COPY.scope
+        assertTrue("Lifora" in fails(Kind.SERVER) { g.pick("a@example.com", emptyList()) }.message!!)
+    }
+
     @Test fun `connects, remembers and refreshes`() = runBlocking {
         val g = google()
         assertEquals("first", g.connect("a+b@example.com"))
         assertEquals("code", asked["response_type"])
-        assertEquals(DesktopGoogle.SCOPE, asked["scope"])
+        assertEquals(GoogleKind.COPY.scope, asked["scope"])
         assertEquals("S256", asked["code_challenge_method"])
         assertEquals("offline", asked["access_type"])
         assertEquals("select_account consent", asked["prompt"])

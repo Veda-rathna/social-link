@@ -151,14 +151,20 @@ class Actions(private val repo: Repo, val today: () -> LocalDate = { dateToday()
         val all = listOf(s.contacts, s.interactions, s.events, s.circles, s.relations, s.gifts, s.memories, s.states.values, s.series).flatten()
         repo.prefs.update { it.copy(recentSearches = emptyList(), askAbout = "") }
         repo.forgetHistory()
-        return Done(Message.ALL_REMOVED, "", repo.change(delete = all.map { it.id }))
+        // Lifora is told that the connection has ended.
+        val tie = s.together?.takeIf { it.on }?.json?.edit("state" to "off", "told" to null)
+        return Done(Message.ALL_REMOVED, "", repo.change(listOfNotNull(tie), all.map { it.id } + (s.requests + s.carried + s.joined).map { it.str("id") }))
     }
 
     /** Puts the records of a backup file back. What is in the app and not in the file stays. */
     suspend fun restore(records: Records): Done = Done(Message.RESTORED, records.values.count { it.str("kind") == "contact" }.toString(), repo.change(records.values.toList()))
 
     /** Makes [b] part of [a], see mergePeople. */
-    suspend fun merge(a: Contact, b: Contact): Done = mergePeople(s, a, b).let { Done(Message.MERGED, a.name, repo.change(it.save, it.delete)) }
+    suspend fun merge(a: Contact, b: Contact): Done = mergePeople(s, a, b).let { plan ->
+        // Lifora learns that both are one now, and moves its links along.
+        val joined = if (s.together?.on != true) emptyList() else listOf(kotlinx.serialization.json.JsonObject(emptyMap()).edit("id" to "tj_" + b.id, "kind" to "tjoin", "from" to b.id, "to" to a.id, "at" to nowMillis()))
+        Done(Message.MERGED, a.name, repo.change(plan.save + joined, plan.delete))
+    }
     /** Never offers these two as the same person again. */
     suspend fun tellApart(a: Contact, b: Contact): Done = saved(Message.DISMISSED, "", s.settings.with("notSame" to s.settings.notSame + pairKey(a.id, b.id)))
 

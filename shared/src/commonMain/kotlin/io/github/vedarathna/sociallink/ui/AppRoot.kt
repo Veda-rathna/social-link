@@ -72,6 +72,8 @@ import io.github.vedarathna.sociallink.ui.nav.*
 import io.github.vedarathna.sociallink.ui.people.*
 import io.github.vedarathna.sociallink.ui.today.*
 import io.github.vedarathna.sociallink.work.ContactSync
+import io.github.vedarathna.sociallink.work.TieNews
+import io.github.vedarathna.sociallink.work.Together
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -121,6 +123,7 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
                     when { target == null -> {}; target.startsWith("person/") -> { nav.tab(Route.People); nav.open(Route.Person(target.substringAfter('/'))) }
                         target.startsWith("event/") -> { nav.tab(Route.Calendar); nav.open(Route.EditEvent(target.substringAfter('/'))) }
                         target == "add/talk" -> nav.log(LogRequest()); target == "add/note" -> nav.note(); target == "add/reminder" -> nav.open(Route.EditReminder()); target == "add/person" -> nav.open(Route.EditPerson())
+                        target.startsWith("connect?files=") -> if (app.together != null) { nav.tab(Route.More); nav.open(Route.Together(target.substringAfter('=').split(','))) }
                         target == "search" -> { nav.tab(Route.People); nav.searches++ }
                         target == "import" -> nav.open(Route.ImportContacts)
                         target == "people" -> nav.tab(Route.People); target == "calendar" -> nav.tab(Route.Calendar); target == "more" -> nav.tab(Route.More); else -> nav.tab(Route.Today) }
@@ -130,10 +133,26 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
                 if (app.platform.features.contacts) KeepContacts(phone)
                 if (phone.justMoved) MovedSheet()
                 shared?.let { OpenShared(it, sharedUsed) }
+                app.together?.let { LiforaNews(it) }
                 CrashNotice()
             } }
         }
     } }
+}
+
+/** Says in one line what came from Lifora and needs to be known. */
+@Composable
+private fun LiforaNews(t: Together) {
+    val nav = LocalNav.current
+    val news by t.news.collectAsState()
+    LaunchedEffect(news) {
+        val n = news ?: return@LaunchedEffect
+        nav.say(text(when (n) {
+            TieNews.MOVED -> Res.string.tie_news_moved; TieNews.GONE -> Res.string.tie_news_gone; TieNews.ASK -> Res.string.tie_news_ask
+            TieNews.REFUSED -> Res.string.tie_news_refused; TieNews.LEFT -> Res.string.tie_news_left; TieNews.CONNECTED -> Res.string.tie_news_connected
+        }))
+        t.news.value = null
+    }
 }
 
 /** Compares people with the phone's contacts when the app comes to the front, at most every ten minutes. */
@@ -228,6 +247,8 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
                     entry<Route.CategorySettings>(metadata = setting) { CategorySettingsScreen() }
                     entry<Route.CalendarSettings>(metadata = setting) { CalendarSettingsScreen() }
                     entry<Route.ContactSettings>(metadata = setting) { ContactSettingsScreen() }
+                    entry<Route.Together>(metadata = setting) { TogetherScreen(it.files) }
+                    entry<Route.TogetherPeople>(metadata = setting) { TogetherPeopleScreen() }
                     entry<Route.YourData>(metadata = setting) { YourDataScreen() }
                     entry<Route.Duplicates>(metadata = setting) { DuplicatesScreen() }
                     entry<Route.YearReview>(metadata = setting) { YearReviewScreen(it.year) }

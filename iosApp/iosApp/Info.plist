@@ -5,7 +5,11 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Social Link</string>
+	<string>$(APP_NAME)</string>
+	<key>SocialLinkScheme</key>
+	<string>$(APP_SCHEME)</string>
+	<key>SocialLinkGroup</key>
+	<string>group.$(APP_ID)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -38,10 +42,10 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>io.github.vedarathna.sociallink</string>
+			<string>$(APP_ID)</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>sociallink</string>
+				<string>$(APP_SCHEME)</string>
 			</array>
 		</dict>
 		<dict>
@@ -60,6 +64,7 @@
 		<string>tel</string>
 		<string>mailto</string>
 		<string>whatsapp</string>
+		<string>lifora-test</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

@@ -2,6 +2,7 @@
 
 package io.github.vedarathna.sociallink.ios
 
+import io.github.vedarathna.sociallink.data.GoogleAccess
 import io.github.vedarathna.sociallink.data.urlPart
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -42,15 +43,19 @@ class GoogleError(val kind: Kind, message: String) : Exception(message) {
 }
 
 /**
- * Permission from Google to use Social Link's own hidden folder in the person's Drive (OAuth for installed apps, with PKCE).
- * The lasting key is kept in the Keychain. Every function throws only [GoogleError].
+ * One permission from Google for the person's Drive (OAuth for installed apps, with PKCE). [refused] is for a person who left its box empty.
+ * The lasting key is kept in the Keychain, under a name that begins with [name]. Every function throws only [GoogleError].
  */
-object GoogleSignIn {
-    /** Only the app's own hidden folder, none of the person's files. */
-    const val SCOPE = "https://www.googleapis.com/auth/drive.appdata"
-    private const val AUTHORIZE = "https://accounts.google.com/o/oauth2/v2/auth"
-    private const val TOKEN = "https://oauth2.googleapis.com/token"
-    private const val SUFFIX = ".apps.googleusercontent.com"
+class GoogleSignIn private constructor(private val scope: String, private val name: String, private val refused: String) {
+    companion object {
+        /** Only the app's own hidden folder, none of the person's files. */
+        val Copy = GoogleSignIn(GoogleAccess.SCOPE, "google", "Social Link was not allowed to use its folder in Google Drive. Try again and leave that box ticked.")
+        /** Files this app made, or that the person picked for it: what is shared with Lifora. */
+        val Files = GoogleSignIn(GoogleAccess.FILES, "google-files", "Social Link was not allowed to use the folder it shares with Lifora. Try again and leave that box ticked.")
+        private const val AUTHORIZE = "https://accounts.google.com/o/oauth2/v2/auth"
+        private const val TOKEN = "https://oauth2.googleapis.com/token"
+        private const val SUFFIX = ".apps.googleusercontent.com"
+    }
 
     private class Access(val token: String, val until: Double)
     private class Grant(val access: Access, val refresh: String)
@@ -59,28 +64,34 @@ object GoogleSignIn {
     private val cache = HashMap<String, Access>()
     /** From [begin] until [keep] says whose it is. */
     private var fresh: Grant? = null
+    /** The ids of the files the person picked at the last [begin]. */
+    var picked: List<String> = emptyList()
+        private set
 
     /**
      * Shows Google's page and returns an access token. [email] = the account to use again, null = the person picks one.
-     * Ask Drive whose token it is, then call [keep].
+     * Ask Drive whose token it is, then call [keep]. With [files] the person picks these on Google's page, see [picked].
      */
-    suspend fun begin(email: String?): String {
+    suspend fun begin(email: String?, files: List<String> = emptyList()): String {
         val id = clientId()
-        val scheme = "com.googleusercontent.apps." + id.removeSuffix(SUFFIX)
-        val redirect = "$scheme:/oauth2redirect"
+        val back = "com.googleusercontent.apps." + id.removeSuffix(SUFFIX)
+        val redirect = "$back:/oauth2redirect"
         val verifier = base64Url(randomBytes(32))
         val state = base64Url(randomBytes(16))
         val url = NSURLComponents(string = AUTHORIZE)
         // Encoded by hand: NSURLComponents would leave a "+" in an address, which Google reads as a space.
         url.percentEncodedQuery = query(listOfNotNull(
-            "client_id" to id, "redirect_uri" to redirect, "response_type" to "code", "scope" to SCOPE,
+            "client_id" to id, "redirect_uri" to redirect, "response_type" to "code", "scope" to scope,
             "code_challenge" to base64Url(sha256(verifier.encodeToByteArray())), "code_challenge_method" to "S256", "state" to state,
             email?.let { "login_hint" to it },
             // "consent" makes sure a new lasting key comes back.
             "prompt" to if (email == null) "select_account consent" else "consent",
+            // Google's page for picking files. It allows no other permission in the same request.
+            "trigger_onepick".takeIf { files.isNotEmpty() }?.let { it to "true" }, "allow_multiple".takeIf { files.isNotEmpty() }?.let { it to "true" },
+            "file_ids".takeIf { files.isNotEmpty() }?.let { it to files.joinToString(",") },
         ).toMap())
 
-        val answer = page(url.URL!!, scheme)
+        val answer = page(url.URL!!, back)
         val parts = NSURLComponents(uRL = answer, resolvingAgainstBaseURL = false).queryItems.orEmpty()
             .filterIsInstance<NSURLQueryItem>().associate { it.name to it.value.orEmpty() }
         if (parts["state"] != state) throw GoogleError(GoogleError.Kind.FAILED, "Google's answer did not match. Please try again.")
@@ -89,7 +100,8 @@ object GoogleSignIn {
 
         val o = post(mapOf("client_id" to id, "code" to code, "code_verifier" to verifier, "grant_type" to "authorization_code", "redirect_uri" to redirect), retry = false)
         // Google's page has a tick box for the folder. Without it nothing can be saved there.
-        if (!allowed(o)) throw GoogleError(GoogleError.Kind.NOT_ALLOWED, "Social Link was not allowed to use its folder in Google Drive. Try again and leave that box ticked.")
+        if (!allowed(o)) throw GoogleError(GoogleError.Kind.NOT_ALLOWED, refused)
+        picked = parts["picked_file_ids"].orEmpty().split(',', ' ').filter { it.isNotEmpty() }
         val grant = Grant(access(o), o.text("refresh_token") ?: throw unexpected(200))
         lock.withLock { fresh = grant }
         return grant.access.token
@@ -105,18 +117,18 @@ object GoogleSignIn {
 
     /** A token for [email] without showing anything. Throws [GoogleError.Kind.SIGN_IN] when the person has to agree again. */
     suspend fun token(email: String): String = lock.withLock {
-        val name = key(email)
-        cache[name]?.takeIf { now() < it.until }?.let { return@withLock it.token }
-        val refresh = keychain { Keychain.get(name) } ?: throw signIn()
+        val own = key(email)
+        cache[own]?.takeIf { now() < it.until }?.let { return@withLock it.token }
+        val refresh = keychain { Keychain.get(own) } ?: throw signIn()
         val o = try {
             post(mapOf("client_id" to clientId(), "refresh_token" to refresh, "grant_type" to "refresh_token"), retry = true)
         } catch (e: GoogleError) {
-            if (e.kind == GoogleError.Kind.SIGN_IN) { cache.remove(name); keychain { Keychain.delete(name) } }
+            if (e.kind == GoogleError.Kind.SIGN_IN) { cache.remove(own); keychain { Keychain.delete(own) } }
             throw e
         }
-        o.text("refresh_token")?.let { keychain { Keychain.set(name, it) } }
+        o.text("refresh_token")?.let { keychain { Keychain.set(own, it) } }
         if (o.text("scope") != null && !allowed(o)) throw signIn()
-        access(o).also { cache[name] = it }.token
+        access(o).also { cache[own] = it }.token
     }
 
     /** Google refused [token], so the next one must be new. */
@@ -134,7 +146,7 @@ object GoogleSignIn {
         keychain { Keychain.clear() }
     }
 
-    private fun key(email: String) = "google:${email.lowercase()}"
+    private fun key(email: String) = "$name:${email.lowercase()}"
     private fun now() = NSDate().timeIntervalSince1970
 
     private suspend fun <T> keychain(block: () -> T): T = withContext(Dispatchers.IO) {
@@ -154,7 +166,7 @@ object GoogleSignIn {
     private fun unexpected(code: Int) = GoogleError(GoogleError.Kind.FAILED, "Google did not answer as expected ($code). Please try again.")
 
     private fun JsonObject.text(name: String) = (get(name) as? JsonPrimitive)?.contentOrNull?.ifEmpty { null }
-    private fun allowed(o: JsonObject) = SCOPE in o.text("scope").orEmpty().split(' ')
+    private fun allowed(o: JsonObject) = scope in o.text("scope").orEmpty().split(' ')
 
     /** Counted as old a minute early, so it does not run out on the way. */
     private fun access(o: JsonObject) = Access(o.text("access_token") ?: throw unexpected(200), now() + (o.text("expires_in")?.toDoubleOrNull() ?: 0.0) - 60)

@@ -1,0 +1,462 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Social Link and Lifora, shared file, version 1",
+ "type": "object",
+ "required": [
+  "format",
+  "version",
+  "app",
+  "pair",
+  "state",
+  "basis",
+  "written",
+  "requests",
+  "answers"
+ ],
+ "properties": {
+  "format": {
+   "const": "social-link-lifora"
+  },
+  "version": {
+   "const": 1
+  },
+  "app": {
+   "enum": [
+    "social-link",
+    "lifora"
+   ]
+  },
+  "pair": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120
+  },
+  "state": {
+   "enum": [
+    "new",
+    "on",
+    "off"
+   ]
+  },
+  "basis": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "written": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+  },
+  "requests": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "at",
+     "do",
+     "of"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+     },
+     "do": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20
+     },
+     "of": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "date": {
+      "type": "string",
+      "maxLength": 10
+     },
+     "person": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     }
+    }
+   },
+   "maxItems": 2000
+  },
+  "answers": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "ok"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "ok": {
+      "type": "boolean"
+     },
+     "why": {
+      "enum": [
+       "moved", "taken",
+       "gone",
+       "ask",
+       "off",
+       "unknown"
+      ]
+     }
+    }
+   },
+   "maxItems": 2000
+  },
+  "test": {
+   "const": true
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "app": {
+      "const": "social-link"
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "people": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "id",
+        "name"
+       ],
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "nick": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "birthday": {
+         "type": "string",
+         "pattern": "^(\\d{4}|-)-\\d\\d-\\d\\d$"
+        }
+       }
+      },
+      "maxItems": 5000
+     },
+     "joined": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "from",
+        "to"
+       ],
+       "properties": {
+        "from": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "to": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        }
+       }
+      },
+      "maxItems": 2000
+     },
+     "reminders": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "id",
+        "title",
+        "people",
+        "date",
+        "done"
+       ],
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "title": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "people": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+         },
+         "minItems": 1,
+         "maxItems": 100
+        },
+        "date": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+        },
+        "done": {
+         "type": "boolean"
+        },
+        "time": {
+         "type": "string",
+         "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        }
+       }
+      },
+      "maxItems": 2000
+     },
+     "events": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "id",
+        "title",
+        "people",
+        "date"
+       ],
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "title": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "people": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+         },
+         "minItems": 1,
+         "maxItems": 100
+        },
+        "date": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+        },
+        "time": {
+         "type": "string",
+         "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "place": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        }
+       }
+      },
+      "maxItems": 2000
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "properties": {
+     "app": {
+      "const": "lifora"
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "tasks": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "id",
+        "title",
+        "people",
+        "done",
+        "tick"
+       ],
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "title": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "people": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+         },
+         "minItems": 1,
+         "maxItems": 100
+        },
+        "done": {
+         "type": "boolean"
+        },
+        "tick": {
+         "type": "boolean"
+        },
+        "date": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+        },
+        "time": {
+         "type": "string",
+         "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+        }
+       }
+      },
+      "maxItems": 2000
+     },
+     "owed": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "id",
+        "name",
+        "balance",
+        "currency",
+        "last"
+       ],
+       "properties": {
+        "id": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "balance": {
+         "type": "string",
+         "pattern": "^-?\\d{1,15}(\\.\\d{1,3})?$"
+        },
+        "currency": {
+         "type": "string",
+         "pattern": "^[A-Z]{3}$"
+        },
+        "last": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "required": [
+           "date",
+           "kind",
+           "amount"
+          ],
+          "properties": {
+           "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+           },
+           "kind": {
+            "enum": [
+             "lent",
+             "repaid",
+             "borrowed",
+             "paid"
+            ]
+           },
+           "amount": {
+            "type": "string",
+            "pattern": "^-?\\d{1,15}(\\.\\d{1,3})?$"
+           },
+           "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+           }
+          }
+         },
+         "maxItems": 5
+        },
+        "person": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "due": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+        }
+       }
+      },
+      "maxItems": 2000
+     },
+     "names": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "key",
+        "name",
+        "from"
+       ],
+       "properties": {
+        "key": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 120
+        },
+        "name": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        },
+        "from": {
+         "enum": [
+          "owed",
+          "trip"
+         ]
+        }
+       }
+      },
+      "maxItems": 2000
+     }
+    }
+   }
+  }
+ ]
+}

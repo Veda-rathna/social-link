@@ -74,6 +74,30 @@ class PlayGoogleAccess(private val context: Context) : GoogleAccess {
 
     override suspend fun forget(token: String) { runCatching { client.clearToken(ClearTokenRequest.builder().setToken(token).build()).await() } }
 
+    override suspend fun fileToken(email: String): String {
+        val r = asked(files(email).build())
+        if (r.hasResolution()) throw NetError.signIn()
+        return r.accessToken ?: throw NetError.signIn()
+    }
+
+    override suspend fun allowFiles(email: String, files: List<String>): List<String> {
+        val request = files(email)
+        // Google's page for picking files. It allows no other permission in the same request.
+        if (files.isNotEmpty()) request.addResourceParameter(AuthorizationRequest.ResourceParameter.PICKER_OAUTH_TRIGGER, "true")
+            .addResourceParameter(AuthorizationRequest.ResourceParameter.PICKER_ALLOW_MULTIPLE, "true")
+            .addResourceParameter(AuthorizationRequest.ResourceParameter.PICKER_FILE_IDS, files.joinToString(","))
+            .setOptOutIncludingGrantedScopes(true).setPrompt(AuthorizationRequest.Prompt.CONSENT)
+        var r = asked(request.build())
+        if (r.hasResolution()) {
+            val answer = r.pendingIntent?.let { GooglePage.show(it) } ?: throw NetError(NetError.CANCELLED, "Lifora was not connected.")
+            r = try { client.getAuthorizationResultFromIntent(answer) } catch (e: ApiException) { throw explain(e.statusCode, e.message) }
+        }
+        if (GoogleAccess.FILES !in r.grantedScopes) throw NetError(403, "Social Link was not allowed to use the folder it shares with Lifora. Try again and leave that box ticked.")
+        return r.tokenResponseParams?.getString("picked_file_ids").orEmpty().split(',', ' ').filter { it.isNotEmpty() }
+    }
+    private fun files(email: String) = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(GoogleAccess.FILES))).setAccount(Account(email, "com.google"))
+    private suspend fun asked(r: AuthorizationRequest): AuthorizationResult = try { client.authorize(r).await() } catch (e: ApiException) { throw explain(e.statusCode, e.message) }
+
     private fun checked(r: AuthorizationResult): String {
         // Google's page has a tick box for the folder. Without it nothing can be saved there.
         if (GoogleAccess.SCOPE !in r.grantedScopes) throw NetError(403, "Social Link was not allowed to use its folder in Google Drive. Try again and leave that box ticked.")

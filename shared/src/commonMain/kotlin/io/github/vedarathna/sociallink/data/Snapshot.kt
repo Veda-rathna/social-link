@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink.data
 
+import io.github.vedarathna.sociallink.rules.Connection
 import kotlinx.serialization.json.JsonObject
 import kotlinx.datetime.LocalDate
 
@@ -15,6 +16,11 @@ class Snapshot(records: Collection<JsonObject>) {
     val settings: Settings
     val series: List<Series>
     val states: Map<String, ReminderState>
+    /** The connection with Lifora, what was asked of it, what was done for it, and people who were made one meanwhile. See rules/TogetherRules.kt. */
+    val together: Connection?
+    val requests: List<JsonObject>
+    val carried: List<JsonObject>
+    val joined: List<JsonObject>
     private val byId = HashMap<String, Item>()
 
     init {
@@ -35,6 +41,9 @@ class Snapshot(records: Collection<JsonObject>) {
             "memory" -> m += Memory(j)
             "rstate", "kt" -> ReminderState(j).let { s[it.id] = it }
         }
+        val tie = records.filter { it.str("kind") in TIE_KINDS }.groupBy { it.str("kind") }
+        together = tie["together"]?.find { it.str("id") == Connection.ID }?.let(::Connection)
+        requests = tie["treq"].orEmpty(); carried = tie["tdone"].orEmpty(); joined = tie["tjoin"].orEmpty()
         contacts = c.sortedBy { it.name.lowercase() }
         interactions = i.filter { it.date != null }.sortedWith(compareByDescending<Interaction> { it.date }.thenByDescending { it.time })
         events = e.sortedWith(compareBy({ it.date ?: LocalDate(9999, 12, 31) }, { it.time }))
@@ -71,3 +80,6 @@ class Snapshot(records: Collection<JsonObject>) {
     /** "Arun, Selvi" from a list of person ids. Unknown ids are skipped. */
     fun names(ids: List<String>): String = ids.mapNotNull { contact(it)?.name }.joinToString(", ")
 }
+
+/** Records about the connection with Lifora. They never go into a backup file. */
+private val TIE_KINDS = setOf("together", "treq", "tdone", "tjoin")

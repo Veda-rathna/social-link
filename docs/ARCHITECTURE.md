@@ -143,6 +143,17 @@ Contacts on a computer come from a .vcf or .csv file, and calendars from a priva
 - `rules/PeopleFile.kt` reads lists such as LinkedIn's `Connections.csv`. Connections often have no number or email, so the contact import, which needs one, cannot take them.
 - `ui/people/FamilyPicture.kt` draws the whole tree again, away from the screen, in the light colours. `pdfOf` puts that picture on one PDF page. Anything new in the tree has to be drawn in both places.
 
+## Working together with Lifora (test version only)
+
+Social Link and Lifora can share people, birthdays, tasks and money through two files in the person's own Google Drive. [together/FORMAT.md](together/FORMAT.md) is the agreement
+between the two apps. It is switched on by `Platform.tie`, which only the build type `lab` ("Social Link Test") has. In every other version no screen mentions it.
+
+- `rules/LiforaFile.kt` reads Lifora's file like one from a stranger. `rules/TogetherRules.kt` makes our own file, carries out requests, and joins what Lifora says with what the person just did (`LiforaView`).
+- `work/Together.kt` connects and disconnects, and runs after every sync that worked (`Repo.afterSync`). Trouble with Lifora never stops the app's own copy.
+- The connection, requests, carried-out requests and merged people are records of the kinds `together`, `treq`, `tdone` and `tjoin`. They go to the person's other devices, but not into a backup file.
+- What Lifora shared is a note on the device (`Prefs.note`), apart from the records.
+- Tests: `TogetherTest` and `TogetherScreenTest`, with a pretend Google Drive and a pretend Lifora.
+
 ## How saving and syncing work
 
 Every change is saved on the phone first (`Repo.change`). Screens read from the phone and never wait for the network. There is no account and no server: with Google connected, a copy goes to the person's own Google Drive, and

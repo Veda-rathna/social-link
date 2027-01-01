@@ -19,6 +19,7 @@ import androidx.compose.ui.window.*
 import io.github.vedarathna.sociallink.AppContainer
 import io.github.vedarathna.sociallink.data.*
 import io.github.vedarathna.sociallink.desktop.google.DesktopGoogle
+import io.github.vedarathna.sociallink.desktop.google.GoogleKind
 import io.github.vedarathna.sociallink.desktop.google.SecretStore
 import io.github.vedarathna.sociallink.desktop.platform.PickedFile as DroppedFile
 import io.github.vedarathna.sociallink.desktop.platform.dropFiles
@@ -72,7 +73,10 @@ class DesktopApp(val dir: File) {
     private val contacts = ContactFile(File(dir, "contacts"))
     private val calendars = FileCalendars(File(dir, "calendars"), http)
     private val reminders = DesktopReminders(scope, notes, File(dir, "clock.properties")) { app }
-    private val google = BrowserGoogle(DesktopGoogle(SecretStore.system(dir)) { if (!openUri(it)) error("No browser") }, http)
+    private val google = SecretStore.system(dir, Edition.current.name).let { store ->
+        val browse: (String) -> Unit = { if (!openUri(it)) error("No browser") }
+        BrowserGoogle(DesktopGoogle(store, browse = browse), http, DesktopGoogle(store, kind = GoogleKind.FILES, browse = browse))
+    }
     private val platform = DesktopPlatform(http, google, contacts, calendars, reminders, buildList {
         add(DeviceSwitch(Res.string.pc_keep, Res.string.pc_keep_detail, { layout.keepRunning ?: canHide }, { layout.keepRunning = it; true }))
         if (login.available) add(DeviceSwitch(Res.string.pc_login, Res.string.pc_login_detail, login::get, login::set))
@@ -182,7 +186,7 @@ fun main(args: Array<String>) {
         fun quit() { it.shown = false; it.end(); one.close(); exitApplication() }
         LaunchedEffect(Unit) { if (Os.current == Os.MAC && Desktop.isDesktopSupported()) runCatching { Desktop.getDesktop().setQuitHandler { _, _ -> quit() } } }
         val painter = remember { BitmapPainter(Image.makeFromEncoded(icon).toComposeImageBitmap()) }
-        if (it.hasTray) Tray(painter, it.tray, "Social Link", onAction = { it.notes.balloonClicked(); it.front() }) {
+        if (it.hasTray) Tray(painter, it.tray, Edition.current.name, onAction = { it.notes.balloonClicked(); it.front() }) {
             Item(text(Res.string.pc_open)) { it.front() }
             Item(text(Res.string.add_log)) { it.target = "add/talk"; it.front() }
             Item(text(Res.string.add_reminder)) { it.target = "add/reminder"; it.front() }
@@ -199,7 +203,7 @@ private fun AppWindow(it: DesktopApp, painter: BitmapPainter, quit: () -> Unit) 
     val state = remember { it.layout.state() }
     var over by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    Window({ if (!it.close()) quit() }, state, visible = it.shown, title = "Social Link", icon = painter, onPreviewKeyEvent = { e -> shortcut(e)?.let { t -> it.target = t; true } ?: false }) {
+    Window({ if (!it.close()) quit() }, state, visible = it.shown, title = Edition.current.name, icon = painter, onPreviewKeyEvent = { e -> shortcut(e)?.let { t -> it.target = t; true } ?: false }) {
         val bar = titleBar(window, painter)
         LaunchedEffect(Unit) { window.minimumSize = Dimension(420, 560); it.window = window }
         LaunchedEffect(it.calls) { if (it.calls > 0) { state.isMinimized = false; window.toFront(); window.requestFocus() } }
@@ -244,6 +248,6 @@ private fun ask(vararg command: String): String? = runCatching {
 private fun nameWindows() {
     runCatching {
         val kit = java.awt.Toolkit.getDefaultToolkit()
-        kit.javaClass.getDeclaredField("awtAppClassName").apply { isAccessible = true }.set(kit, "social-link-Social Link")
+        kit.javaClass.getDeclaredField("awtAppClassName").apply { isAccessible = true }.set(kit, Edition.current.run { "$unix-$name" })
     }
 }

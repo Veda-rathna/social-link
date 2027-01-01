@@ -1,5 +1,10 @@
 package io.github.vedarathna.sociallink.data
 
+import io.github.vedarathna.sociallink.rules.LiforaEntry
+import io.github.vedarathna.sociallink.rules.LiforaFile
+import io.github.vedarathna.sociallink.rules.LiforaOwed
+import io.github.vedarathna.sociallink.rules.LiforaTask
+import io.github.vedarathna.sociallink.rules.TieState
 import kotlinx.datetime.number
 import io.github.vedarathna.sociallink.time.*
 import io.github.vedarathna.sociallink.rules.ME
@@ -114,3 +119,17 @@ fun sampleItems(today: LocalDate, root: String = ME, photo: (String) -> String =
     add("m3", "memory", "contact" to id("kamala"), "date" to day(-250), "text" to "Pongal lunch on banana leaves", "photo" to photo("lunch")); add("m4", "memory", "contact" to id("nila"), "date" to day(-110), "text" to "First day at school", "photo" to "")
     return out
 }
+
+/** What Lifora could share about the sample people. Only the test version shows it, to sample people who are not connected. */
+fun sampleLifora(today: LocalDate): LiforaFile = LiforaFile(
+    TieState.ON, "",
+    listOf(
+        LiforaTask("s1", "Return the drill", listOf(SAMPLE + "arun"), today.plusDays(2), "", done = false, tick = true),
+        LiforaTask("s2", "Book train tickets", listOf(SAMPLE + "arun", SAMPLE + "meena"), today.plusDays(6), "18:30", done = false, tick = true),
+    ),
+    listOf(
+        LiforaOwed("s3", "Arun", SAMPLE + "arun", "500", "INR", today.plusDays(9), listOf(LiforaEntry(today.plusDays(-4), "lent", "500", "Cab"))),
+        LiforaOwed("s4", "Meena", SAMPLE + "meena", "-1250", "INR", null, listOf(LiforaEntry(today.plusDays(-11), "borrowed", "1250", "Concert"))),
+    ),
+    emptyList(), emptyList(), emptyList(),
+)

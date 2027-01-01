@@ -15,9 +15,12 @@ import kotlinx.serialization.json.putJsonObject
 /** One file in the hidden folder. [labels] are what the app wrote on it (Drive's appProperties). */
 class DriveFile(val id: String, val created: String, val labels: Map<String, String>)
 
+/** [sum] changes whenever the content does. */
+class FileInfo(val size: Long, val sum: String, val trashed: Boolean)
+
 /**
- * Google Drive (REST v3), only the hidden "app data" folder that belongs to Social Link in the person's own Drive.
- * The app cannot see any of their other files. [token] gives an access token, and [refused] is told when Google does not take one.
+ * Google Drive (REST v3), the hidden "app data" folder that belongs to Social Link in the person's own Drive,
+ * and the two files shared with Lifora when they are connected. The app cannot see any other files. [token] gives an access token, and [refused] is told when Google does not take one.
  */
 @OptIn(kotlin.uuid.ExperimentalUuidApi::class)
 class Drive(private val http: Http, private val refused: suspend (String) -> Unit = {}, private val token: suspend () -> String) {
@@ -71,6 +74,20 @@ class Drive(private val http: Http, private val refused: suspend (String) -> Uni
         val body = Buffer().writeUtf8("--$edge\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n$about\r\n--$edge\r\nContent-Type: application/gzip\r\n\r\n").write(bytes).writeUtf8("\r\n--$edge--\r\n").readByteArray()
         return json(send("$UPLOAD?uploadType=multipart&fields=id", "POST", "multipart/related; boundary=$edge", body, once = true)).str("id").ifEmpty { throw NetError.offline() }
     }
+
+    // ---- The visible folder shared with Lifora ----
+
+    suspend fun makeFolder(name: String): String = json(send("$API/files?fields=id", "POST", "application/json", obj("name" to name, "mimeType" to "application/vnd.google-apps.folder"), once = true)).str("id").ifEmpty { throw NetError.offline() }
+    suspend fun makeFile(name: String, folder: String, text: String): String {
+        val id = json(send("$API/files?fields=id", "POST", "application/json", obj("name" to name, "mimeType" to "application/json", "parents" to listOf(folder)), once = true)).str("id").ifEmpty { throw NetError.offline() }
+        replace(id, text)
+        return id
+    }
+    /** Puts [text] into the file, which keeps its id. Returns its new mark, see [FileInfo.sum]. */
+    suspend fun replace(id: String, text: String): String = json(send("$UPLOAD/" + urlPart(id) + "?uploadType=media&fields=md5Checksum", "PATCH", "application/json", text.encodeToByteArray())).str("md5Checksum")
+    /** Throws 404 when the file is gone, or when this app may not open it. */
+    suspend fun info(id: String): FileInfo = json(send(file(id) + "?fields=" + urlPart("size,md5Checksum,trashed"))).let { FileInfo(it.long("size") ?: 0, it.str("md5Checksum"), it.bool("trashed")) }
+    private fun obj(vararg f: Pair<String, Any?>) = JsonObject(emptyMap()).edit(*f).toString().encodeToByteArray()
 
     private fun file(id: String) = "$API/files/" + urlPart(id)
     suspend fun download(id: String): ByteArray = send(file(id) + "?alt=media")

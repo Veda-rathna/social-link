@@ -8,4 +8,11 @@ GOOGLE_REVERSED_CLIENT_ID =
 // An empty URL scheme fails App Store validation, so an unused one stands in until there is a client.
 GOOGLE_URL_SCHEME = $(GOOGLE_REVERSED_CLIENT_ID:default=sociallink-google-unset)
 
+// What the system knows the app by. The test version that works together with Lifora is a second app beside the normal one,
+// so it has its own values: ci/iphone.sh sets them, see "Test version with Lifora" in docs/BUILD.md.
+APP_ID = io.github.vedarathna.sociallink
+APP_NAME = Social Link
+APP_SCHEME = sociallink
+APP_ICON = AppIcon
+
 #include? "Local.xcconfig"

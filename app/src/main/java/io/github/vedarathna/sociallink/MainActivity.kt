@@ -23,6 +23,12 @@ import io.github.vedarathna.sociallink.device.sharedFrom
 import io.github.vedarathna.sociallink.ui.AppRoot
 import io.github.vedarathna.sociallink.ui.Shared
 
+/** Where a link such as "sociallink-test://open/person/<id>" goes. Any app or web page can send one, so only these two shapes count, and both only open a page. */
+internal fun linkTarget(link: String?): String? {
+    val rest = Regex("sociallink(-test)?://open/(.+)").matchEntire(link ?: return null)?.groupValues?.get(2) ?: return null
+    return android.net.Uri.decode(rest).takeIf { Regex("person/[A-Za-z0-9_.@-]{1,120}|connect\\?files=[A-Za-z0-9_-]{5,120},[A-Za-z0-9_-]{5,120}").matches(it) }
+}
+
 class MainActivity : ComponentActivity() {
     /** Where a notification, the widget or a shortcut asked to go: "today", "person/<id>", "event/<id>" or "add/<what>". */
     private var target by mutableStateOf<String?>(null)
@@ -55,7 +61,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() { GooglePage.gone(googlePage); super.onDestroy() }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); read(intent) }
-    private fun read(intent: Intent) { target = intent.getStringExtra(TARGET); shared = sharedFrom(this, intent) }
+    private fun read(intent: Intent) { target = intent.getStringExtra(TARGET) ?: linkTarget(intent.data?.toString()); shared = sharedFrom(this, intent) }
 
     companion object { const val TARGET = "target" }
 }

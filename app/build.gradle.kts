@@ -14,6 +14,8 @@ android {
         targetSdk = 37
         versionCode = 15
         versionName = "0.13.0"
+        // Working together with Lifora is only in the test version for now.
+        buildConfigField("boolean", "TOGETHER", "false")
         // Read once after an update from 0.10, see data/OldAccount.kt. The app has no server of its own any more.
         buildConfigField("String", "OLD_SERVER", "\"https://social-link-multi.vercel.app\"")
     }
@@ -43,6 +45,14 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         debug { applicationIdSuffix = ".debug" }
+        // "Social Link Test": stands beside the normal app, with its own data, name and icon. Never published. See docs/together/FORMAT.md.
+        create("lab") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".test"
+            versionNameSuffix = "-test"
+            buildConfigField("boolean", "TOGETHER", "true")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

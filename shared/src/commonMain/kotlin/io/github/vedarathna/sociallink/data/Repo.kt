@@ -24,6 +24,8 @@ data class SyncState(val running: Boolean = false, val waiting: Int = 0, val err
 class Cloud(val google: GoogleAccess, private val device: () -> String, private val http: Http) {
     private fun drive(token: suspend () -> String) = Drive(http, google::forget, token)
     suspend fun about(token: String): Pair<String, String> = drive { token }.about()
+    /** For the files shared with Lifora. They have a permission of their own. */
+    fun files(email: String) = drive { google.fileToken(email) }
     fun copy(token: suspend () -> String) = DriveCopy(drive(token), device())
 }
 
@@ -105,6 +107,11 @@ class Repo(private val dao: RecordDao, val prefs: Prefs, val cloud: Cloud, priva
     /** Reminders and the widget may need new data after a sync. */
     var onSynced: () -> Unit = {}
 
+    /** Runs after every sync that worked, as a part of it, so that background work waits for it too. It must not call [syncNow]. */
+    var afterSync: suspend () -> Unit = {}
+    /** The running number of the copy in Drive that this device knows. */
+    suspend fun basis(): Int = prefs.drive().mark.substringBefore(':').toIntOrNull() ?: 0
+
     /** Brings the phone and Google Drive in step, when it is connected. Returns false when it should be tried again later. */
     suspend fun syncNow(): Boolean = syncing.withLock {
         load()
@@ -115,6 +122,7 @@ class Repo(private val dao: RecordDao, val prefs: Prefs, val cloud: Cloud, priva
         try {
             exchange(cloud.copy { cloud.google.token(p.google) })
             _sync.update { it.copy(running = false) }
+            afterSync()
             onSynced()
             moved
         } catch (e: NetError) {

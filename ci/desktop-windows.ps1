@@ -6,17 +6,20 @@ New-Item -ItemType Directory -Force $Shots | Out-Null
 $Shots = (Resolve-Path $Shots).Path
 $Msi = (Resolve-Path $Msi).Path
 
+# "Social Link-0.13.0.msi" or "Social Link Test-0.13.0.msi"
+$Name = (Split-Path $Msi -Leaf) -replace "-\d.*$", ""
+
 $log = Join-Path $Shots "install.log"
 $setup = Start-Process msiexec -ArgumentList "/i `"$Msi`" /qn /l*v `"$log`"" -Wait -PassThru
 if ($setup.ExitCode -ne 0) { Get-Content $log -Tail 60; throw "The installer failed with code $($setup.ExitCode)" }
 
-$places = @("$env:LOCALAPPDATA\Social Link", "$env:LOCALAPPDATA\Programs\Social Link", "$env:ProgramFiles\Social Link")
-$folder = $places | Where-Object { Test-Path "$_\Social Link.exe" } | Select-Object -First 1
+$places = @("$env:LOCALAPPDATA\$Name", "$env:LOCALAPPDATA\Programs\$Name", "$env:ProgramFiles\$Name")
+$folder = $places | Where-Object { Test-Path "$_\$Name.exe" } | Select-Object -First 1
 if (-not $folder) { throw "The program was not found after installing. Looked in: $($places -join ', ')" }
-$program = "$folder\Social Link.exe"
+$program = "$folder\$Name.exe"
 Write-Host "Installed: $program"
-$menu = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu", "$env:ProgramData\Microsoft\Windows\Start Menu" -Recurse -Filter "Social Link*.lnk"
-if (-not $menu) { throw "The Start menu has no Social Link entry" }
+$menu = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu", "$env:ProgramData\Microsoft\Windows\Start Menu" -Recurse -Filter "$Name*.lnk"
+if (-not $menu) { throw "The Start menu has no $Name entry" }
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 # A common size of screen, so that the pictures show what most people see.
@@ -89,12 +92,12 @@ foreach ($tab in "welcome", "today", "people", "calendar", "more") {
     $app = Start-Process $program -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $dumped = $false
-    while (-not ($window = Get-Process "Social Link" -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -NE 0) -and $clock.Elapsed.TotalSeconds -lt 90) {
+    while (-not ($window = Get-Process $Name -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -NE 0) -and $clock.Elapsed.TotalSeconds -lt 90) {
         Start-Sleep -Milliseconds 500
         # What a program without a window is busy with.
         if (-not $dumped -and $clock.Elapsed.TotalSeconds -gt 12) {
             $dumped = $true
-            Get-Process "Social Link" -ErrorAction SilentlyContinue | ForEach-Object { & "$env:JAVA_HOME\bin\jcmd.exe" $_.Id Thread.print 2>&1 } | Out-File "$Shots\$tab-threads.txt"
+            Get-Process $Name -ErrorAction SilentlyContinue | ForEach-Object { & "$env:JAVA_HOME\bin\jcmd.exe" $_.Id Thread.print 2>&1 } | Out-File "$Shots\$tab-threads.txt"
         }
     }
     Write-Host ("{0}: window after {1:n1} seconds" -f $tab, $clock.Elapsed.TotalSeconds)

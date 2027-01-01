@@ -9,10 +9,18 @@ mkdir -p "$out"
 out=$(cd "$out" && pwd)
 project=iosApp/iosApp.xcodeproj
 bundle=io.github.vedarathna.sociallink
+file=SocialLink-unsigned
+# LAB=true builds the test version that works together with Lifora: a second app beside the normal one, with its own Google project.
+edition=()
+if [ "${LAB:-}" = true ]; then
+  bundle=$bundle.test file=SocialLinkTest-unsigned
+  edition=(APP_ID="$bundle" APP_NAME="Social Link Test" APP_SCHEME=sociallink-test APP_ICON=AppIconTest)
+  GOOGLE_IOS_CLIENT_ID=${GOOGLE_TEST_IOS_CLIENT_ID:-}
+fi
 build=$(mktemp -d)
 
 # How Google knows the app, see docs/IPHONE.md. Without it the values of Local.xcconfig count, or Google sign-in is off.
-google=() # written out below as ${google[@]+...}, because the Mac's old bash stops at an empty list
+google=() # written out below as ${google[@]+...}, like the list above, because the Mac's old bash stops at an empty list
 if [ -n "${GOOGLE_IOS_CLIENT_ID:-}" ]; then
   name=${GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}
   [ "$name" != "$GOOGLE_IOS_CLIENT_ID" ] || { echo "GOOGLE_IOS_CLIENT_ID has to end in .apps.googleusercontent.com"; exit 1; }
@@ -23,23 +31,25 @@ xcodebuild -version
 if [ "$what" = file ]; then
   xcodebuild -project "$project" -scheme iosApp -configuration Release -sdk iphoneos \
     -destination generic/platform=iOS -derivedDataPath "$build" \
-    CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= ${google[@]+"${google[@]}"} build >"$out/iphone-build.log" 2>&1 || {
+    CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= ${edition[@]+"${edition[@]}"} ${google[@]+"${google[@]}"} build >"$out/iphone-build.log" 2>&1 || {
       grep -E 'error:|FAILED' "$out/iphone-build.log" | sort -u | head -80
       exit 1
     }
   mkdir -p "$build/Payload"
   cp -R "$(find "$build/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)" "$build/Payload/"
   app=$(echo "$build"/Payload/*.app)
+  # Xcode would fill in the app's name here, but it does not sign this build.
+  rights() { sed "s/\$(APP_ID)/$bundle/" "iosApp/$1.entitlements" >"$build/$(basename "$1").entitlements"; echo "$build/$(basename "$1").entitlements"; }
   # "-" signs for no account. The parts inside come first, because the app's signature covers them.
   for part in SocialLinkWidget SocialLinkShare; do
-    codesign --force --sign - --entitlements "iosApp/$part/$part.entitlements" --generate-entitlement-der "$app/PlugIns/$part.appex"
+    codesign --force --sign - --entitlements "$(rights "$part/$part")" --generate-entitlement-der "$app/PlugIns/$part.appex"
   done
-  codesign --force --sign - --entitlements iosApp/iosApp/iosApp.entitlements --generate-entitlement-der "$app"
+  codesign --force --sign - --entitlements "$(rights iosApp/iosApp)" --generate-entitlement-der "$app"
   codesign --verify --deep --strict "$app"
   for part in "$app" "$app"/PlugIns/*.appex; do
-    codesign --display --entitlements - --xml "$part" 2>/dev/null | grep -q group.io.github.vedarathna.sociallink || { echo "No app group in $part"; exit 1; }
+    codesign --display --entitlements - --xml "$part" 2>/dev/null | grep -q "group.$bundle<" || { echo "No app group in $part"; exit 1; }
   done
-  (cd "$build" && zip -qry "$out/SocialLink-unsigned.ipa" Payload)
+  (cd "$build" && zip -qry "$out/$file.ipa" Payload)
   exit 0
 fi
 
@@ -53,7 +63,7 @@ step "Start of the build"
 xcodebuild -project "$project" -scheme iosApp -configuration Debug -sdk iphonesimulator \
   -destination "id=$phone" -derivedDataPath "$build" \
   -resultBundlePath "$out/pictures/simulator.xcresult" \
-  CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ${google[@]+"${google[@]}"} build >"$out/pictures/simulator-build.log" 2>&1 || {
+  CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ${edition[@]+"${edition[@]}"} ${google[@]+"${google[@]}"} build >"$out/pictures/simulator-build.log" 2>&1 || {
     grep -E 'error:|FAILED' "$out/pictures/simulator-build.log" | sort -u | head -80
     exit 1
   }
@@ -69,7 +79,7 @@ xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --b
 # The widget's file comes after the sample people are saved, so it also tells that the app is past its start.
 widget_ready() {
   local group
-  group=$(xcrun simctl get_app_container "$phone" "$bundle" group.io.github.vedarathna.sociallink) || return 1
+  group=$(xcrun simctl get_app_container "$phone" "$bundle" "group.$bundle") || return 1
   python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); assert len(d["days"]) == 14 and d["days"][0]["lines"]' "$group/widget.json" 2>/dev/null
 }
 

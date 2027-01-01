@@ -1,0 +1,68 @@
+package io.github.vedarathna.sociallink
+
+import androidx.compose.ui.test.*
+import io.github.vedarathna.sociallink.ui.nav.Route
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Test
+
+/** The pages for working together with Lifora, with a pretend Lifora. */
+@org.robolectric.annotation.Config(qualifiers = "w411dp-h891dp-xhdpi")
+class TogetherScreenTest : ScreenTest() {
+    private val drive = FakeDrive()
+    private val google = FakeGoogle().also { it.drive = drive }
+    private val lifora = FakeLifora(drive)
+    private fun container(sample: Boolean = true) = testContainer(Start(if (sample) Sample.items() else LinkedHashMap()), drive = drive, connected = true, google = google, device = ::withLifora)
+    private fun settle() { val end = System.currentTimeMillis() + 10_000; do { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(10) } while (app.together!!.state.value.busy && System.currentTimeMillis() < end); rule.waitForIdle() }
+    /** Saving happens in the background, so a test waits until [done], at most ten seconds. */
+    private fun until(done: () -> Boolean) {
+        val end = System.currentTimeMillis() + 10_000
+        while (!done() && System.currentTimeMillis() < end) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(10) }
+        rule.waitForIdle(); assertTrue(done())
+    }
+    private fun sync() { runBlocking { repeat(2) { app.repo.syncNow() } }; rule.waitForIdle(); Thread.sleep(100); rule.waitForIdle() }
+
+    @Test fun fromConnectingToAPerson() {
+        open(Route.Together(), container = container())
+        shot("lifora-1-off")
+        rule.onNodeWithText("Connect").performClick(); settle()
+        rule.onNodeWithText("One more step in Lifora").assertExists(); shot("lifora-2-wait")
+        lifora.names = listOf(obj("key" to "m2", "name" to "Ravi", "from" to "owed"), obj("key" to "m3", "name" to "meena  lakshmi", "from" to "owed"), obj("key" to "m4", "name" to "Sundar from the cricket club", "from" to "trip"))
+        lifora.write(); sync()
+        rule.onNodeWithText("Connected with Lifora").assertExists(); shot("lifora-3-on")
+        rule.onNodeWithText("3 people are not linked yet").performScrollTo().performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Is Meena Lakshmi").assertExists()
+        rule.onNodeWithText("Add the rest").performClick(); shot("lifora-4-match")
+        rule.onNodeWithText("Ravi").performClick(); rule.waitForIdle(); shot("lifora-5-choose")
+        rule.onNodeWithText("Not now").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Save").performClick(); until { app.repo.snapshot.value!!.requests.size == 2 }
+        assertTrue(app.repo.snapshot.value!!.contacts.any { it.name == "Sundar from the cricket club" })
+    }
+
+    @Test fun aPersonShowsMoneyAndTasks() {
+        val c = container(); runBlocking { c.together!!.connect(); while (c.together!!.state.value.busy) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); kotlinx.coroutines.delay(5) }; lifora.write(); repeat(2) { c.repo.syncNow() } }
+        open(Route.People, Route.Person("arun"), container = c)
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Add a task in Lifora"))
+        rule.onNodeWithText("Owes you ₹500").assertExists(); shot("lifora-6-person")
+        rule.onNodeWithContentDescription("Tick Return the drill").performClick(); until { app.repo.snapshot.value!!.requests.size == 1 }
+        rule.onNodeWithText("Lifora will be updated soon").assertExists(); shot("lifora-7-ticked")
+        rule.onNodeWithText("Update in Lifora").performClick(); assertEquals("lifora-test://open?tab=money&focus=m1", opened.last())
+        rule.onNodeWithText("Add a task in Lifora").performClick(); assertEquals("lifora-test://open?action=task&person=arun", opened.last())
+    }
+
+    @Test fun anEmptyAppOffersIt() {
+        open(Route.People, container = container(false)); shot("lifora-8-empty")
+        rule.onNodeWithText("Use my people from Lifora").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Use with Lifora").assertExists()
+    }
+
+    @Test fun theNormalAppDoesNotMentionIt() {
+        open(Route.More); rule.onAllNodes(hasText("Lifora", substring = true)).assertCountEquals(0)
+    }
+
+    @Test fun sampleBeforeConnecting() {
+        val c = container(false); runBlocking { c.actions.addSample() }
+        open(Route.People, Route.Person("demo_meena"), container = c)
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lifora, an example")); rule.onNodeWithText("You owe ₹1,250").assertExists(); shot("lifora-9-example")
+    }
+}

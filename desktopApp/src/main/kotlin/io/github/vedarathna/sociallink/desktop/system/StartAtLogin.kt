@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink.desktop.system
 
+import io.github.vedarathna.sociallink.desktop.Edition
 import io.github.vedarathna.sociallink.desktop.Os
 import java.io.File
 
@@ -14,7 +15,7 @@ class StartAtLogin(
 
     private val file get() = when (os) {
         Os.MAC -> File(home, "Library/LaunchAgents/$LABEL.plist")
-        else -> File(env["XDG_CONFIG_HOME"]?.ifBlank { null } ?: "$home/.config", "autostart/social-link.desktop")
+        else -> File(env["XDG_CONFIG_HOME"]?.ifBlank { null } ?: "$home/.config", "autostart/${Edition.current.unix}.desktop")
     }
 
     /** Also false when the user turned it off in the settings of the system. */
@@ -40,15 +41,15 @@ class StartAtLogin(
     }
 
     internal companion object {
-        const val NAME = "Social Link"
-        const val LABEL = "io.github.vedarathna.sociallink"
+        val NAME = Edition.current.name
+        val LABEL = Edition.current.id
         const val RUN = "Software\\Microsoft\\Windows\\CurrentVersion\\Run"
         const val APPROVED = "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run"
 
         fun desktopFile(path: String): String {
             // Escaped twice, first as an argument in quotes and then as a text in the file, as the standard asks.
             val quoted = path.replace(Regex("[\"`$\\\\]")) { "\\" + it.value }.replace("\\", "\\\\").replace("%", "%%")
-            return "[Desktop Entry]\nType=Application\nName=Social Link\nExec=\"$quoted\" $HIDDEN\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+            return "[Desktop Entry]\nType=Application\nName=$NAME\nExec=\"$quoted\" $HIDDEN\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
         }
 
         fun plist(path: String) = """

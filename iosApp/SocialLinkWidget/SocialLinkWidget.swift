@@ -138,7 +138,8 @@ private extension Color {
 
 private func link(_ target: String) -> URL {
     let path = target.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? "today"
-    return URL(string: "sociallink://open/\(path)") ?? URL(string: "sociallink://open/today")!
+    let scheme = Bundle.main.object(forInfoDictionaryKey: "SocialLinkScheme") as? String ?? "sociallink"
+    return URL(string: "\(scheme)://open/\(path)") ?? URL(string: "sociallink://open/today")!
 }
 
 struct TodayView: View {

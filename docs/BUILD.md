@@ -27,6 +27,28 @@ Keep the key outside this repository. Its alias must be `sociallink`.
 
 `-PsmallFile` leaves out the parts that only emulators need. Phones only accept an update that is signed with the same key, so keep the key and its password safe.
 
+## Test version with Lifora
+
+"Social Link Test" works together with Lifora, see [together/FORMAT.md](together/FORMAT.md). It stands beside the normal app on every system, with its own name, icon, data and links. It is never offered as an update.
+When the owner asks to publish it, it goes out as a pre-release, never as the latest release.
+
+| System | How to build it |
+| --- | --- |
+| Android | `./gradlew :app:assembleLab -PsmallFile -PkeyFile=/path/to/key.jks -PkeyPassword=...` |
+| Windows, Linux, Mac | `./gradlew :desktopApp:packageDistributionForCurrentOS -Plab=true`, or `[test version]` with the words for GitHub [below](#try-every-system-on-github) |
+| iPhone | `LAB=true ci/iphone.sh file <folder>` on a Mac, or `[test version] [iphone file]` on GitHub |
+
+To connect Google it needs its own Google Cloud project, "Social Link Test". In the real project it would open the person's real copy. Switch on the Google Drive API and the Google Picker API, add the scopes
+`drive.appdata` and `drive.file`, and make these clients, as in [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md):
+
+- **Android:** package name `io.github.vedarathna.sociallink.test` and the SHA-1 of the key. The app needs no new build.
+- **Desktop app:** save the client as the secrets `GOOGLE_TEST_DESKTOP_CLIENT_ID` and `GOOGLE_TEST_DESKTOP_CLIENT_SECRET` on GitHub, then build again.
+- **iOS:** bundle id `io.github.vedarathna.sociallink.test`, saved as `GOOGLE_TEST_IOS_CLIENT_ID`, then build again.
+
+Without its client, the version for a computer or iPhone works with everything except Google, and so cannot connect to Lifora.
+
+The icons of the test version are made from the normal ones: `python3 tools/test-icons.py`.
+
 ## Tests
 
 ```bash

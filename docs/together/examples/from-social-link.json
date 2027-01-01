@@ -1,0 +1,70 @@
+{
+ "format": "social-link-lifora",
+ "version": 1,
+ "app": "social-link",
+ "pair": "p-7f3a",
+ "state": "on",
+ "basis": 41,
+ "written": "2027-01-01T12:00:00Z",
+ "people": [
+  {
+   "id": "c_arun",
+   "name": "Arun Kumar",
+   "birthday": "1991-02-10"
+  },
+  {
+   "id": "c_meena",
+   "name": "Meena Lakshmi",
+   "nick": "Meenu",
+   "birthday": "--01-02"
+  }
+ ],
+ "joined": [
+  {
+   "from": "c_arun_old",
+   "to": "c_arun"
+  }
+ ],
+ "reminders": [
+  {
+   "id": "e_1",
+   "title": "Ask about the lunch",
+   "people": [
+    "c_meena"
+   ],
+   "date": "2027-01-03",
+   "time": "18:30",
+   "done": false
+  }
+ ],
+ "events": [
+  {
+   "id": "e_2",
+   "title": "Dinner",
+   "people": [
+    "c_arun",
+    "c_meena"
+   ],
+   "date": "2027-01-09",
+   "time": "19:00",
+   "place": "Besant Nagar"
+  }
+ ],
+ "requests": [
+  {
+   "id": "r_1",
+   "at": "2027-01-01T11:58:00Z",
+   "do": "tick",
+   "of": "t_drill",
+   "date": "2027-01-02"
+  },
+  {
+   "id": "r_2",
+   "at": "2027-01-01T11:59:00Z",
+   "do": "match",
+   "of": "m_ravi",
+   "person": "c_arun"
+  }
+ ],
+ "answers": []
+}

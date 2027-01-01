@@ -21,7 +21,7 @@ class FakeGoogle : AutoCloseable {
 
     val tokenCalls = CopyOnWriteArrayList<Map<String, String>>()
     val revoked = CopyOnWriteArrayList<String>()
-    @Volatile var granted = "openid ${DesktopGoogle.SCOPE}"
+    @Volatile var granted = "openid ${GoogleKind.COPY.scope}"
     @Volatile var life = 3600
     @Volatile var slow = 0L
     /** Status and body instead of a proper answer. */

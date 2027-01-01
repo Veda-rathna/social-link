@@ -9,6 +9,7 @@ import io.github.vedarathna.sociallink.time.dateToday
 import io.github.vedarathna.sociallink.time.timeNow
 import io.github.vedarathna.sociallink.work.AppLock
 import io.github.vedarathna.sociallink.work.CalendarSync
+import io.github.vedarathna.sociallink.work.Together
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +28,8 @@ data class Connecting(val tries: Int = 0, val done: Int = 0, val busy: Boolean =
 class AppContainer(val repo: Repo, val scope: CoroutineScope, val platform: Platform, val today: () -> LocalDate = { dateToday() }, now: () -> LocalTime = { timeNow() }) {
     val actions = Actions(repo, today, now)
     val lock = AppLock(repo.prefs)
+    /** Working together with Lifora. Null when this version does not. */
+    val together = platform.tie?.let { Together(this, it) }?.also { repo.afterSync = it::run }
     private val _connecting = MutableStateFlow(Connecting())
     /** How connecting Google Drive goes. It is kept here because Google's page may outlive the screen that opened it. */
     val connecting: StateFlow<Connecting> = _connecting
@@ -51,6 +54,6 @@ class AppContainer(val repo: Repo, val scope: CoroutineScope, val platform: Plat
         repo.onChange = { repo.syncSoon(); platform.reminders.dataChanged() }
         repo.onSynced = { platform.reminders.synced() }
         repo.beforeClear = { CalendarSync.leave(this); platform.clear() }
-        scope.launch { repo.load(); actions.topUp(); platform.reminders.start() }
+        scope.launch { repo.load(); together?.open(); actions.topUp(); platform.reminders.start() }
     }
 }

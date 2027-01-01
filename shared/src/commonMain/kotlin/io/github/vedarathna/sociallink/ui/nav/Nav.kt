@@ -54,6 +54,10 @@ import androidx.compose.runtime.mutableStateMapOf
     @Serializable data object CategorySettings : Route
     @Serializable data object CalendarSettings : Route
     @Serializable data object ContactSettings : Route
+    /** Working together with Lifora. [files] = the two files that came with a link from Lifora. */
+    @Serializable data class Together(val files: List<String> = emptyList()) : Route
+    /** Who the people in Lifora are here. */
+    @Serializable data object TogetherPeople : Route
     /** Google Drive and the backup file. */
     @Serializable data object YourData : Route
     /** People who may be there twice. */

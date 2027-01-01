@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink.desktop.system
 
+import io.github.vedarathna.sociallink.desktop.Edition
 import io.github.vedarathna.sociallink.desktop.Os
 import java.security.MessageDigest
 import java.util.Base64
@@ -105,10 +106,10 @@ internal class WindowsNotes(private val key: String, private val run: (List<Stri
             "function T(\$n){[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Environment]::GetEnvironmentVariable(\$n)))};" +
             "[void][Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,ContentType=WindowsRuntime];" +
             "[void][Windows.Data.Xml.Dom.XmlDocument,Windows.Data.Xml.Dom.XmlDocument,ContentType=WindowsRuntime];"
-        private const val SHOW = "\$x=[Windows.Data.Xml.Dom.XmlDocument]::new();\$x.LoadXml((T 'SL_XML'));" +
+        private val SHOW = "\$x=[Windows.Data.Xml.Dom.XmlDocument]::new();\$x.LoadXml((T 'SL_XML'));" +
             "\$t=[Windows.UI.Notifications.ToastNotification]::new(\$x);\$t.Tag=(T 'SL_TAG');\$t.Group='$SCHEME';" +
             "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier((T 'SL_APP')).Show(\$t)"
-        private const val REMOVE = "[Windows.UI.Notifications.ToastNotificationManager]::History.Remove((T 'SL_TAG'),'$SCHEME',(T 'SL_APP'))"
+        private val REMOVE = "[Windows.UI.Notifications.ToastNotificationManager]::History.Remove((T 'SL_TAG'),'$SCHEME',(T 'SL_APP'))"
         private const val CLEAR = "[Windows.UI.Notifications.ToastNotificationManager]::History.Clear((T 'SL_APP'))"
 
         /** Windows allows only 16 characters in some versions. */
@@ -136,6 +137,6 @@ internal class MacNotes(private val run: (List<String>) -> Boolean = { runQuietl
     companion object {
         /** The texts are arguments of the script, never part of it. */
         internal fun command(note: Note) = listOf("/usr/bin/osascript", "-e", "on run argv", "-e", "display notification (item 2 of argv) with title (item 1 of argv)", "-e", "end run", "--") +
-            (if (note.text.isNullOrEmpty()) listOf("Social Link", note.title) else listOf(note.title, note.text)).map { it.replace("\u0000", "") }
+            (if (note.text.isNullOrEmpty()) listOf(Edition.current.name, note.title) else listOf(note.title, note.text)).map { it.replace("\u0000", "") }
     }
 }

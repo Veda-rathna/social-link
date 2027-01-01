@@ -10,3 +10,7 @@ xcuserdata/
 .scratch/
 /tmp/
 .claude/settings.local.json
+
+# Google keys for docs/together/google-test
+client_secret*.json
+docs/together/google-test/result.txt

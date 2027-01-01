@@ -82,6 +82,7 @@ fun MoreScreen() {
             Entry(Icons.Rounded.Palette, Res.string.look_title, stringResource(Look.of(phone.look).label) + ", " + stringResource((modes.find { it.first == phone.theme } ?: modes[0]).second).lowercase(), open = Route.Appearance)
             if (features.calendar) Entry(Icons.Rounded.CalendarMonth, Res.string.gcal_title, stringResource(when { phone.calendarShown && phone.calendarTo.isNotEmpty() -> Res.string.gcal_both; phone.calendarShown -> Res.string.gcal_shown; phone.calendarTo.isNotEmpty() -> Res.string.gcal_added; else -> Res.string.more_off }), open = Route.CalendarSettings)
             if (features.contacts) Entry(Icons.Rounded.Sync, Res.string.csync_title, stringResource(if (phone.contactSync) Res.string.csync_on else Res.string.more_off), open = Route.ContactSettings)
+            app.together?.let { Entry(Icons.Rounded.Link, Res.string.tie_title, togetherText(it, data), open = Route.Together()) }
             Entry(Icons.Rounded.Label, Res.string.more_categories, stringResource(Res.string.more_categories_detail), open = Route.CategorySettings)
             Entry(Icons.Rounded.Lock, Res.string.lock_title, stringResource(if (phone.lock.isEmpty()) Res.string.more_off else Res.string.lock_on), open = Route.Lock)
             Entry(Icons.Rounded.Phone, Res.string.acc_code, if (phone.countryCode.isEmpty()) stringResource(Res.string.acc_code_none) else "+" + phone.countryCode) { code = true }

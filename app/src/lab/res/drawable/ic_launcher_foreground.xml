@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M43,36m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0" />
+    <path android:fillColor="#A9DDCD" android:pathData="M65,36m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M31,66C31,54 36,50 43,50C54,50 54,72 65,72" />
+    <path android:strokeColor="#A9DDCD" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M77,66C77,54 72,50 65,50C61,50 58.4,52.8 56.4,56.4M51.6,65.6C49.6,69.2 47,72 43,72" />
+    <!-- A band that says TEST. -->
+    <path android:fillColor="#FFFFFF" android:pathData="M27,76H81V90H27Z" />
+    <path android:strokeColor="#B4540A" android:strokeWidth="2" android:pathData="M35,79.5H42M38.5,79.5V87M52,79.5H46.5V86.5H52M46.5,83H51M62,80H57V83H62V86.5H56.5M66,79.5H73M69.5,79.5V87" />
+</vector>

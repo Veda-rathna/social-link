@@ -1,5 +1,7 @@
 package io.github.vedarathna.sociallink.desktop.system
 
+import io.github.vedarathna.sociallink.desktop.Edition
+
 /**
  * Desktop notifications of Linux with buttons, over D-Bus. The program talks to the bus itself: desktops send a click
  * only to the connection that made the notification, so that one has to stay open, which gdbus cannot do and
@@ -24,7 +26,7 @@ internal class LinuxNotes(private val icon: String?, private val onLink: (String
         val b = bus()
         val old = synchronized(shown) { shown[note.id]?.first } ?: 0
         val buttons = if ("actions" in able) listOf("default", "Open") + note.actions.flatMapIndexed { i, a -> listOf("a$i", a.label) } else emptyList()
-        val number = b.call(NAME, PATH, NAME, "Notify", "susssasa{sv}i", "Social Link", old, icon.orEmpty(), note.title,
+        val number = b.call(NAME, PATH, NAME, "Notify", "susssasa{sv}i", Edition.current.name, old, icon.orEmpty(), note.title,
             body(note.text.orEmpty(), "body-markup" in able), buttons, mapOf("urgency" to ("y" to 1)), -1).first() as Int
         synchronized(shown) {
             shown.remove(note.id); shown[note.id] = number to note

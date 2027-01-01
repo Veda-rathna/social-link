@@ -83,6 +83,7 @@ fun PersonScreen(id: String) {
 
     val actions: @Composable RowScope.() -> Unit = { PersonActions(c, gifts.isEmpty(), onPhoto = { addingPhoto = true }, onGift = { addingGift = true }) }
     val talk: @Composable () -> Unit = {
+        LiforaCard(c)
         ComingUp(c)
         if (gifts.isNotEmpty() || addingGift) Gifts(c, gifts, focusField = addingGift && gifts.isEmpty())
         if (c.notes.isNotBlank()) Notes(c)
@@ -94,6 +95,7 @@ fun PersonScreen(id: String) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = EndSpace)) {
                 item("header") { PersonBlock(c, { addingPhoto = true }, Modifier.padding(bottom = CardGap)); SinceBlock(c, Modifier.padding(bottom = CardGap)) }
+                item("lifora") { LiforaCard(c) }
                 item("coming") { ComingUp(c) }
                 if (gifts.isNotEmpty() || addingGift) item("gifts") { Gifts(c, gifts, focusField = addingGift && gifts.isEmpty()) }
                 if (c.notes.isNotBlank()) item("notes") { Notes(c) }
