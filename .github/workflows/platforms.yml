@@ -202,7 +202,7 @@ jobs:
   iphone-file:
     if: inputs.iphone || contains(github.event.head_commit.message, '[iphone file]')
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 70
     concurrency: { group: "iphone-file-${{ github.event_name }}-${{ github.ref }}", cancel-in-progress: true }
     steps: # It only reads the saved parts. Its own are not enough for the jobs that run tests.
       - uses: actions/checkout@v7

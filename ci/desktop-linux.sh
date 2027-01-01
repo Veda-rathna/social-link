@@ -22,13 +22,20 @@ displays=() apps=()
 trap 'kill "${apps[@]}" "${displays[@]}" 2>/dev/null || true' EXIT
 for i in "${!tabs[@]}"; do Xvfb ":$((77 + i))" -screen 0 1440x900x24 & displays+=($!); done
 sleep 2
+started=$SECONDS
 for i in "${!tabs[@]}"; do
   tab=${tabs[$i]}
   settings=(DISPLAY=":$((77 + i))" SOCIALLINK_DATA_DIR="$(mktemp -d)")
   [ "$tab" = welcome ] || settings+=(SOCIALLINK_SAMPLE=1 SOCIALLINK_TAB="$tab")
   env "${settings[@]}" "$program" >"$shots/$tab.log" 2>&1 & apps+=($!)
 done
-sleep "${START_SECONDS:-25}"
+# Time to read the data and draw. A slow machine gets up to a minute until every screen shows something.
+sleep "${START_SECONDS:-15}"
+colours() { DISPLAY=":$((77 + $1))" import -window root "$shots/${tabs[$1]}.png" && convert "$shots/${tabs[$1]}.png" -format %k info:; }
+for i in "${!tabs[@]}"; do
+  while [ "$(colours "$i")" -lt 20 ] && kill -0 "${apps[$i]}" 2>/dev/null && [ $SECONDS -lt $((started + 60)) ]; do sleep 1; done
+done
+sleep 5 # the last one may have only just opened
 
 for i in "${!tabs[@]}"; do
   tab=${tabs[$i]} app=${apps[$i]}
