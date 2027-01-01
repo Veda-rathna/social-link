@@ -35,6 +35,8 @@ Social Link is a personal contact app for Android, Windows, Linux, Mac and iPhon
 - App lock hides the app. It does not encrypt the data, and names can still show in notifications and on the widget.
 - Fingerprint and Face ID were never tried on a real phone. The PIN is tested.
 - The ready-written Hindi and Tamil messages (`rules/Wishes.kt`) were not checked by a native speaker.
+- One-sentence logging (`rules/Sentence.kt`) guesses by fixed rules and is made for English. The person always checks the result before it is saved.
+- The list import was tested with a made-up file in LinkedIn's layout, not with a real export.
 - `SUPPORT_EMAIL` in `ui/more/Support.kt` is empty, so "Contact us" and problem reports open GitHub issues, which are public.
 - An older version of the app on another phone shows repeating events and extra details, but does not add new times or show own categories.
 - Card scan on iPhone is unproven. Its test was the one failure in the iPhone run for 0.12.0, because GitHub's simulator found no text. A Mac read the same picture correctly, so the simulator is the likely cause. The test now passes over that case, and that version has not run on a Mac yet.
@@ -54,7 +56,7 @@ These are settled. Ask before changing them.
 - **The family tree looks like a family tree, not a graph**: portraits, name plates, branches and leaves.
 - **Good spacing on large windows.** The rules are in `ui/kit/Wide.kt`. The phone layout must not change with them.
 - **Sample data shows every feature.** Add to `data/SampleData.kt` with each new one.
-- **Left out on purpose:** AI features, news and social media feeds. Call log reading, Notion, LinkedIn and Gmail were offered and not picked.
+- **Left out on purpose:** AI features, news and social media feeds. Call log reading, Notion and Gmail were offered and not picked. People can come from a LinkedIn file, without a connection to LinkedIn.
 
 These were chosen during development, not by the owner, so they are easier to revisit: Calendar sync writes one way and is off by default. Contact sync is off by default and never overwrites typed text. iOS 17 is the oldest iPhone version. "Call" copies the number on Windows and Linux.
 

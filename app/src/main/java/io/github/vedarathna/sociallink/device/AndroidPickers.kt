@@ -131,7 +131,7 @@ class AndroidPickers(private val context: Context) : Pickers {
         val picker = rememberLauncherForActivityResult(CreateFile) { uri ->
             val file = saving; saving = null
             if (uri == null) onDone(null) else scope.launch {
-                onDone(withContext(Dispatchers.IO) { runCatching { val bytes = file!!.text().toByteArray(); context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) } }.isSuccess })
+                onDone(withContext(Dispatchers.IO) { runCatching { val bytes = file!!.bytes(); context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) } }.isSuccess })
             }
         }
         return StartWith { saving = it; picker.open(it) }

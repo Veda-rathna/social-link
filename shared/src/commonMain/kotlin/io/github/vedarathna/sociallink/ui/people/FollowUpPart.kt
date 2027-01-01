@@ -35,8 +35,8 @@ class FollowUpState internal constructor(private val form: MutableState<FollowUp
 }
 
 @Composable
-fun rememberFollowUp(today: LocalDate): FollowUpState {
-    val form = rememberSaveable(stateSaver = keepForm) { mutableStateOf(FollowUpForm(date = today.plusDays(1))) }
+fun rememberFollowUp(today: LocalDate, next: LocalDate? = null): FollowUpState {
+    val form = rememberSaveable(stateSaver = keepForm) { mutableStateOf(FollowUpForm(on = next != null, date = next ?: today.plusDays(1))) }
     return remember(form) { FollowUpState(form) }
 }
 

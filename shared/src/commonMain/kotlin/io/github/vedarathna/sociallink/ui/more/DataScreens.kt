@@ -162,7 +162,7 @@ private fun BackupPanel() {
     }
     if (saving) PasswordSheet({ saving = false }) { password ->
         saving = false
-        if (!save(NewFile("social-link-backup-$today.json", "application/json") { backupText(data).let { if (password.isEmpty()) it else lockBackup(it, password) } })) nav.say(noApp)
+        if (!save(NewFile("social-link-backup-$today.json", "application/json") { backupText(data).let { if (password.isEmpty()) it else lockBackup(it, password) }.encodeToByteArray() })) nav.say(noApp)
     }
     closed?.let { f ->
         OpenBackupSheet(f, { closed = null }) { text -> closed = null; found = runCatching { AppJson.parseToJsonElement(text).jsonObject }.getOrNull()?.let(::readBackup); if (found == null) nav.say(wrong) }

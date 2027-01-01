@@ -77,10 +77,10 @@ fun LogSheet(request: LogRequest, onClose: () -> Unit) {
     var date by rememberSaveable { mutableStateOf<LocalDate>(old?.date ?: request.date ?: today) }
     var note by rememberSaveable { mutableStateOf(old?.note ?: request.note) }
     // A new entry for today happened now. For another day the time is asked.
-    var time by rememberSaveable { mutableStateOf(old?.time ?: request.time ?: app.actions.clock()) }
+    var time by rememberSaveable { mutableStateOf(old?.time ?: request.time ?: if (request.date == null || request.date == today) app.actions.clock() else "") }
     var timed by rememberSaveable { mutableStateOf(old != null || request.time != null) }
     var picking by rememberSaveable { mutableStateOf(false) }
-    val next = rememberFollowUp(today)
+    val next = rememberFollowUp(today, request.next)
     fun day(d: LocalDate) {
         if (!timed) time = if (d == today) app.actions.clock() else ""
         date = d
@@ -186,6 +186,7 @@ fun AddMenu(personId: String?, onClose: () -> Unit) {
     Sheet(onClose, width = 440.dp) {
         Column {
             SheetRow(Icons.Rounded.Call, if (person == null) stringResource(Res.string.add_log) else stringResource(Res.string.add_log_with, person.first)) { onClose(); nav.log(LogRequest(people)) }
+            SheetRow(Icons.Rounded.ShortText, stringResource(Res.string.say_title)) { onClose(); nav.sentence = person?.id.orEmpty() }
             SheetRow(Icons.Rounded.EditNote, if (person == null) stringResource(Res.string.add_note) else stringResource(Res.string.add_note_with, person.first)) { onClose(); nav.note(person?.id) }
             SheetRow(Icons.Rounded.Alarm, if (person == null) stringResource(Res.string.add_reminder) else stringResource(Res.string.add_reminder_with, person.first)) { onClose(); nav.open(Route.EditReminder(people)) }
             SheetRow(Icons.Rounded.Event, if (person == null) stringResource(Res.string.add_event) else stringResource(Res.string.add_event_with, person.first)) { onClose(); nav.open(Route.EditEvent(people = people)) }

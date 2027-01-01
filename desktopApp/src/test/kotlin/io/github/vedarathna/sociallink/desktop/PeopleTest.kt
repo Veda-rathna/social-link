@@ -119,7 +119,7 @@ class PeopleTest {
     @Test fun theWheelZoomsTheTreeAndTheMouseDragsIt() = window(1920, 1080, listOf(Route.Today, Route.People, Route.FamilyTree())) {
         fun you() = onAllNodesWithText("You").onFirst().fetchSemanticsNode().boundsInRoot
         picture("tree-1920")
-        val tree = onNodeWithContentDescription("Family tree", substring = true, ignoreCase = true)
+        val tree = onNodeWithContentDescription("Family tree. Use", substring = true, ignoreCase = true)
         val first = you()
         tree.performMouseInput { moveTo(center); scroll(-2f) }
         waitForIdle()
