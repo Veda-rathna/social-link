@@ -46,7 +46,7 @@ class KeychainError(val status: Int) : Exception("The phone's Keychain did not w
 
 /** Small secrets that stay on this phone: not in iCloud Keychain and not moved to another phone. */
 object Keychain {
-    private val SERVICE by lazy { if (Edition.tie == null) "io.github.vedarathna.sociallink" else "io.github.vedarathna.sociallink.test" }
+    private val SERVICE by lazy { if (Edition.tie.test) "io.github.vedarathna.sociallink.test" else "io.github.vedarathna.sociallink" }
 
     fun get(key: String): String? = query(key) { q ->
         CFDictionarySetValue(q, kSecReturnData, kCFBooleanTrue)

@@ -145,9 +145,18 @@ The test versions use their own beginnings, see below.
 
 The home rings, the other app only shows. In the first version Lifora never rings for a birthday, reminder or event from Social Link, and Social Link never rings for a task.
 
+## Normal versions
+
+| | Social Link | Lifora |
+| :-- | :-- | :-- |
+| Links start with, on every system | `sociallink://` | `lifora://` |
+| Google project | its own | its own |
+
+The shared folder is called `Social Link and Lifora`. Both files leave `test` out.
+
 ## Test versions
 
-The prototype is built only as a test version, installed beside the normal app, so that nobody's real data is touched.
+The test versions are installed beside the normal apps, so that nobody's real data is touched while trying something out.
 
 | | Social Link Test | Lifora Test |
 | :-- | :-- | :-- |

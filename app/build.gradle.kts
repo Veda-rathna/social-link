@@ -14,8 +14,9 @@ android {
         targetSdk = 37
         versionCode = 15
         versionName = "0.13.0"
-        // Working together with Lifora is only in the test version for now.
-        buildConfigField("boolean", "TOGETHER", "false")
+        // The test version has its own folder and links for working together with Lifora, see docs/together/FORMAT.md.
+        buildConfigField("boolean", "LAB", "false")
+        manifestPlaceholders["linkScheme"] = "sociallink"
         // Read once after an update from 0.10, see data/OldAccount.kt. The app has no server of its own any more.
         buildConfigField("String", "OLD_SERVER", "\"https://social-link-multi.vercel.app\"")
     }
@@ -51,7 +52,8 @@ android {
             matchingFallbacks += "release"
             applicationIdSuffix = ".test"
             versionNameSuffix = "-test"
-            buildConfigField("boolean", "TOGETHER", "true")
+            buildConfigField("boolean", "LAB", "true")
+            manifestPlaceholders["linkScheme"] = "sociallink-test"
         }
     }
     compileOptions {

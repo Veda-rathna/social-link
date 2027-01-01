@@ -46,7 +46,10 @@ interface Platform {
 
 /** The names for working together with Lifora, see docs/together/FORMAT.md. */
 class Tie(val folder: String, /** Only with the test version of Lifora. */ val test: Boolean, /** What links to Lifora begin with. */ val lifora: String) {
-    companion object { val TEST = Tie("Social Link and Lifora (test)", true, "lifora-test") }
+    companion object {
+        val REAL = Tie("Social Link and Lifora", false, "lifora")
+        val TEST = Tie("Social Link and Lifora (test)", true, "lifora-test")
+    }
 }
 
 /** Lets the device check who is holding it. [confirm] is false when it could not, or when the person closed the question. */

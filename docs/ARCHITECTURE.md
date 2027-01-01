@@ -143,10 +143,10 @@ Contacts on a computer come from a .vcf or .csv file, and calendars from a priva
 - `rules/PeopleFile.kt` reads lists such as LinkedIn's `Connections.csv`. Connections often have no number or email, so the contact import, which needs one, cannot take them.
 - `ui/people/FamilyPicture.kt` draws the whole tree again, away from the screen, in the light colours. `pdfOf` puts that picture on one PDF page. Anything new in the tree has to be drawn in both places.
 
-## Working together with Lifora (test version only)
+## Working together with Lifora
 
 Social Link and Lifora can share people, birthdays, tasks and money through two files in the person's own Google Drive. [together/FORMAT.md](together/FORMAT.md) is the agreement
-between the two apps. It is switched on by `Platform.tie`, which only the build type `lab` ("Social Link Test") has. In every other version no screen mentions it.
+between the two apps. Until the person connects them, only the entry under More and an offer on an empty People page mention Lifora. `Platform.tie` names the shared folder and Lifora's links: the build type `lab` ("Social Link Test") has its own (`Tie.TEST`), so it never meets real data.
 
 - `rules/LiforaFile.kt` reads Lifora's file like one from a stranger. `rules/TogetherRules.kt` makes our own file, carries out requests, and joins what Lifora says with what the person just did (`LiforaView`).
 - `work/Together.kt` connects and disconnects, and runs after every sync that worked (`Repo.afterSync`). Trouble with Lifora never stops the app's own copy.

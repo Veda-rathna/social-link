@@ -39,6 +39,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Links from Lifora open a person or the connect page. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${linkScheme}" android:host="open" />
+            </intent-filter>
             <!-- Text, a picture or a contact from the Share button of another app. -->
             <intent-filter android:label="@string/share_label">
                 <action android:name="android.intent.action.SEND" />

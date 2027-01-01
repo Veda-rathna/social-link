@@ -37,7 +37,7 @@ class AndroidPlatform(
     override val contacts: PhoneBook = AndroidContacts(context),
     override val calendar: PhoneCalendar = AndroidCalendar(context),
     override val features: Features = Features(contactsPicker = Build.VERSION.SDK_INT >= 37),
-    override val tie: Tie? = if (BuildConfig.TOGETHER) Tie.TEST else null,
+    override val tie: Tie? = if (BuildConfig.LAB) Tie.TEST else Tie.REAL,
 ) : Platform {
     override val version: String = BuildConfig.VERSION_NAME
     override val country: String get() = context.getSystemService(TelephonyManager::class.java)?.simCountryIso?.ifEmpty { null } ?: Locale.getDefault().country
