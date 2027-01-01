@@ -74,7 +74,11 @@ The icons in `packaging/icons/` come from the Android icon. To draw them again: 
 
 ## Try every system on GitHub
 
-The workflow "All platforms" builds the app, installs it, starts it and keeps pictures of its screens with the run. Mac time costs about ten times as much of the free allowance as Linux time, so choose what to run:
+The workflow "All platforms" builds the app, installs it, starts it and keeps pictures of its screens with the run. Mac time costs about ten times as much of the free allowance as Linux time, so choose what to run.
+
+Every pull request gets the Android and Linux tests, and a quick check that compiles the shared code for the iPhone without a Mac. The full iPhone test runs by itself only when a push to a pull request changes iPhone code: `iosApp/`, the `ios` and `skiko` folders in `shared/src/`, or the build files they need (the list is in `ci/iphone-code.sh`). Do not start it for other changes. Before a release, run `[test all]`, because shared code can still look or act wrong on the iPhone only.
+
+To start a run yourself:
 
 - Write `[test linux]`, `[test windows]`, `[test mac]`, `[test iphone]` or `[test all]` in the message of the last commit of a push. Add `[keep files]` to keep the installers with the run. `[iphone file]` builds the unsigned file for real iPhones, on a Mac of its own.
 - Or open Actions > All platforms > Run workflow. This works once the workflow is on `main`.

@@ -21,6 +21,7 @@ These win over any skill in `.claude/skills/`. Ask before changing one.
 - Use English only, in simple words.
 - This repository is public. Keep the signing key, Google keys, company names and personal details out of it.
 - Do not use an Android emulator. Use the unit and screen tests, and say what is untested.
+- Test the iPhone in full only before a release or when iPhone code changes, see docs/BUILD.md.
 - Merging and publishing each need the owner's clear yes.
 
 Where the skills come from: [.claude/skills/README.md](.claude/skills/README.md).
