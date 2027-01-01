@@ -2,16 +2,24 @@
 
 package io.github.vedarathna.sociallink.desktop
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.ui.AppRoot
+import io.github.vedarathna.sociallink.ui.kit.TitleBar
 import io.github.vedarathna.sociallink.ui.nav.Route
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -34,9 +42,9 @@ class PeopleTest {
 
     private val data get() = desktop.app.repo.snapshot.value!!
 
-    private fun window(width: Int = 1240, height: Int = 820, start: List<Route> = listOf(Route.Today, Route.People), test: DesktopComposeUiTest.() -> Unit) =
+    private fun window(width: Int = 1240, height: Int = 820, start: List<Route> = listOf(Route.Today, Route.People), bar: TitleBar? = null, test: DesktopComposeUiTest.() -> Unit) =
         runDesktopComposeUiTest(width, height) {
-            setContent { CompositionLocalProvider(LocalDensity provides Density(1f)) { AppRoot(desktop.app, target, { target = null }, start = start) } }
+            setContent { CompositionLocalProvider(LocalDensity provides Density(1f)) { AppRoot(desktop.app, target, { target = null }, start = start, bar = bar) } }
             waitForIdle()
             test()
         }
@@ -68,6 +76,14 @@ class PeopleTest {
         waitForIdle()
         assertEquals(1, count("Starred"))
         onNodeWithTag("search").assertIsNotFocused()
+    }
+
+    @Test fun theTitleBarOnlyTakesTheTopOfTheWindow() = window(bar = TitleBar(40.dp) { Box(Modifier.fillMaxSize().background(Color.Red).testTag("bar")) }) {
+        picture("title-bar")
+        assertEquals(40f, onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot.height)
+        assertTrue(onNodeWithTag("search").fetchSemanticsNode().boundsInRoot.top > 40f)
+        click("Arun Kumar")
+        assertEquals(1, count("19 days since you talked"))
     }
 
     @Test fun aPersonOpensBesideTheListAndClosesAgain() = window(1915, 1000) {

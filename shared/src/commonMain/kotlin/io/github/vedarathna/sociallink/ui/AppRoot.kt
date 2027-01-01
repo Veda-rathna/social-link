@@ -109,7 +109,8 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
     val look = Look.of(phone?.look ?: "")
     SystemBars(dark, look.colors(dark).background)
     SocialLinkTheme(dark, look) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        if (bar != null) Box(Modifier.zIndex(1f).fillMaxWidth().height(bar.height)) { bar.content() }
+        // The outer box is there because a Surface makes what is directly in it as large as itself.
+        if (bar != null) Box(Modifier.zIndex(1f)) { Box(Modifier.fillMaxWidth().height(bar.height)) { bar.content() } }
         if (data == null || phone == null) return@Surface
         val rules = remember(data, today) { Rules(data, today) }
         val stack = rememberNavBackStack(keepRoutes, *start.toTypedArray())
@@ -119,8 +120,8 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
         CompositionLocalProvider(LocalApp provides app, LocalData provides data, LocalRules provides rules, LocalPhone provides phone, LocalNav provides nav, LocalTitleBar provides bar) {
             // What was being typed is kept while the lock is shown.
             val kept = rememberSaveableStateHolder()
-            if (app.lock.watch(phone)) Box(Modifier.padding(top = titleBarHeight)) { LockScreen(phone) }
-            else kept.SaveableStateProvider("app") { if (!phone.welcomeDone) Box(Modifier.padding(top = titleBarHeight)) { WelcomeFlow() }
+            if (app.lock.watch(phone)) Box(Modifier.padding(top = titleBarHeight), propagateMinConstraints = true) { LockScreen(phone) }
+            else kept.SaveableStateProvider("app") { if (!phone.welcomeDone) Box(Modifier.padding(top = titleBarHeight), propagateMinConstraints = true) { WelcomeFlow() }
             else {
                 LaunchedEffect(target) {
                     when { target == null -> {}; target.startsWith("person/") -> { nav.tab(Route.People); nav.open(Route.Person(target.substringAfter('/'))) }
