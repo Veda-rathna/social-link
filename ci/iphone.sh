@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # simulator: builds the iPhone app with its keychain and app group rights, starts it in the simulator and takes pictures of its screens.
-# file: builds it for real iPhones, which takes longest. No Apple account has signed that file:
+# file: builds it for real iPhones. No Apple account has signed that file:
 # it has to be signed before a phone accepts it. It carries the rights each part needs, because signing tools take them from there.
 # Usage: ci/iphone.sh simulator|file <output folder>
 set -euo pipefail
