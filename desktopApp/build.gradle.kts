@@ -21,7 +21,7 @@ dependencies {
 }
 
 // The same version as the Android app, see app/build.gradle.kts.
-val appVersion = "0.13.0"
+val appVersion = "0.14.0"
 
 // -Plab=true builds the test version that works together with Lifora. It is installed beside the normal program and never touches its data.
 // Desktop twin of the build type "lab" in app/build.gradle.kts; the running program reads it in Edition.kt.

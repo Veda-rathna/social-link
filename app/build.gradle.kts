@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.vedarathna.sociallink"
         minSdk = 26
         targetSdk = 37
-        versionCode = 15
-        versionName = "0.13.0"
+        versionCode = 16
+        versionName = "0.14.0"
         // The test version has its own folder and links for working together with Lifora, see docs/together/FORMAT.md.
         buildConfigField("boolean", "LAB", "false")
         manifestPlaceholders["linkScheme"] = "sociallink"
