@@ -99,6 +99,7 @@ Contacts on a computer come from a .vcf or .csv file, and calendars from a priva
 
 - `data/SampleData.kt` holds the made-up people. Every id starts with `demo_`, which is how they are found and removed again. Add to it when a feature is added; `SampleDataTest` checks that it covers them.
 - Phone numbers come from the range kept for films, and the pictures in `composeResources/files/sample` were drawn for this app.
+- `sampleLifora` is the example of tasks and money on the pages of sample people. Lifora's sample data tells the same story: change [together/SAMPLE.md](together/SAMPLE.md) and both apps together.
 
 ## Circles, stars and removing data
 
@@ -146,7 +147,7 @@ Contacts on a computer come from a .vcf or .csv file, and calendars from a priva
 ## Working together with Lifora
 
 Social Link and Lifora can share people, birthdays, tasks and money through two files in the person's own Google Drive. [together/FORMAT.md](together/FORMAT.md) is the agreement
-between the two apps. Until the person connects them, only the entry under More and an offer on an empty People page mention Lifora. `Platform.tie` names the shared folder and Lifora's links: the build type `lab` ("Social Link Test") has its own (`Tie.TEST`), so it never meets real data.
+between the two apps. Until the person connects them, only the entry under More and an offer on an empty People page mention Lifora, and the sample people, who show an example of it. `Platform.tie` names the shared folder and Lifora's links: the build type `lab` ("Social Link Test") has its own (`Tie.TEST`), so it never meets real data.
 
 - `rules/LiforaFile.kt` reads Lifora's file like one from a stranger. `rules/TogetherRules.kt` makes our own file, carries out requests, and joins what Lifora says with what the person just did (`LiforaView`).
 - `work/Together.kt` connects and disconnects, and runs after every sync that worked (`Repo.afterSync`). Trouble with Lifora never stops the app's own copy.

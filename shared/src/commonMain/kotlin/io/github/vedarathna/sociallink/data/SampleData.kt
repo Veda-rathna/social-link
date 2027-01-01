@@ -69,6 +69,7 @@ fun sampleItems(today: LocalDate, root: String = ME, photo: (String) -> String =
     person("karthik", "Karthik Subramanian Venkataraman", "mentor", "birthday" to yearly(66, 1961), "keep" to "30", "city" to "Chennai", "work" to "Professor")
     person("mohan", "Mohan Raj", "acquaintance", "keep" to "90", "city" to "Erode", "metWhere" to "Train to Erode", "met" to day(-150))
     person("rosy", "Rosy Fernandes", "acquaintance", "keep" to "0", "city" to "Chennai", "notes" to "Neighbour. Has our spare key.")
+    person("kumar", "Kumar", "acquaintance", "keep" to "0", "city" to "Coimbatore", "work" to "Building contractor", "notes" to "Doing the repairs at home.")
 
     // Links. For "parent" the first one is the parent.
     var links = 0
@@ -120,16 +121,22 @@ fun sampleItems(today: LocalDate, root: String = ME, photo: (String) -> String =
     return out
 }
 
-/** What Lifora could share about the sample people. Only the test version shows it, to sample people who are not connected. */
-fun sampleLifora(today: LocalDate): LiforaFile = LiforaFile(
-    TieState.ON, "",
-    listOf(
-        LiforaTask("s1", "Return the drill", listOf(SAMPLE + "arun"), today.plusDays(2), "", done = false, tick = true),
-        LiforaTask("s2", "Book train tickets", listOf(SAMPLE + "arun", SAMPLE + "meena"), today.plusDays(6), "18:30", done = false, tick = true),
-    ),
-    listOf(
-        LiforaOwed("s3", "Arun", SAMPLE + "arun", "500", "INR", today.plusDays(9), listOf(LiforaEntry(today.plusDays(-4), "lent", "500", "Cab"))),
-        LiforaOwed("s4", "Meena", SAMPLE + "meena", "-1250", "INR", null, listOf(LiforaEntry(today.plusDays(-11), "borrowed", "1250", "Concert"))),
-    ),
-    emptyList(), emptyList(), emptyList(),
-)
+/**
+ * What Lifora shares about the sample people, as an example. Lifora's own sample data tells the same story, see docs/together/SAMPLE.md.
+ * It is never saved and never goes to Lifora.
+ */
+fun sampleLifora(today: LocalDate): LiforaFile {
+    fun day(n: Int) = today.plusDays(n)
+    fun task(id: String, title: String, person: String, n: Int?) = LiforaTask(id, title, listOf(SAMPLE + person), n?.let(::day), "", done = false, tick = true)
+    fun owed(id: String, name: String, person: String, balance: String, due: Int?, vararg last: LiforaEntry) = LiforaOwed(id, name, SAMPLE + person, balance, "INR", due?.let(::day), last.toList())
+    return LiforaFile(
+        TieState.ON, "",
+        listOf(task("s1", "Ask Kumar about the scaffolding rental", "kumar", null), task("s2", "Buy a gift for Priya", "priya", 1), task("s3", "Give Ravi his drill back", "ravi", 3)),
+        listOf(
+            owed("o1", "Kumar", "kumar", "6000", 10, LiforaEntry(day(-60), "lent", "10000", ""), LiforaEntry(day(-20), "repaid", "4000", "")),
+            owed("o2", "Ravi", "ravi", "-2000", null, LiforaEntry(day(-7), "borrowed", "2000", "")),
+            owed("o3", "Selvi", "selvi", "0", null, LiforaEntry(day(-40), "lent", "1500", ""), LiforaEntry(day(-15), "repaid", "1500", "")),
+        ),
+        emptyList(), emptyList(), emptyList(),
+    )
+}

@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.vedarathna.sociallink.data.SAMPLE
 import io.github.vedarathna.sociallink.data.Snapshot
 import io.github.vedarathna.sociallink.res.*
 import io.github.vedarathna.sociallink.rules.*
@@ -132,7 +133,10 @@ fun TogetherPeopleScreen() {
     val data = LocalData.current
     val file by t.file.collectAsState()
     val names = remember(file, data) { file?.let { LiforaView(it, data).open }.orEmpty() }
-    val same = remember(names, data) { sameNames(names, data.contacts) }
+    // Sample people never go to Lifora, so nobody there can be one of them.
+    val samples = remember(data) { if (t.tie.test) emptySet() else data.contacts.mapNotNullTo(HashSet()) { p -> p.id.takeIf { it.startsWith(SAMPLE) } } }
+    val real = remember(data) { data.contacts.filter { it.id !in samples } }
+    val same = remember(names, data) { sameNames(names, real) }
     /** Key in Lifora to a person, to [NEW], or to "" for not now. What is not in here is as [same] says. */
     var chosen by rememberSaveable { mutableStateOf(emptyMap<String, String>()) }
     fun of(key: String): String = chosen[key]?.takeIf { it == NEW || it.isEmpty() || data.contact(it) != null } ?: same[key]?.id.orEmpty()
@@ -167,11 +171,11 @@ fun TogetherPeopleScreen() {
             SheetTitle(names.find { it.key == key }?.name.orEmpty())
             Column {
                 same[key]?.let { p -> SheetRow(Icons.Rounded.CheckCircle, stringResource(Res.string.tie_match_is, p.name)) { choose(p.id) } }
-                if (data.contacts.isNotEmpty()) SheetRow(Icons.Rounded.People, stringResource(Res.string.tie_match_choose)) { asking = null; picking = key }
+                if (real.isNotEmpty()) SheetRow(Icons.Rounded.People, stringResource(Res.string.tie_match_choose)) { asking = null; picking = key }
                 SheetRow(Icons.Rounded.PersonAdd, stringResource(Res.string.tie_match_new)) { choose(NEW) }
                 SheetRow(Icons.Rounded.RadioButtonUnchecked, stringResource(Res.string.tie_match_skip)) { choose("") }
             }
         }
     }
-    picking?.let { key -> PeoplePicker(emptyList(), single = true, onDismiss = { picking = null }) { ids -> ids.firstOrNull()?.let { chosen = chosen + (key to it) }; picking = null } }
+    picking?.let { key -> PeoplePicker(emptyList(), single = true, exclude = samples, onDismiss = { picking = null }) { ids -> ids.firstOrNull()?.let { chosen = chosen + (key to it) }; picking = null } }
 }

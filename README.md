@@ -7,13 +7,13 @@
 **Remember who to call, get in touch, and keep what you talked about.**<br>
 A personal contact app for Android, Windows, Linux, Mac and iPhone, built with Kotlin and Compose.
 
-[![Version](https://img.shields.io/badge/version-0.14.0-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link/releases/latest)
+[![Version](https://img.shields.io/badge/version-0.14.1-DCE9DE?style=flat-square&labelColor=12271d)](https://github.com/Veda-rathna/social-link/releases/latest)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white&labelColor=12271d)](#requirements)
 [![Windows, Linux and Mac](https://img.shields.io/badge/Windows%20%C2%B7%20Linux%20%C2%B7%20Mac-new-4285F4?style=flat-square&labelColor=12271d)](#on-a-computer)
 [![iPhone](https://img.shields.io/badge/iPhone-iOS%2017%2B-8E8E93?style=flat-square&logo=apple&logoColor=white&labelColor=12271d)](#on-an-iphone)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=12271d)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=12271d)](https://developer.android.com/compose)
-[![Tests](https://img.shields.io/badge/tests-374-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
+[![Tests](https://img.shields.io/badge/tests-377-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
 
 [**Download**](#download) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Design](#design) &nbsp;·&nbsp; [Build](#build-from-source) &nbsp;·&nbsp; [Architecture](#architecture) &nbsp;·&nbsp; [Testing](#testing)
 
@@ -156,12 +156,12 @@ Get the latest files from the [**Releases**](https://github.com/Veda-rathna/soci
 
 | File | Use it to |
 | :-- | :-- |
-| `SocialLink-0.14.0.apk` | Android phone. Allow "Install unknown apps" for your browser or file manager |
-| `SocialLink-0.14.0-windows.msi` | Windows 10 or 11, 64-bit. If Windows warns, choose **More info**, then **Run anyway** |
-| `SocialLink-0.14.0-linux.deb` | Ubuntu, Debian and Mint: `sudo apt install ./SocialLink-0.14.0-linux.deb` |
-| `SocialLink-0.14.0-linux.rpm` | Fedora: `sudo dnf install ./SocialLink-0.14.0-linux.rpm` |
-| `SocialLink-0.14.0-mac.dmg` | Mac with an Apple chip (M1 or newer), macOS 12 or newer. The first time, allow it under **System Settings, Privacy & Security** |
-| `SocialLink-0.14.0-iphone-unsigned.ipa` | iPhone with iOS 17 or newer, through a signing tool and your own Apple account |
+| `SocialLink-0.14.1.apk` | Android phone. Allow "Install unknown apps" for your browser or file manager |
+| `SocialLink-0.14.1-windows.msi` | Windows 10 or 11, 64-bit. If Windows warns, choose **More info**, then **Run anyway** |
+| `SocialLink-0.14.1-linux.deb` | Ubuntu, Debian and Mint: `sudo apt install ./SocialLink-0.14.1-linux.deb` |
+| `SocialLink-0.14.1-linux.rpm` | Fedora: `sudo dnf install ./SocialLink-0.14.1-linux.rpm` |
+| `SocialLink-0.14.1-mac.dmg` | Mac with an Apple chip (M1 or newer), macOS 12 or newer. The first time, allow it under **System Settings, Privacy & Security** |
+| `SocialLink-0.14.1-iphone-unsigned.ipa` | iPhone with iOS 17 or newer, through a signing tool and your own Apple account |
 
 Every Android version is signed with the same key, so a new one installs as an update and keeps your data. The other
 files are not signed by a company yet, which is why Windows and Mac ask before they open them.
@@ -172,7 +172,8 @@ files are not signed by a company yet, which is why Windows and Mac ask before t
 
 | Version | Highlights |
 | :-- | :-- |
-| [**0.14.0**](https://github.com/Veda-rathna/social-link/releases/tag/v0.14.0) | The "Colour blocks" look, and working together with Lifora |
+| [**0.14.1**](https://github.com/Veda-rathna/social-link/releases/tag/v0.14.1) | Sample data that shows what Lifora adds |
+| [0.14.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.14.0) | The "Colour blocks" look, and working together with Lifora |
 | [0.13.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.13.0) | A computer app that fills its window, app lock, promises, repeating events that go on, and merging duplicates |
 | [0.12.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.12.0) | Windows, Linux, Mac and iPhone |
 | 0.11.0 (released as part of 0.12.0) | No account and no server: your data on your phone, and a copy in your own Google Drive |
@@ -292,7 +293,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules a change should 
 ./gradlew :app:testDebugUnitTest
 ```
 
-The 374 Android tests cover the rules, the calendar and contact sync, saving to Google Drive from up to three phones, and the contrast of every theme.
+The 377 Android tests cover the rules, the calendar and contact sync, saving to Google Drive from up to three phones, and the contrast of every theme.
 
 ### Screenshots from the tests
 
