@@ -233,7 +233,7 @@ class Settings(json: JsonObject) : Item(json) {
     val digest = json.str("digest") != "false"
     /** Categories the user made. */
     val ownCats: List<Cat> = (json["ownCats"] as? JsonArray)?.mapNotNull { e ->
-        (e as? JsonObject)?.let { Cat(it.str("key"), it.str("label"), 0xFFB4BDD0, 30) }?.takeIf { it.key.startsWith(Cat.OWN) && it.label.isNotBlank() }
+        (e as? JsonObject)?.let { Cat(it.str("key"), it.str("label"), Cat.ownColor(it.str("key")), 30) }?.takeIf { it.key.startsWith(Cat.OWN) && it.label.isNotBlank() }
     }.orEmpty()
     fun cat(key: String?): Cat? = Cat.of(key) ?: ownCats.find { it.key == key }
     val catOrder: List<Cat> = (json.strings("catOrder").mapNotNull(::cat) + Cat.entries + ownCats).distinct()
@@ -248,6 +248,7 @@ class Settings(json: JsonObject) : Item(json) {
 }
 
 /** What a person is to the user. Eight are built in, and the user can add their own ([Settings.ownCats]). Two with the same key are the same. */
+/** [argb] is the colour of the group in the whole app. It is always light enough for dark text on it. */
 class Cat(val key: String, val label: String, val argb: Long, val defaultKeep: Int) {
     override fun equals(other: Any?) = other is Cat && other.key == key
     override fun hashCode() = key.hashCode()
@@ -255,14 +256,17 @@ class Cat(val key: String, val label: String, val argb: Long, val defaultKeep: I
     companion object {
         /** What the keys of the user's own categories start with. */
         const val OWN = "own_"
-        val FAMILY = Cat("family", "Family", 0xFFFF5C7A, 2)
-        val CLOSE = Cat("close", "Close", 0xFF3FD8FF, 3)
-        val FRIEND = Cat("friend", "Friend", 0xFF7FA6FF, 5)
-        val COLLEGE = Cat("college", "College", 0xFFB095FF, 7)
-        val SCHOOL = Cat("school", "School", 0xFFFF9D4D, 10)
-        val OFFICE = Cat("office", "Office", 0xFFF5C842, 7)
-        val MENTOR = Cat("mentor", "Mentor", 0xFF33D69F, 14)
-        val KNOWN = Cat("acquaintance", "Known", 0xFFB4BDD0, 30)
+        /** The colours of the user's own categories. The key chooses one, so a category keeps its colour. */
+        private val ownColors = listOf(0xFF7ADCE0, 0xFFFFBE94, 0xFFB5E08A, 0xFFE3B5F5, 0xFFF2D5A0, 0xFF9FD3C7)
+        fun ownColor(key: String) = ownColors[key.sumOf { it.code } % ownColors.size]
+        val FAMILY = Cat("family", "Family", 0xFFFF9C8F, 2)
+        val CLOSE = Cat("close", "Close", 0xFFFFCB52, 3)
+        val FRIEND = Cat("friend", "Friend", 0xFF86C0FF, 5)
+        val COLLEGE = Cat("college", "College", 0xFFC3ACFF, 7)
+        val SCHOOL = Cat("school", "School", 0xFF7FDFB4, 10)
+        val OFFICE = Cat("office", "Office", 0xFFD9E368, 7)
+        val MENTOR = Cat("mentor", "Mentor", 0xFFFFB0DC, 14)
+        val KNOWN = Cat("acquaintance", "Known", 0xFFC4CADB, 30)
         val entries = listOf(FAMILY, CLOSE, FRIEND, COLLEGE, SCHOOL, OFFICE, MENTOR, KNOWN)
         fun of(key: String?): Cat? = entries.find { it.key == key }
     }

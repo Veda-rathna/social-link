@@ -23,10 +23,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Chat
-import androidx.compose.material.icons.automirrored.rounded.PhoneMissed
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.animation.core.animateFloatAsState
@@ -70,6 +66,10 @@ import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalDensity
 
 @Composable
 fun PersonScreen(id: String) {
@@ -93,7 +93,7 @@ fun PersonScreen(id: String) {
         ScreenBar("", onBack = { nav.back() }, actions = actions)
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(Modifier.widthIn(max = MaxContentWidth).fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = EndSpace)) {
-                item("header") { Header(c) { addingPhoto = true } }
+                item("header") { PersonBlock(c, { addingPhoto = true }, Modifier.padding(bottom = CardGap)); SinceBlock(c, Modifier.padding(bottom = CardGap)) }
                 item("coming") { ComingUp(c) }
                 if (gifts.isNotEmpty() || addingGift) item("gifts") { Gifts(c, gifts, focusField = addingGift && gifts.isEmpty()) }
                 if (c.notes.isNotBlank()) item("notes") { Notes(c) }
@@ -107,40 +107,33 @@ fun PersonScreen(id: String) {
 }
 
 /**
- * A person in a large window. Beside the list there is no arrow, and the buttons stand on the line of the name.
- * A page that is wide enough has two columns: what to do and what is coming on the left, what has been on the right.
+ * A person in a large window: the block with the name beside the one with the days, and under them cards in up to three columns.
+ * Beside the list there is no arrow, but a cross.
  */
 @Composable
 private fun WidePerson(c: Contact, actions: @Composable RowScope.() -> Unit, onPhoto: () -> Unit, before: @Composable () -> Unit) {
     val nav = LocalNav.current
     val beside = LocalBeside.current
-    val arrow = !beside
     val state = rememberLazyListState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val two = maxWidth >= TwoColumnsFrom
         val three = maxWidth >= ThreeColumnsFrom
-        // The list has its own margin on the side they share, so that the two make one gap between columns.
-        val start = pageStart
-        val end = pageEnd
         Box(Modifier.fillMaxSize(), if (beside) Alignment.TopStart else Alignment.TopCenter) {
-            Page(if (three) ThreeColumns else if (two) TwoColumns else OneColumn) {
-                Column(Modifier.pageWidth().fillMaxSize()) {
-                    if (arrow) ScreenBar("", onBack = { nav.back() }, margins = start to end, actions = actions)
-                    Row(Modifier.fillMaxWidth().padding(start = start, end = end, top = if (arrow) 0.dp else 16.dp).rise().heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (c.photo.isNotEmpty()) { PersonPhoto(c, 72.dp, onPhoto); Spacer(Modifier.width(16.dp)) }
-                        Name(c, MaterialTheme.typography.displaySmall, Modifier.weight(1f).padding(vertical = 8.dp))
-                        if (!arrow) { Spacer(Modifier.width(8.dp)); actions(); CloseButton({ nav.back() }) }
-                    }
-                    LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = start, end = end, top = 12.dp, bottom = 32.dp)) {
-                        if (two) item("columns") {
-                            Row(horizontalArrangement = Arrangement.spacedBy(ColumnGap)) {
-                                Column(Modifier.weight(1f).rise(1)) { TalkCard(c); if (!three) before() }
-                                if (three) Column(Modifier.weight(1f).rise(2)) { before(); Memories(c) }
-                                Column(Modifier.weight(1f).rise(if (three) 3 else 2)) { Timeline(c); if (!three) Memories(c); Closed(c) }
-                            }
-                        } else item("column") {
-                            Column(Modifier.rise(1)) { TalkCard(c); before(); Timeline(c); Memories(c); Closed(c) }
+            Page(if (two) ThreeColumns else OneColumn) {
+                LazyColumn(Modifier.pageWidth().fillMaxSize(), state, contentPadding = PaddingValues(start = pageStart, end = pageEnd, top = if (titleBarHeight > 0.dp) 4.dp else 20.dp, bottom = 32.dp)) {
+                    item("top") {
+                        val name: @Composable () -> Unit = {
+                            PersonBlock(c, onPhoto, Modifier.rise(), back = if (beside) null else { { nav.back() } }) { actions(); if (beside) CloseButton({ nav.back() }) }
                         }
+                        if (two) SideBySide(if (three) 0.66f else 0.6f, true, Modifier.padding(bottom = CardGap), name) { SinceBlock(c, Modifier.rise(1)) }
+                        else Column { name(); Spacer(Modifier.height(CardGap)); SinceBlock(c, Modifier.rise(1).padding(bottom = CardGap)) }
+                    }
+                    item("columns") {
+                        if (two) Row(horizontalArrangement = Arrangement.spacedBy(ColumnGap)) {
+                            Column(Modifier.weight(1f).rise(2)) { before(); if (!three) Memories(c) }
+                            Column(Modifier.weight(1f).rise(3)) { Timeline(c); if (!three) Closed(c) }
+                            if (three) Column(Modifier.weight(1f).rise(4)) { Memories(c); Closed(c) }
+                        } else Column(Modifier.rise(2)) { before(); Timeline(c); Memories(c); Closed(c) }
                     }
                 }
             }
@@ -150,9 +143,9 @@ private fun WidePerson(c: Contact, actions: @Composable RowScope.() -> Unit, onP
 }
 
 /** From this width on, the page of a person has two columns. */
-private val TwoColumnsFrom = 860.dp
-/** And from this width on three, with what is coming in the middle. */
-private val ThreeColumnsFrom = 1360.dp
+private val TwoColumnsFrom = 800.dp
+/** And from this width on three, with the memories and details at the end. */
+private val ThreeColumnsFrom = 1100.dp
 
 /** The buttons of a person's page: star, and the menu with everything else. */
 @Composable
@@ -210,16 +203,16 @@ internal fun Gone(route: Route, stillThere: (Snapshot) -> Boolean) {
     }
 }
 
-/** The name, then what they are to you. */
+/** What they are to you, then the name. */
 @Composable
 private fun Name(c: Contact, style: TextStyle, modifier: Modifier = Modifier) {
     val rules = LocalRules.current
     Column(modifier) {
+        Text((listOf(c.nick) + rules.ranked(c).map { it.label }).filter { it.isNotBlank() }.joinToString(", "), Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.titleSmall)
         // Focusable so that opening the tablet's second pane never lands on the gift field and opens the keyboard.
         // The name shrinks before it breaks or is cut off.
-        BasicText(c.name, Modifier.focusable().semantics { heading() }, style = style.copy(color = LocalContentColor.current, lineHeight = 1.1.em, lineBreak = LineBreak.Heading), maxLines = if (c.name.trim().contains(' ')) 3 else 1, overflow = TextOverflow.Ellipsis,
+        BasicText(c.name, Modifier.focusable().semantics { heading() }, style = style.copy(color = LocalContentColor.current, lineHeight = 1.0.em, lineBreak = LineBreak.Heading), maxLines = if (c.name.trim().contains(' ')) 3 else 1, overflow = TextOverflow.Ellipsis,
             autoSize = TextAutoSize.StepBased(18.sp, style.fontSize, 1.sp))
-        Text((listOf(c.nick) + rules.ranked(c).map { it.label }).filter { it.isNotBlank() }.joinToString(", "), Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -230,59 +223,82 @@ private fun PersonPhoto(c: Contact, size: Dp, onClick: () -> Unit) {
     Photo(c, size, Modifier.pressed(taps).clip(MaterialTheme.shapes.medium).clickable(taps, ripple(), role = Role.Button, onClickLabel = stringResource(Res.string.edit_change_photo), onClick = onClick))
 }
 
-@Composable
-private fun Header(c: Contact, onPhoto: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Name(c, MaterialTheme.typography.displayLarge, Modifier.weight(1f))
-        if (c.photo.isNotEmpty()) { Spacer(Modifier.width(16.dp)); PersonPhoto(c, 88.dp, onPhoto) }
-    }
-    TalkCard(c)
-}
-
-/** How long it has been, and the ways to get in touch. */
+/** Who this is, as a block in the colour of their group: the name as large as it fits, the photo, and the ways to get in touch. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TalkCard(c: Contact) {
-    val rules = LocalRules.current
-    val data = LocalData.current
+private fun PersonBlock(c: Contact, onPhoto: () -> Unit, modifier: Modifier = Modifier, back: (() -> Unit)? = null, actions: (@Composable RowScope.() -> Unit)? = null) {
     val nav = LocalNav.current
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
-    val soft = MaterialTheme.colorScheme.onSurfaceVariant
     // With a mouse the buttons keep their own width.
     val large = roomy
-    val tall = if (large) 48.dp else 56.dp
-    Panel(Modifier.padding(bottom = CardGap)) {
-        val last = data.lastTalked(c.id)
-        val goal = rules.keepDays(c)
-        val days = rules.daysSince(c)
-        Text(when {
-            last == null || days == null -> stringResource(Res.string.person_never)
-            days == 0 -> data.lastTalk(c.id)?.time?.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.person_talked_today_at, clockTime(it)) } ?: stringResource(Res.string.person_talked_today)
-            else -> pluralStringResource(Res.plurals.person_since, days, days)
-        }, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-        if (goal > 0 && days != null && !rules.paused) GoalBar(days, goal, Modifier.padding(top = 12.dp))
+    val photo = if (large) 168.dp else 96.dp
+    Box(modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(LocalRules.current.topCat(c).color), propagateMinConstraints = true) { OnBlock(LocalRules.current.topCat(c).color) {
+        Column(Modifier.fillMaxWidth().padding(start = if (large) 24.dp else 20.dp, end = if (large) 12.dp else 16.dp, top = if (large) 12.dp else 18.dp, bottom = if (large) 24.dp else 16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            if (actions != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (back != null) IconButton(back, Modifier.offset(x = (-12).dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.back)) }
+                Spacer(Modifier.weight(1f))
+                actions()
+            }
+            Row(Modifier.fillMaxWidth().padding(end = if (large) 12.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                Name(c, MaterialTheme.typography.displayLarge.let { if (large) it.copy(fontSize = 76.sp, letterSpacing = (-0.035).em) else it }, Modifier.weight(1f))
+                if (c.photo.isNotEmpty()) { Spacer(Modifier.width(16.dp)); PersonPhoto(c, photo, onPhoto) }
+            }
+            val hasPhone = c.phone.isNotBlank()
+            val tall = if (large) 52.dp else 56.dp
+            FlowRow(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val log = { nav.log(LogRequest(listOf(c.id))) }
+                if (hasPhone) {
+                    MainButton(stringResource(Res.string.call), { nav.call(app, c) }, (if (large) Modifier.widthIn(min = 160.dp) else Modifier.weight(1f)).heightIn(min = tall), icon = callIcon)
+                    SoftButton(stringResource(Res.string.whatsapp), { scope.launch { nav.report(whatsApp(app, c)) } }, Modifier.heightIn(min = tall))
+                    SoftButton(stringResource(Res.string.log_talk), log, Modifier.heightIn(min = tall))
+                } else {
+                    MainButton(stringResource(Res.string.log_talk), log, (if (large) Modifier.widthIn(min = 160.dp) else Modifier.weight(1f)).heightIn(min = tall))
+                    SoftButton(stringResource(Res.string.person_add_phone), { nav.open(Route.EditPerson(c.id)) }, Modifier.heightIn(min = tall))
+                }
+            }
+        }
+    } }
+}
+
+/** How long it has been, as a large number on a dark block, and what may help before the next talk. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SinceBlock(c: Contact, modifier: Modifier = Modifier) {
+    val rules = LocalRules.current
+    val data = LocalData.current
+    val nav = LocalNav.current
+    val last = data.lastTalked(c.id)
+    val goal = rules.keepDays(c)
+    val days = rules.daysSince(c)
+    SolidBlock(modifier, PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp)) {
+        if (last != null && days != null && days > 0) {
+            val said = pluralStringResource(Res.plurals.person_since, days, days)
+            val size = if (LocalDensity.current.fontScale > 1.3f) 48.sp else if (roomy) 84.sp else 76.sp
+            // Read out as one sentence.
+            FlowRow(Modifier.clearAndSetSemantics { text = AnnotatedString(said); heading() }, horizontalArrangement = Arrangement.spacedBy(14.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(days.toString(), style = MaterialTheme.typography.displayLarge.copy(fontSize = size, lineHeight = size, letterSpacing = (-0.035).em), maxLines = 1, softWrap = false)
+                Text(said.removePrefix(days.toString()).trim(), if (LocalDensity.current.fontScale > 1.3f) Modifier else Modifier.widthIn(max = 130.dp), style = MaterialTheme.typography.titleLarge)
+            }
+        } else Text(
+            if (last == null || days == null) stringResource(Res.string.person_never)
+            else data.lastTalk(c.id)?.time?.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.person_talked_today_at, clockTime(it)) } ?: stringResource(Res.string.person_talked_today),
+            Modifier.padding(vertical = 8.dp).semantics { heading() }, style = MaterialTheme.typography.displaySmall,
+        )
+        // In a large window the block is as high as the one with the name, and the rest stands at its foot.
+        if (roomy) Spacer(Modifier.weight(1f))
+        val cat = rules.topCat(c)
+        if (goal > 0 && days != null && !rules.paused) GoalBar(days, goal, Modifier.padding(top = 12.dp), cat.color, (if (cat == Cat.FAMILY) Cat.CLOSE else Cat.FAMILY).color)
         Text(when {
             goal <= 0 -> stringResource(Res.string.person_goal_off)
             days != null && days > goal -> pluralStringResource(Res.plurals.person_line, goal, goal)
             else -> pluralStringResource(Res.plurals.person_goal, goal, goal)
-        }, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = soft)
+        }, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         BetterGoal(c)
-        Spacer(Modifier.height(16.dp))
-        val hasPhone = c.phone.isNotBlank()
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val log = { nav.log(LogRequest(listOf(c.id))) }
-            if (hasPhone) {
-                MainButton(stringResource(Res.string.call), { nav.call(app, c) }, (if (large) Modifier.widthIn(min = 160.dp) else Modifier.weight(1f)).heightIn(min = tall))
-                SoftButton(stringResource(Res.string.whatsapp), { scope.launch { nav.report(whatsApp(app, c)) } }, Modifier.heightIn(min = tall))
-                SoftButton(stringResource(Res.string.log_talk), log, Modifier.heightIn(min = tall))
-            } else MainButton(stringResource(Res.string.log_talk), log, (if (large) Modifier.widthIn(min = 160.dp) else Modifier.weight(1f)).heightIn(min = tall))
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.offset(x = (-12).dp).padding(top = 4.dp)) {
             TextButton({ nav.brief = listOf(c.id) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.brief_title)) }
-            if (hasPhone) TextButton({ nav.wish = c.id to "" }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.wish_write)) }
+            if (c.phone.isNotBlank()) TextButton({ nav.wish = c.id to "" }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.wish_write)) }
         }
-        if (!hasPhone) TextButton({ nav.open(Route.EditPerson(c.id)) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.person_add_phone)) }
     }
 }
 
@@ -443,7 +459,18 @@ private fun Memories(c: Contact) {
     val list = data.memoriesOf(c.id)
     if (list.isEmpty()) return
     TitledPanel(stringResource(Res.string.person_memories), Modifier.animateContentSize(), action = if (list.size > 3 && !all) stringResource(Res.string.see_all) else null, onAction = { all = true }) {
-        (if (all) list else list.take(3)).forEach { m ->
+        val shown = if (all) list else list.take(3)
+        // The newest picture is large, the others are small beside their text.
+        val large = shown.firstOrNull { it.photo.isNotEmpty() }
+        shown.forEach { m ->
+            if (m === large) rememberPhoto(m.photo)?.let { photo ->
+                Column(Modifier.fillMaxWidth().clickable { nav.open(Route.EditMemory(c.id, m.id)) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Image(photo, stringResource(Res.string.memory_photo), Modifier.fillMaxWidth().aspectRatio(1.7f).clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
+                    if (m.text.isNotBlank()) Text(m.text, Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp), style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(shortDate(m.date!!), Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                return@forEach
+            }
             Row(Modifier.fillMaxWidth().clickable { nav.open(Route.EditMemory(c.id, m.id)) }.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val photo = rememberPhoto(m.photo)
                 if (photo != null) Image(photo, stringResource(Res.string.memory_photo), Modifier.size(56.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop)

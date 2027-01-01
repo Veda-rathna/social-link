@@ -13,7 +13,7 @@
     <string name="w_more_saved_phone">Saved on this computer</string>
     <string name="w_cat_explain">A person with several categories shows the top one. Click a category to set how often to keep in touch.</string>
     <string name="w_theme_system">Same as computer</string>
-    <string name="w_look_note">The top bar in each picture shows someone it is time to call.</string>
+    <string name="w_look_note">The strongest bar in each picture shows someone it is time to call. Each group of people keeps its own colour.</string>
     <string name="w_family_hint">Click a person to add their family</string>
     <string name="w_rem_off">Reminders are off on this computer, so this one will only show on Today.</string>
     <string name="w_wipe_text">This deletes %1$s, and all events, reminders, circles, family links, gifts and memories. With Google Drive connected they go from there too, and from every other device you use it on. Your settings stay.</string>
@@ -69,4 +69,5 @@
     <string name="w_key_shift">Shift</string>
     <string name="w_lock_note">The PIN is only on this computer. It does not hide names in notifications.</string>
     <string name="w_say_example">For example: Had coffee with Meena yesterday, call her back on Friday.</string>
+    <string name="find_person">Find a person</string>
 </resources>

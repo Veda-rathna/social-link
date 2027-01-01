@@ -8,8 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import io.github.vedarathna.sociallink.data.Cat
 import io.github.vedarathna.sociallink.res.*
 import io.github.vedarathna.sociallink.data.PhoneSettings
 import io.github.vedarathna.sociallink.ui.kit.*
@@ -64,7 +63,7 @@ fun AppearanceScreen() {
     }
 }
 
-/** A small picture of the app in this look: the page, a card, two name bars and a button. */
+/** A small picture of the app in this look: the page, two blocks, a card with someone it is time to call, and a button. */
 @Composable
 private fun LookTile(look: Look, on: Boolean, modifier: Modifier, onPick: () -> Unit) {
     val colors = look.colors(isDark(LocalPhone.current.theme))
@@ -73,10 +72,12 @@ private fun LookTile(look: Look, on: Boolean, modifier: Modifier, onPick: () -> 
     val width by animateDpAsState(if (on) 3.dp else 1.dp, label = "ring width")
     Column(modifier.pressed(taps).clip(MaterialTheme.shapes.medium).border(width, ring, MaterialTheme.shapes.medium).selectable(on, taps, ripple(), role = Role.RadioButton, onClick = onPick)) {
         Column(Modifier.fillMaxWidth().background(colors.background).padding(10.dp)) {
-            Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(colors.surfaceContainerLow).padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Strip(colors.tertiaryContainer, colors.surfaceVariant, 1f)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(Cat.FAMILY, Cat.FRIEND, Cat.SCHOOL).forEach { Box(Modifier.weight(1f).height(26.dp).clip(MaterialTheme.shapes.extraSmall).background(it.color)) }
+            }
+            Column(Modifier.padding(top = 6.dp).fillMaxWidth().clip(MaterialTheme.shapes.small).background(colors.surfaceContainerLow).padding(8.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Strip(colors.primary, colors.surfaceVariant, 1f)
                 Strip(colors.primaryContainer, colors.surfaceVariant, 0.6f)
-                Box(Modifier.align(Alignment.End).size(44.dp, 14.dp).clip(MaterialTheme.shapes.small).background(colors.primary))
             }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {

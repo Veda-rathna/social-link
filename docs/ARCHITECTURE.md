@@ -25,7 +25,7 @@ Texts, the font and the sample pictures are in `shared/src/commonMain/composeRes
 
 ## Large windows
 
-From 900 dp wide (`roomy` in `ui/kit/Wide.kt`) the screens use a side bar, two columns, and windows in the middle instead of sheets from the bottom. The spacing is in that file: 32 dp around a page, 24 dp between columns, 12 dp between cards, and a title starts where its cards start. A phone never gets this layout.
+From 900 dp wide (`roomy` in `ui/kit/Wide.kt`) the screens use a side bar, two columns, and windows in the middle instead of sheets from the bottom. The spacing is in that file: 20 dp around a page, 12 dp between blocks, next to each other and below each other, and a title starts where its cards start. A phone never gets this layout.
 
 - **Filling the window:** `pageRoom` is the space a page really has, without the side bar and the list beside it. Pages ask it (or `pageColumns`) for one, two or three columns, so nothing stays empty on a wide screen and nothing is squeezed on a small one. Text and forms keep a width that is easy to read.
 - **Two panes** from 1080 dp: a person opens beside the people, and a setting beside the More menu (`listUnder` in `AppRoot.kt`). The page on the right closes with an X, because the list never left.
@@ -51,18 +51,21 @@ Contacts on a computer come from a .vcf or .csv file, and calendars from a priva
 
 ## Look
 
-- "Name bars": every person is a bar with their name on it. The bar fills as days pass, and is full, in the theme's "time to call" colour, when it is time to call. `PersonBar` and `GoalBar` are in `ui/kit/Bars.kt`, and the fill comes from `Rules.fill`.
+- "Colour blocks": each group of people has its own colour (`Cat.argb` in `data/Models.kt`, and `Cat.ownColor` for the user's own categories). A block, tile or icon about a person has the colour of their first group. These colours are the same in light and dark and in every theme, and are light enough for dark text.
+- Blocks are in `ui/kit/Blocks.kt`. `OnBlock` gives what is inside other theme colours, so buttons, rows and text are used as anywhere else. `SolidBlock` is the dark one, for a large number or a day with nothing to do. Use one large block on a page for what matters most, and keep the rest plain.
+- On a list a person is a bar with their name on it. It fills as days pass, and is dark, with a call button, when it is time to call. In dark mode, on a plain card, that bar is the brightest instead. `PersonBar` and `GoalBar` are in `ui/kit/Bars.kt`, and the fill comes from `Rules.fill`. On Today the people to call are tiles with the days in large numbers (`ui/today/TodayBlocks.kt`). With large text or on a very narrow phone they are bars again.
 - Everything sits on cards (`Panel`, `TitledPanel`, and `cardItems` for long lists). Colours, type and shapes are in `ui/theme/Theme.kt`.
-- Light and dark versions follow the phone, or the choice under More. Both use the same roles, so a screen never names a colour itself.
+- Light and dark versions follow the phone, or the choice under More. Both use the same roles, so a screen never names a colour itself, other than that of a group.
 - No screen needs a photo of a person. One is shown only when it was added, always at the end of a row, so names stay in line.
 - Photos are kept small (a person's is at most 10,000 characters, see `ui/kit/Photos.kt`) because every save to Google Drive holds all records.
-- The colour themes are the green one with its hue moved (`Look` in `ui/theme/Theme.kt`). Each has its own colour for "time to call". A test checks the contrast of each.
+- The colour themes are the indigo one with its hue moved (`Look` in `ui/theme/Theme.kt`). They change what is around the blocks. Indigo has the key `forest`, because the first look was green and that key is saved for everyone who never chose one. A test checks the contrast of each.
 - The main button is at the bottom, where a thumb reaches: + in the tab bar, Save under a form (`BottomButton`). Spacing keeps to a 4 dp grid.
 - Dates near today use Android's calendar. Birthdays use wheels (`ui/kit/Dates.kt`). Neither opens the keyboard.
 - `READ_CONTACTS` is optional and only asked for when the user brings in people or photos from their contacts, or turns on contact sync. From Android 17, import uses the system's picker instead (`Features.contactsPicker`), and only contact sync asks, because of [Google Play's rules](GOOGLE_PLAY.md).
-- The font is Onest (SIL Open Font License, `licenses/Onest-OFL.txt`). Scripts it does not have, such as Tamil, use the phone's own font.
+- The icons are in `ui/kit/Icons.kt`, drawn by [Phosphor](https://phosphoricons.com) (MIT, `licenses/Phosphor-MIT.txt`). `tools/icons.mjs` makes that file, so add an icon to its list there.
+- The font is Gabarito (SIL Open Font License, `licenses/Gabarito-OFL.txt`). Scripts it does not have, such as Tamil, use the phone's own font.
 - Names wrap or shrink instead of being cut off. `WorstCaseTest` draws the screens with long names, large text and a narrow phone.
-- Earlier looks: plain and calm in 0.5.0 (`02315b9`), livelier in 0.4.0 (`8fef429`).
+- Earlier looks: name bars on plain cards from 0.6.0 to 0.13.0 (`7b48caa`), plain and calm in 0.5.0 (`02315b9`), livelier in 0.4.0 (`8fef429`).
 
 ## Repeating events
 

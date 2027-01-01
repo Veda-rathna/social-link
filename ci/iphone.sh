@@ -66,6 +66,14 @@ step "The simulator is ready"
 app=$(find "$build/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100
 
+# The widget's file comes after the sample people are saved, so it also tells that the app is past its start.
+widget_ready() {
+  local group
+  group=$(xcrun simctl get_app_container "$phone" "$bundle" group.io.github.vedarathna.sociallink) || return 1
+  python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); assert len(d["days"]) == 14 and d["days"][0]["lines"]' "$group/widget.json" 2>/dev/null
+}
+
+slow=
 for look in light dark; do
   xcrun simctl ui "$phone" appearance "$look"
   for tab in welcome today people calendar more person/demo_arun add/person add/reminder; do
@@ -75,6 +83,10 @@ for look in light dark; do
       started=$(xcrun simctl launch "$phone" "$bundle")
     else
       started=$(SIMCTL_CHILD_SOCIALLINK_SAMPLE=1 SIMCTL_CHILD_SOCIALLINK_TAB=$tab xcrun simctl launch "$phone" "$bundle")
+      # The Mac is sometimes so slow that the app needs more than 8 seconds to start.
+      tries=0
+      until widget_ready || [ $((tries += 1)) -ge 60 ]; do sleep 1; done
+      [ "$tries" -lt 60 ] || slow="$tab ($look)"
     fi
     sleep 8
     xcrun simctl io "$phone" screenshot "$out/pictures/${tab//\//-}-$look.png"
@@ -90,6 +102,5 @@ done
 
 # What the pictures do not show: the Keychain works (the app writes "installed" only after using it), and the widget gets its data.
 data=$(xcrun simctl get_app_container "$phone" "$bundle" data)
-group=$(xcrun simctl get_app_container "$phone" "$bundle" group.io.github.vedarathna.sociallink)
 test -f "$data/Library/Application Support/SocialLink/installed" || { echo "The Keychain did not work"; exit 1; }
-python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); assert len(d["days"]) == 14 and d["days"][0]["lines"]' "$group/widget.json"
+[ -z "$slow" ] || { echo "The widget did not get its data within a minute on: $slow"; exit 1; }

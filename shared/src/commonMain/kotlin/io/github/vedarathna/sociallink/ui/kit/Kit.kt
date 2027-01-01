@@ -15,16 +15,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
@@ -97,7 +90,7 @@ fun ScreenBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = n
     val (start, end) = margins ?: (pageStart to pageEnd)
     // Beside the list it was opened from, a page is closed with a cross and not with an arrow.
     val cross = large && onBack != null && LocalCloses.current
-    Row((if (large) Modifier.fillMaxWidth().wrapContentWidth(pageSide).pageWidth().padding(start = start, end = end).padding(top = 16.dp) else Modifier).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = if (large) 0.dp else if (onBack == null) 20.dp else 4.dp, end = if (large) 0.dp else 4.dp).heightIn(min = if (onBack == null) 72.dp else 64.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row((if (large) Modifier.fillMaxWidth().wrapContentWidth(pageSide).pageWidth().padding(start = start, end = end).padding(top = if (titleBarHeight > 0.dp) 0.dp else 12.dp) else Modifier).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = if (large) 0.dp else if (onBack == null) 20.dp else 4.dp, end = if (large) 0.dp else 4.dp).heightIn(min = if (onBack == null) 72.dp else 64.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null && !cross) IconButton(onBack, if (large) Modifier.offset(x = (-12).dp) else Modifier) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.back)) }
         Column(Modifier.weight(1f).padding(vertical = 8.dp, horizontal = if (large || onBack == null) 0.dp else 4.dp)) {
             // The title of a tab gets smaller before it is cut off.
@@ -216,32 +209,31 @@ private fun PlainButton(text: String, onClick: () -> Unit, modifier: Modifier, i
 /** The one action of a row as a square with an icon, so a column of them lines up. Holding it shows [label]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ActionTile(icon: ImageVector, label: String, strong: Boolean = false, onClick: () -> Unit) {
+fun ActionTile(icon: ImageVector, label: String, strong: Boolean = false, fill: Color? = null, ink: Color? = null, onClick: () -> Unit) {
     val taps = remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
     TooltipBox(TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above), { PlainTooltip { Text(label) } }, rememberTooltipState()) {
         FilledIconButton(onClick, Modifier.pressed(taps, 0.9f).size(48.dp), shape = MaterialTheme.shapes.small, interactionSource = taps,
-            colors = IconButtonDefaults.filledIconButtonColors(if (strong) colors.primary else colors.secondaryContainer, if (strong) colors.onPrimary else colors.onSecondaryContainer)) {
+            colors = IconButtonDefaults.filledIconButtonColors(fill ?: if (strong) colors.primary else colors.secondaryContainer, ink ?: if (strong) colors.onPrimary else colors.onSecondaryContainer)) {
             Icon(icon, label, Modifier.size(22.dp))
         }
     }
 }
 
-/** An icon on a quiet square, at the start of a row. */
+/** An icon on a square, at the start of a row. The square is quiet, or has [color], the colour of a group or of a part of the settings. */
 @Composable
-fun IconTile(icon: ImageVector, tint: Color = MaterialTheme.colorScheme.primary) =
-    Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(22.dp), tint = tint) }
+fun IconTile(icon: ImageVector, tint: Color = MaterialTheme.colorScheme.primary, color: Color? = null) =
+    Box(Modifier.size(40.dp).clip(MaterialTheme.shapes.small).background(color ?: MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(22.dp), tint = if (color == null) tint else BlockInk) }
 
-/** A day as a leaf of a calendar, at the start of a row: the number with the month under it. */
+/** A day as a leaf of a calendar, at the start of a row: the number with the month under it. [color] is that of the person's group. */
 @Composable
-fun DateTile(d: LocalDate) =
-    Column(Modifier.widthIn(min = 48.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 4.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(d.day.toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 1)
-        Text(remember(d) { formatDate(d, "MMM") }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 1)
+fun DateTile(d: LocalDate, color: Color? = null) {
+    val ink = if (color == null) MaterialTheme.colorScheme.onSecondaryContainer else BlockInk
+    Column(Modifier.widthIn(min = 48.dp).clip(MaterialTheme.shapes.small).background(color ?: MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 4.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(d.day.toString(), style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1)
+        Text(remember(d) { formatDate(d, "MMM") }, style = MaterialTheme.typography.labelMedium, color = ink, maxLines = 1)
     }
-
-/** True inside a card, where rows keep to the card's own padding. */
-private val LocalInCard = compositionLocalOf { false }
+}
 
 /** A plain card that holds things that belong together. */
 @Composable
@@ -267,32 +259,32 @@ fun CardTitle(title: String, note: String? = null, urgent: Boolean = false, acti
 
 /**
  * One card made of many list items, so a long card still scrolls smoothly. [title] and [end] are optional first and last parts.
- * With [columns] from [pageColumns] a wide page shows that many rows next to each other.
+ * With [columns] from [pageColumns] a wide page shows that many rows next to each other. With [color] the card is a block in the colour of a group.
  */
 fun <T> LazyListScope.cardItems(
     name: String, list: List<T>, key: (T) -> String, title: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null,
-    divider: Boolean = true, columns: Int = 1, row: @Composable (T) -> Unit,
+    divider: Boolean = true, columns: Int = 1, color: Color? = null, row: @Composable (T) -> Unit,
 ) {
-    if (columns > 1) return cardItems(name, list.chunked(columns), { key(it.first()) }, title, end, divider) { some ->
+    if (columns > 1) return cardItems(name, list.chunked(columns), { key(it.first()) }, title, end, divider, color = color) { some ->
         Row(Modifier.fillMaxWidth()) {
             some.forEach { Box(Modifier.weight(1f)) { row(it) } }
             if (some.size < columns) Spacer(Modifier.weight((columns - some.size).toFloat()))
         }
     }
-    if (title != null) item("$name:title", "title") { CardPart(true, list.isEmpty() && end == null, Modifier.animateItem()) { title() } }
+    if (title != null) item("$name:title", "title") { CardPart(true, list.isEmpty() && end == null, Modifier.animateItem(), color) { title() } }
     itemsIndexed(list, { _, it -> name + ":" + key(it) }, { _, _ -> name.substringBefore(':') }) { i, it ->
-        CardPart(i == 0 && title == null, i == list.lastIndex && end == null, Modifier.animateItem()) { if (divider && i > 0) rowDivider(CardPadding); row(it) }
+        CardPart(i == 0 && title == null, i == list.lastIndex && end == null, Modifier.animateItem(), color) { if (divider && i > 0) rowDivider(CardPadding); row(it) }
     }
-    if (end != null) item("$name:end", "end") { CardPart(title == null && list.isEmpty(), true, Modifier.animateItem()) { end() } }
+    if (end != null) item("$name:end", "end") { CardPart(title == null && list.isEmpty(), true, Modifier.animateItem(), color) { end() } }
 }
 
 @Composable
-private fun CardPart(first: Boolean, last: Boolean, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+private fun CardPart(first: Boolean, last: Boolean, modifier: Modifier, color: Color? = null, content: @Composable ColumnScope.() -> Unit) {
     val round = MaterialTheme.shapes.large
     val none = CornerSize(0)
     val shape = round.copy(if (first) round.topStart else none, if (first) round.topEnd else none, if (last) round.bottomEnd else none, if (last) round.bottomStart else none)
-    Column(modifier.fillMaxWidth().padding(bottom = if (last) CardGap else 0.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(top = if (first) 4.dp else 0.dp, bottom = if (last) 8.dp else 0.dp)) {
-        CompositionLocalProvider(LocalInCard provides true) { content() }
+    Column(modifier.fillMaxWidth().padding(bottom = if (last) CardGap else 0.dp).clip(shape).background(color ?: MaterialTheme.colorScheme.surfaceContainerLow).padding(top = if (first) 4.dp else 0.dp, bottom = if (last) 8.dp else 0.dp)) {
+        if (color != null) OnBlock(color) { content() } else CompositionLocalProvider(LocalInCard provides true) { content() }
     }
 }
 

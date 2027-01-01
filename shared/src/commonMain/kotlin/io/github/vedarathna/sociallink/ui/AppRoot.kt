@@ -20,12 +20,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import kotlin.math.roundToInt
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Menu
-import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.outlined.WbSunny
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -110,7 +104,7 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
     SystemBars(dark, look.colors(dark).background)
     SocialLinkTheme(dark, look) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         // The outer box is there because a Surface makes what is directly in it as large as itself.
-        if (bar != null) Box(Modifier.zIndex(1f)) { Box(Modifier.fillMaxWidth().height(bar.height)) { bar.content() } }
+        if (bar != null) Box(Modifier.zIndex(1f)) { Box(Modifier.fillMaxWidth().height(bar.height)) { bar.content(bar) } }
         if (data == null || phone == null) return@Surface
         val rules = remember(data, today) { Rules(data, today) }
         val stack = rememberNavBackStack(keepRoutes, *start.toTypedArray())
@@ -175,7 +169,7 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     val scenes = remember(listDetail, large) { if (large) listOf(DialogSceneStrategy<NavKey>(), listDetail) else listOf(listDetail) }
     val beside by rememberUpdatedState(list)
     val opened = remember { NavEntryDecorator<NavKey> { entry ->
-        val margins = beside?.let { if (IS_LIST in entry.metadata) 32.dp to 12.dp else 12.dp to 32.dp }
+        val margins = beside?.let { if (IS_LIST in entry.metadata) 20.dp to 6.dp else 6.dp to 20.dp }
         CompositionLocalProvider(LocalPageOpened provides remember { PageOpened() }, LocalPageMargins provides margins) { entry.Content() }
     } }
     val form = DialogSceneStrategy.dialog(DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false))
@@ -188,7 +182,7 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     }
     CompositionLocalProvider(LocalBeside provides (list != null), LocalCloses provides (list != null && pages.getOrNull(pages.lastIndex - 1) == list)) { Row(Modifier.fillMaxSize().then(touches)) {
         if (large) SideBar(tab, due, phone, { nav.addMenuOpen = true }) { nav.tapTab(it.route) }
-        else if (wide) NavigationRail(Modifier.padding(top = titleBarHeight), containerColor = MaterialTheme.colorScheme.surfaceContainerLow, header = { Box(Modifier.padding(top = 12.dp)) { AddButton { nav.addMenuOpen = true } } }) {
+        else if (wide) NavigationRail(Modifier.padding(top = titleBarHeight), containerColor = MaterialTheme.colorScheme.background, header = { Box(Modifier.padding(top = 12.dp)) { AddButton { nav.addMenuOpen = true } } }) {
             Spacer(Modifier.height(12.dp))
             tabs.forEach { t -> NavigationRailItem(tab == t, { nav.tapTab(t.route) }, { Icon(if (tab == t) t.icon else t.plain, null) }, label = { Text(stringResource(t.label)) }) }
         }
@@ -280,26 +274,25 @@ private fun listUnder(pages: List<NavKey>): Route? = when (pages.last()) {
 /** The height of a tab in the side bar, with the gap to the next. */
 private val TabHeight = 52.dp
 
-/** The side bar of a large window: adding something, the four tabs, and whether everything is saved. */
+/** The side bar of a large window: the name, the four tabs, and at the bottom finding and adding someone. It has the colour of the page, so only the chosen tab stands out. */
 @Composable
 private fun SideBar(chosen: Tab, due: Int, phone: PhoneSettings, onAdd: () -> Unit, onPick: (Tab) -> Unit) {
     val app = LocalApp.current
     val nav = LocalNav.current
     val sync by app.repo.sync.collectAsState()
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.width(SideBarWidth).fillMaxHeight().background(colors.surfaceContainerLow).padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = titleBarHeight + 16.dp)) {
-        // A title bar of our own says the name already.
-        if (LocalTitleBar.current == null) Text(stringResource(Res.string.app_name), Modifier.padding(start = 12.dp, top = 12.dp, bottom = 20.dp), style = MaterialTheme.typography.titleLarge)
-        MainButton(stringResource(Res.string.add), onAdd, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add)
-        Spacer(Modifier.height(20.dp))
+    val title = LocalTitleBar.current
+    DisposableEffect(title) { title?.named = false; onDispose { title?.named = true } }
+    Column(Modifier.width(SideBarWidth).fillMaxHeight().padding(start = 16.dp, end = 4.dp, bottom = 20.dp, top = 16.dp)) {
+        Text(stringResource(Res.string.app_name), Modifier.width(140.dp).padding(start = 12.dp, top = maxOf(titleBarHeight - 16.dp, 8.dp), bottom = 24.dp), style = MaterialTheme.typography.headlineLarge.copy(fontSize = 30.sp, lineHeight = 32.sp))
         // The mark of the chosen tab moves to the next one.
         val at = animateFloatAsState(tabs.indexOf(chosen).toFloat(), if (lively) spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow) else snap(), label = "tab")
         Box {
-            Box(Modifier.offset { IntOffset(0, (at.value * TabHeight.toPx()).roundToInt()) }.fillMaxWidth().padding(vertical = 2.dp).height(TabHeight - 4.dp).clip(MaterialTheme.shapes.small).background(colors.primaryContainer))
+            Box(Modifier.offset { IntOffset(0, (at.value * TabHeight.toPx()).roundToInt()) }.fillMaxWidth().padding(vertical = 2.dp).height(TabHeight - 4.dp).clip(MaterialTheme.shapes.medium).background(colors.primary))
             Column { tabs.forEach { t ->
                 val on = t == chosen
-                val ink by animateColorAsState(if (on) colors.onPrimaryContainer else colors.onSurfaceVariant, tween(180), label = "tab text")
-                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(MaterialTheme.shapes.small)
+                val ink by animateColorAsState(if (on) colors.onPrimary else colors.onBackground, tween(180), label = "tab text")
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(MaterialTheme.shapes.medium)
                     .selectable(on, role = Role.Tab) { onPick(t) }.height(TabHeight - 4.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (on) t.icon else t.plain, null, tint = ink)
                     Text(stringResource(t.label), Modifier.weight(1f).padding(horizontal = 12.dp), color = ink, style = MaterialTheme.typography.labelLarge)
@@ -311,11 +304,21 @@ private fun SideBar(chosen: Tab, due: Int, phone: PhoneSettings, onAdd: () -> Un
         val problem = phone.signInAgain || sync.error != null
         Text(syncText(sync, phone), Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { nav.tab(Route.More); nav.open(Route.YourData) }.padding(12.dp),
             style = MaterialTheme.typography.bodyMedium, color = if (problem) colors.error else colors.onSurfaceVariant)
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(role = Role.Button) { nav.tab(Route.People); nav.searches++ }.height(TabHeight - 4.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Search, null)
+            Text(stringResource(Res.string.find_person), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.labelLarge)
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(colors.surfaceContainerLow).clickable(role = Role.Button, onClick = onAdd).height(TabHeight).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Add, null)
+            Text(stringResource(Res.string.add), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 
 @Composable
-private fun AddButton(onClick: () -> Unit) = FloatingActionButton(onClick, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary, elevation = FloatingActionButtonDefaults.elevation(2.dp, 2.dp, 2.dp, 3.dp)) {
+private fun AddButton(onClick: () -> Unit) = FloatingActionButton(onClick, shape = MaterialTheme.shapes.medium, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary, elevation = FloatingActionButtonDefaults.elevation(2.dp, 2.dp, 2.dp, 3.dp)) {
     Icon(Icons.Rounded.Add, stringResource(Res.string.add))
 }
 

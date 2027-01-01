@@ -2,13 +2,12 @@ package io.github.vedarathna.sociallink.ui.today
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.AppContainer
@@ -31,13 +30,13 @@ fun openRoute(item: TodayItem, person: Contact?): Route? = when (item) {
     else -> person?.let { Route.Person(it.id) }
 }
 
-private class Choice(val label: String, val icon: ImageVector = Icons.Rounded.Check, val run: () -> Unit)
+internal class Choice(val label: String, val icon: ImageVector = Icons.Rounded.Check, val run: () -> Unit)
 
 /** The actions for one thing: the button, and what is behind ⋮. */
-private class Acts(val main: Choice?, val menu: List<Choice>)
+internal class Acts(val main: Choice?, val menu: List<Choice>)
 
 @Composable
-private fun actsFor(item: TodayItem, person: Contact?): Acts {
+internal fun actsFor(item: TodayItem, person: Contact?): Acts {
     val nav = LocalNav.current
     val app: AppContainer = LocalApp.current
     fun act(block: suspend Actions.() -> Done) = app.run({ nav.say(it) }, block)
@@ -113,8 +112,10 @@ fun TodayRow(item: TodayItem, buttons: Boolean = true) {
     val title = itemTitle(data, item)
     val extra = itemExtra(data, item)
     val acts = if (buttons) actsFor(item, person) else Acts(null, emptyList())
-    Column((if (open == null) Modifier else Modifier.clickable(onClick = open)).fillMaxWidth().padding(start = 16.dp, end = 24.dp, top = 8.dp, bottom = 8.dp)) {
+    Column((if (open == null) Modifier else Modifier.clickable(onClick = open)).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            // With large text, and on a narrow phone, the words need the room more than the icon.
+            if (LocalDensity.current.fontScale <= 1.3f && windowWidth >= 340) { IconTile(itemIcon(item), color = person?.let { LocalRules.current.topCat(it).color }); Spacer(Modifier.width(12.dp)) }
             Column(Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Text(itemDetail(today, item), style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -127,8 +128,16 @@ fun TodayRow(item: TodayItem, buttons: Boolean = true) {
     }
 }
 
+/** What kind of thing it is, at the start of its row. */
+private fun itemIcon(item: TodayItem) = when (item) {
+    is TodayItem.Date -> Icons.Rounded.Cake
+    is TodayItem.Reminder -> Icons.Rounded.Alarm
+    is TodayItem.MissedCall -> Icons.AutoMirrored.Rounded.PhoneMissed
+    else -> Icons.Rounded.Event
+}
+
 @Composable
-private fun Menu(name: String, choices: List<Choice>) {
+internal fun Menu(name: String, choices: List<Choice>) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) { Icon(Icons.Rounded.MoreVert, stringResource(Res.string.more_for, name)) }

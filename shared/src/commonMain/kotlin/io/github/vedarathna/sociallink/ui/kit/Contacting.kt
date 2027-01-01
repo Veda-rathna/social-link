@@ -1,8 +1,5 @@
 package io.github.vedarathna.sociallink.ui.kit
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.runtime.Composable
 import io.github.vedarathna.sociallink.AppContainer
 import io.github.vedarathna.sociallink.data.Contact

@@ -7,8 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -168,7 +166,7 @@ fun EditPersonScreen(id: String?, scan: Boolean = false, card: ContactCard? = nu
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 rules.settings.catOrder.forEach { cat ->
                     val on = cat.key in f.cats
-                    PickChip(on, cat.label) {
+                    PickChip(on, cat.label, color = cat.color) {
                         if (!on) f = f.copy(cats = f.cats + cat.key) else if (f.cats.size > 1) f = f.copy(cats = f.cats - cat.key) else nav.say(text(Res.string.edit_one_category))
                     }
                 }

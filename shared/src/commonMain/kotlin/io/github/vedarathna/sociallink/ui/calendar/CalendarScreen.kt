@@ -15,10 +15,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -38,6 +34,7 @@ import io.github.vedarathna.sociallink.res.*
 import io.github.vedarathna.sociallink.data.PhoneEvent
 import io.github.vedarathna.sociallink.data.Snapshot
 import io.github.vedarathna.sociallink.rules.DateItem
+import io.github.vedarathna.sociallink.rules.Rules
 import io.github.vedarathna.sociallink.rules.nextOccurrence
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.today.ComingRow
@@ -58,11 +55,14 @@ private const val MIDDLE = PAGES / 2
 /** What one day of the grid shows. */
 private class Mark(var dates: Int = 0, var events: Int = 0, var open: Int = 0, var phone: Int = 0) {
     /** Short titles with their kind, for days large enough to write them in. */
-    val names = mutableListOf<Pair<Kind, String>>()
+    val names = mutableListOf<Title>()
+    /** The colour of the group of whoever has a birthday or another day. */
+    val color get() = names.firstOrNull { it.kind == Kind.DATE }?.color
 }
+private class Title(val kind: Kind, val text: String, val color: Color? = null)
 private enum class Kind { DATE, EVENT, OPEN, PHONE }
 
-private fun monthMarks(data: Snapshot, phone: List<PhoneEvent>, month: YearMonth, today: LocalDate): Map<Int, Mark> {
+private fun monthMarks(data: Snapshot, rules: Rules, phone: List<PhoneEvent>, month: YearMonth, today: LocalDate): Map<Int, Mark> {
     val out = HashMap<Int, Mark>()
     fun at(d: LocalDate) = out.getOrPut(d.day) { Mark() }
     val start = month.firstDay
@@ -71,17 +71,17 @@ private fun monthMarks(data: Snapshot, phone: List<PhoneEvent>, month: YearMonth
         val m = s.date.month.number
         if (m != month.month.number && !(m == 2 && month.month.number == 3)) continue
         val on = nextOccurrence(s.date, start)
-        if (on.inMonth == month) at(on).apply { dates++; names += Kind.DATE to c.first }
+        if (on.inMonth == month) at(on).apply { dates++; names += Title(Kind.DATE, c.first, rules.topCat(c).color) }
     }
     for (e in data.events.sortedBy { it.time }) {
         val d = e.date ?: continue
         if (d.inMonth != month) continue
-        if (d < today && (e.status == "" || e.status == "missed")) at(d).apply { open++; names += Kind.OPEN to e.title }
-        else at(d).apply { events++; names += Kind.EVENT to e.title }
+        if (d < today && (e.status == "" || e.status == "missed")) at(d).apply { open++; names += Title(Kind.OPEN, e.title) }
+        else at(d).apply { events++; names += Title(Kind.EVENT, e.title, e.people.firstNotNullOfOrNull { data.contact(it) }?.let { rules.topCat(it).color }) }
     }
     for (e in phone) {
         var d = maxOf(e.start, start)
-        while (d <= e.end && d.inMonth == month) { at(d).apply { this.phone++; names += Kind.PHONE to e.title }; d = d.plusDays(1) }
+        while (d <= e.end && d.inMonth == month) { at(d).apply { this.phone++; names += Title(Kind.PHONE, e.title) }; d = d.plusDays(1) }
     }
     return out
 }
@@ -178,8 +178,9 @@ private fun MonthHeader(month: YearMonth, away: Boolean, onToday: () -> Unit, on
 @Composable
 private fun MonthGrid(month: YearMonth, phone: List<PhoneEvent>, selected: LocalDate, onPick: (LocalDate) -> Unit) {
     val data = LocalData.current
-    val today = LocalRules.current.today
-    val marks = remember(data, phone, month, today) { monthMarks(data, phone, month, today) }
+    val rules = LocalRules.current
+    val today = rules.today
+    val marks = remember(rules, phone, month) { monthMarks(data, rules, phone, month, today) }
     val first = firstDayOfWeek()
     val lead = (month.firstDay.dayOfWeek.ordinal - first.ordinal + 7) % 7
     val weeks = (lead + month.numberOfDays + 6) / 7
@@ -245,7 +246,7 @@ private fun LargeDay(day: LocalDate, mark: Mark?, selected: Boolean, today: Bool
         }
         if (mark != null && written) Titles(mark.names, high - round - 10.dp)
         else if (mark != null) Row(Modifier.padding(top = 2.dp).height(6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            if (mark.dates > 0) Dot(colorOf(Kind.DATE))
+            if (mark.dates > 0) Dot(mark.color ?: colorOf(Kind.DATE))
             if (mark.events > 0) Dot(colorOf(Kind.EVENT))
             if (mark.open > 0) Dot(colorOf(Kind.OPEN))
             if (mark.phone > 0) Dot(colorOf(Kind.PHONE))
@@ -255,14 +256,16 @@ private fun LargeDay(day: LocalDate, mark: Mark?, selected: Boolean, today: Bool
 
 /** As many titles as fit in [room], then how many more there are. */
 @Composable
-private fun Titles(names: List<Pair<Kind, String>>, room: Dp) {
+private fun Titles(names: List<Title>, room: Dp) {
     val style = MaterialTheme.typography.labelMedium
     val line = with(LocalDensity.current) { style.lineHeight.toDp() } + 2.dp
     val fit = (room / line).toInt().coerceAtLeast(1)
     val shown = if (names.size <= fit) names else names.take(fit - 1)
     val noTitle = stringResource(Res.string.gcal_no_title)
-    for ((kind, name) in shown) Text(name.ifEmpty { noTitle }, Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraSmall).background(colorOf(kind).copy(alpha = 0.18f)).padding(horizontal = 4.dp).clearAndSetSemantics {},
-        style = style, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+    val colors = MaterialTheme.colorScheme
+    // In the colour of the person's group. What still waits for an answer is dark, as everywhere.
+    for (t in shown) Text(t.text.ifEmpty { noTitle }, Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraSmall).background(if (t.kind == Kind.OPEN) colors.primary else t.color ?: colors.surfaceContainerHighest).padding(horizontal = 6.dp).clearAndSetSemantics {},
+        style = style, color = if (t.kind == Kind.OPEN) colors.onPrimary else if (t.color != null) BlockInk else colors.onSurface, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     if (shown.size < names.size) Text("+" + (names.size - shown.size), Modifier.clearAndSetSemantics {}, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
 }
 
@@ -276,8 +279,10 @@ private fun colorOf(kind: Kind) = when (kind) {
 private fun DayCell(day: LocalDate, mark: Mark?, selected: Boolean, today: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val said = saidOf(day, mark, today)
-    val fill by animateColorAsState(if (selected) colors.primary else if (today) colors.primaryContainer else colors.primaryContainer.copy(alpha = 0f), tween(180), label = "day")
-    val ink by animateColorAsState(if (selected) colors.onPrimary else if (today) colors.onPrimaryContainer else colors.onBackground, tween(180), label = "day text")
+    // A birthday gives its day the colour of the person's group.
+    val block = mark?.color
+    val fill by animateColorAsState(if (selected) colors.primary else block ?: if (today) colors.primaryContainer else colors.primaryContainer.copy(alpha = 0f), tween(180), label = "day")
+    val ink by animateColorAsState(if (selected) colors.onPrimary else if (block != null) BlockInk else if (today) colors.onPrimaryContainer else colors.onBackground, tween(180), label = "day text")
     Column(
         modifier.padding(2.dp).clip(MaterialTheme.shapes.medium).background(fill).selectable(selected, onClick = onClick).heightIn(min = 48.dp).padding(vertical = 4.dp).semantics { contentDescription = said },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -285,10 +290,10 @@ private fun DayCell(day: LocalDate, mark: Mark?, selected: Boolean, today: Boole
         Text(day.day.toString(), Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleMedium, color = ink, maxLines = 1, softWrap = false)
         Row(Modifier.height(6.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             if (mark != null) {
-                if (mark.dates > 0) Dot(if (selected || today) ink else colors.tertiary)
-                if (mark.events > 0) Dot(if (selected || today) ink else colors.primary)
-                if (mark.open > 0) Dot(if (selected || today) ink else colors.error)
-                if (mark.phone > 0) Dot(if (selected || today) ink else colors.outline)
+                if (mark.dates > 0 && selected) Dot(block ?: ink)
+                if (mark.events > 0) Dot(if (selected || today || block != null) ink else colors.primary)
+                if (mark.open > 0) Dot(if (selected || today || block != null) ink else colors.error)
+                if (mark.phone > 0) Dot(if (selected || today || block != null) ink else colors.outline)
             }
         }
     }
@@ -320,7 +325,7 @@ private fun LazyListScope.dayItems(day: LocalDate, dates: List<DateItem>, events
             years != null -> pluralStringResource(Res.plurals.cal_years, years, d.date.label, years)
             else -> d.date.label
         }
-        ItemRow(d.contact.name, detail = detail, onClick = { nav.open(Route.Person(d.contact.id)) }, trailing = photoOf(d.contact))
+        ItemRow(d.contact.name, detail = detail, onClick = { nav.open(Route.Person(d.contact.id)) }, leading = { IconTile(if (d.isBirthday) Icons.Rounded.Cake else Icons.Rounded.Celebration, color = LocalRules.current.topCat(d.contact).color) }, trailing = photoOf(d.contact))
     }
 }
 
@@ -342,6 +347,7 @@ internal fun EventRow(e: io.github.vedarathna.sociallink.data.Event, showDate: B
     Column(Modifier.fillMaxWidth()) {
         ItemRow(
             e.title, detail = line.ifEmpty { who }, more = if (line.isEmpty()) "" else who, onClick = { nav.open(Route.EditEvent(e.id)) },
+            leading = { IconTile(if (e.reminder) Icons.Rounded.Alarm else Icons.Rounded.Event, color = e.people.firstNotNullOfOrNull { data.contact(it) }?.let { LocalRules.current.topCat(it).color }) },
         )
         if (unanswered) FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(Res.string.cal_did_it_happen), Modifier.fillMaxWidth().padding(bottom = 8.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.tertiary)
