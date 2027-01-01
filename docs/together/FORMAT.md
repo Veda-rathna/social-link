@@ -1,6 +1,6 @@
 # Shared format 1: Social Link and Lifora
 
-Status: draft of 1 January 2027, for the prototype. Nothing uses it yet. Both apps must follow this file, and a change here is made for both at once.
+Status: draft of 1 January 2027, for the prototype. Social Link Test uses it. Both apps must follow this file, and a change here is made for both at once.
 
 Confirmed by the owner on 1 January 2027: money is changed only in Lifora, only Social Link rings for birthdays, and the shared folder is visible in Google Drive.
 
@@ -50,7 +50,7 @@ Lists: Social Link has `people`, `reminders`, `events`, `joined`. Lifora has `ta
 
 - `people`: `id`, `name`, `nick`?, `birthday`?. A birthday is `1991-02-10`, or `--02-10` without a year. Social Link keeps unknown years as 1900 or 1896. Those never go into the file.
 - `joined`: `{ "from", "to" }` for two entries that were made one. Lifora moves its links from `from` to `to`. Kept for a year.
-- `reminders`: `id`, `title`, `people`, `date`, `time`?, `done`.
+- `reminders`: `id`, `title`, `people`, `date`, `time`?, `done`. Done ones stay until 30 days after their date.
 - `events`: `id`, `title`, `people`, `date`, `time`?, `place`?. From 30 days ago to 180 days ahead.
 - Without a person, a reminder or event is left out. The user's own id `me` is never sent.
 

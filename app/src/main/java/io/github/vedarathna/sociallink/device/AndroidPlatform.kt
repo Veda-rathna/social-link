@@ -24,6 +24,7 @@ import io.github.vedarathna.sociallink.platform.Pickers
 import io.github.vedarathna.sociallink.platform.Platform
 import io.github.vedarathna.sociallink.platform.Reminders
 import io.github.vedarathna.sociallink.platform.SettingsPage
+import io.github.vedarathna.sociallink.platform.Tie
 import io.github.vedarathna.sociallink.work.Background
 import io.github.vedarathna.sociallink.work.Notifications
 import java.util.Locale
@@ -36,6 +37,7 @@ class AndroidPlatform(
     override val contacts: PhoneBook = AndroidContacts(context),
     override val calendar: PhoneCalendar = AndroidCalendar(context),
     override val features: Features = Features(contactsPicker = Build.VERSION.SDK_INT >= 37),
+    override val tie: Tie? = if (BuildConfig.TOGETHER) Tie.TEST else null,
 ) : Platform {
     override val version: String = BuildConfig.VERSION_NAME
     override val country: String get() = context.getSystemService(TelephonyManager::class.java)?.simCountryIso?.ifEmpty { null } ?: Locale.getDefault().country

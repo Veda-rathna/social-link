@@ -24,6 +24,8 @@ interface Platform {
     val calendar: PhoneCalendar
     val pickers: Pickers
     val reminders: Reminders
+    /** How this version works together with Lifora. Null = it does not, and no screen mentions it. */
+    val tie: Tie? get() = null
 
     /**
      * Opens an address in another app: "tel:...", "mailto:...", or "https://wa.me/...". False when nothing can open it.
@@ -40,6 +42,11 @@ interface Platform {
     val switches: List<DeviceSwitch> get() = emptyList()
     /** The person clears this device: files that the app keeps beside its data go too. */
     suspend fun clear() {}
+}
+
+/** The names for working together with Lifora, see docs/together/FORMAT.md. */
+class Tie(val folder: String, /** Only with the test version of Lifora. */ val test: Boolean, /** What links to Lifora begin with. */ val lifora: String) {
+    companion object { val TEST = Tie("Social Link and Lifora (test)", true, "lifora-test") }
 }
 
 /** Lets the device check who is holding it. [confirm] is false when it could not, or when the person closed the question. */

@@ -139,7 +139,10 @@ fun PeopleScreen() {
         }
         if (count == 0) {
             Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-                EmptyState(Icons.Rounded.People, stringResource(Res.string.people_empty_title), stringResource(Res.string.people_empty_text), Modifier.widthIn(max = MaxContentWidth), stringResource(Res.string.people_add), more = stringResource(Res.string.import_title), onMore = { nav.open(Route.ImportContacts) }) { nav.open(Route.EditPerson()) }
+                if (app.together != null) Column(Modifier.widthIn(max = MaxContentWidth), horizontalAlignment = Alignment.CenterHorizontally) {
+                    EmptyState(Icons.Rounded.People, stringResource(Res.string.people_empty_title), stringResource(Res.string.people_empty_text), action = stringResource(Res.string.people_add), more = stringResource(Res.string.import_title), onMore = { nav.open(Route.ImportContacts) }) { nav.open(Route.EditPerson()) }
+                    TextButton({ nav.open(Route.Together()) }) { Text(stringResource(Res.string.tie_offer)) }
+                } else EmptyState(Icons.Rounded.People, stringResource(Res.string.people_empty_title), stringResource(Res.string.people_empty_text), Modifier.widthIn(max = MaxContentWidth), stringResource(Res.string.people_add), more = stringResource(Res.string.import_title), onMore = { nav.open(Route.ImportContacts) }) { nav.open(Route.EditPerson()) }
             }
             return@Page
         }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Social Link Test</string>
+    <string name="widget_name">Today (test)</string>
+    <color name="icon_background">#B4540A</color>
+</resources>

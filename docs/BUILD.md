@@ -27,6 +27,16 @@ Keep the key outside this repository. Its alias must be `sociallink`.
 
 `-PsmallFile` leaves out the parts that only emulators need. Phones only accept an update that is signed with the same key, so keep the key and its password safe.
 
+## Test version with Lifora
+
+```bash
+./gradlew :app:assembleLab -PsmallFile -PkeyFile=/path/to/key.jks -PkeyPassword=...
+```
+
+Makes "Social Link Test", which stands beside the normal app with its own data, see [together/FORMAT.md](together/FORMAT.md). Never publish it. To connect Google it needs its own Google Cloud project,
+"Social Link Test", with the Google Drive API and the Google Picker API switched on, the scopes `drive.appdata` and `drive.file`, and a client of type Android: package name
+`io.github.vedarathna.sociallink.test` and the SHA-1 of the key, see [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md).
+
 ## Tests
 
 ```bash

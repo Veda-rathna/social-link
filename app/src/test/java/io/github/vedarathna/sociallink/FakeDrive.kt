@@ -30,6 +30,27 @@ class FakeDrive : Interceptor {
     /** Runs once, just before a file is stored: another phone being faster, or an edit during the sync. */
     @Volatile var before: (() -> Unit)? = null
     val badTokens = HashSet<String>()
+
+    /** A file outside the hidden folder. [open] = the apps that may see it: those that made it, or for which the person picked it. */
+    class Visible(val name: String, val open: HashSet<String>, var text: String = "", var trashed: Boolean = false, var writes: Int = 0) { val sum get() = text.hashCode().toString() + text.length }
+    val visible = LinkedHashMap<String, Visible>()
+    /** Calls for the visible files. The token says which app is asking. */
+    private fun shared(chain: Interceptor.Chain, app: String): Response {
+        val r = chain.request(); val u = r.url
+        val body = r.body?.let { b -> Buffer().also { b.writeTo(it) }.readUtf8() }.orEmpty()
+        if (r.method == "POST") {
+            val m = AppJson.parseToJsonElement(body).jsonObject
+            m["parents"]?.let { p -> check(visible.values.any { it.name.startsWith("Social Link and Lifora") }) { "no folder $p" } }
+            val id = "visible${visible.size + 1}"; visible[id] = Visible(m["name"]!!.jsonPrimitive.content, hashSetOf(app))
+            return chain.say("""{"id":"$id"}""")
+        }
+        val f = visible[u.pathSegments.last()]?.takeIf { app in it.open } ?: return chain.say("""{"error":{"code":404,"errors":[{"reason":"notFound"}]}}""", 404)
+        return when {
+            r.method == "PATCH" -> { check(u.encodedPath.startsWith("/upload/")); f.text = body; f.writes++; chain.say("""{"md5Checksum":"${f.sum}"}""") }
+            u.queryParameter("alt") == "media" -> chain.say(f.text)
+            else -> chain.say("""{"size":"${f.text.length}","md5Checksum":"${f.sum}","trashed":${f.trashed}}""")
+        }
+    }
     var uploads = 0; private set
     private var n = 0
 
@@ -47,6 +68,7 @@ class FakeDrive : Interceptor {
         if (offline) throw IOException("offline")
         refuse?.let { (code, body) -> return chain.say(body, code) }
         if (r.header("Authorization")!!.removePrefix("Bearer ") in badTokens) return chain.say("""{"error":{"code":401,"errors":[{"reason":"authError"}]}}""", 401)
+        r.header("Authorization")!!.removePrefix("Bearer files:").takeIf { "files:" in r.header("Authorization")!! }?.let { return synchronized(this) { shared(chain, it) } }
         if (u.encodedPath == "/upload/drive/v3/files") { before?.let { before = null; it() }; return synchronized(this) { create(chain) } }
         return synchronized(this) {
             val id = u.encodedPath.removePrefix("/drive/v3/files").removePrefix("/")
@@ -93,6 +115,12 @@ class FakeGoogle : GoogleAccess {
     var askedFor: String? = null
     override suspend fun connect(email: String?): String { askedFor = email; problem?.let { throw it }; return token }
     override suspend fun token(email: String): String { problem?.let { throw it }; return token }
+    /** With [drive], the person agrees to share files, and picks those in [picks] on Google's page. */
+    var drive: FakeDrive? = null
+    var picks: (List<String>) -> List<String> = { it }
+    var filesAllowed = false
+    override suspend fun fileToken(email: String): String { if (!filesAllowed) throw NetError.signIn(); return "files:social-link" }
+    override suspend fun allowFiles(email: String, files: List<String>): List<String> { problem?.let { throw it }; filesAllowed = true; return picks(files).onEach { drive!!.visible[it]?.open?.add("social-link") } }
     override suspend fun forget(token: String) { forgotten += token; if (this.token == token) this.token = token + "+" }
 }
 
