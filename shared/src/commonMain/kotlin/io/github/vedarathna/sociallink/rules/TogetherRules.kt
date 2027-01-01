@@ -40,9 +40,12 @@ fun socialLinkFile(s: Snapshot, c: Connection, test: Boolean, basis: Int, writte
     val meetings = s.events.filter { e -> own(e.id) && e.date != null && e.title.isNotBlank() && e.people.any { it in known } }.sortedBy { it.id }
     val reminders = meetings.filter { it.reminder && (it.status.isEmpty() || it.date!! >= today.plusDays(-30)) }
     val events = meetings.filter { !it.reminder && it.status != "skipped" && it.date!! in today.plusDays(-30)..today.plusDays(180) }
+    val joined = s.joined.associate { it.str("from") to it.str("to") }
+    /** Who a person was joined into, past any sample person in between, who must not be named. */
+    fun end(id: String): String { var p = id; repeat(20) { if (own(p)) return p; p = joined[p] ?: return p }; return p }
     return head.edit(
         "people" to people.map { p -> obj("id" to p.id, "name" to p.name.trim().take(MAX_NAME), "nick" to p.nick.trim().take(MAX_NAME).ifEmpty { null }, "birthday" to if (c.birthdays) p.birthday?.let(::birthdayText) else null) },
-        "joined" to s.joined.filter { it.age("at", now) < 365 }.sortedBy { it.str("id") }.map { obj("from" to it.str("from"), "to" to it.str("to")) },
+        "joined" to s.joined.filter { it.age("at", now) < 365 && own(it.str("from")) && own(end(it.str("to"))) }.sortedBy { it.str("id") }.map { obj("from" to it.str("from"), "to" to end(it.str("to"))) },
         "reminders" to if (!c.reminders) null else reminders.take(MAX_LIST).map { e -> obj("id" to e.id, "title" to e.title.trim().take(MAX_NAME), "people" to e.people.filter { it in known }, "date" to e.date, "time" to e.time.ifEmpty { null }, "done" to e.status.isNotEmpty()) },
         "events" to if (!c.events) null else events.take(MAX_LIST).map { e -> obj("id" to e.id, "title" to e.title.trim().take(MAX_NAME), "people" to e.people.filter { it in known }, "date" to e.date, "time" to e.time.ifEmpty { null }, "place" to e.place.trim().take(MAX_NAME).ifEmpty { null }) },
         "requests" to s.requests.sortedWith(compareBy({ it.str("at") }, { it.str("id") })).map { r -> obj("id" to r.str("id"), "at" to r.str("at"), "do" to r.str("do"), "of" to r.str("of"), "date" to r["date"], "person" to r["person"]) },
