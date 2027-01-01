@@ -1,6 +1,6 @@
 # Handover
 
-Everything a new developer, or a new Claude account, needs to continue Social Link. Written on 1 January 2027, for version 0.14.0.
+Everything a new developer, or a new Claude account, needs to continue Social Link. Written on 1 January 2027, for version 0.14.1.
 
 Start here, then read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing code and [docs/BUILD.md](docs/BUILD.md) before building.
 
@@ -8,7 +8,7 @@ Start here, then read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changi
 
 Social Link is a personal contact app for Android, Windows, Linux, Mac and iPhone. It shows who to call today, and keeps birthdays, notes, call logs, circles and a family tree. There is no account and no server. Data stays on the device, with an optional copy in the user's own Google Drive.
 
-- **Newest version:** [0.14.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.14.0), for all five systems. What is new is in [its notes](docs/releases/v0.14.0.md).
+- **Newest version:** [0.14.1](https://github.com/Veda-rathna/social-link/releases/tag/v0.14.1), for all five systems. What is new is in [its notes](docs/releases/v0.14.1.md).
 - **Code:** all finished work is in `main`. The older `claude/...` branches hold nothing that is missing there, so start new work from `main`.
 - **Checks:** all tests pass, and every system was built and started on GitHub's machines before the release.
 - **In progress:** nothing is half built.
@@ -16,7 +16,7 @@ Social Link is a personal contact app for Android, Windows, Linux, Mac and iPhon
 
 | System | State | Never tried |
 | :-- | :-- | :-- |
-| Android | 374 tests pass, signed file | 0.14.0 on a real phone |
+| Android | 377 tests pass, signed file | 0.14.1 on a real phone |
 | Windows, Linux | Installed, opened and pictured on GitHub's machines | By hand on a real computer |
 | Mac (Apple chip) | The same | By hand on a real computer |
 | iPhone (iOS 17+) | Opens on all main screens in the simulator, unsigned file released | On a real iPhone |
