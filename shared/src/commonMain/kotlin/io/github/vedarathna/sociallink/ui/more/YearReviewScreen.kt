@@ -3,8 +3,6 @@ package io.github.vedarathna.sociallink.ui.more
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.ui.Alignment
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,14 +26,14 @@ fun YearReviewScreen(start: Int) {
     var year by rememberSaveable { mutableStateOf(start) }
     val r = remember(data, year) { yearReview(data, year, today) }
     @Composable fun people(title: org.jetbrains.compose.resources.StringResource, list: List<Contact>, detail: @Composable (Contact) -> String?) {
-        if (list.isNotEmpty()) TitledPanel(stringResource(title)) { list.forEach { c -> ItemRow(c.name, detail = detail(c), onClick = { nav.open(Route.Person(c.id)) }, trailing = photoOf(c)) } }
+        if (list.isNotEmpty()) TitledPanel(stringResource(title)) { list.forEach { c -> PersonBar(c, detail = detail(c), plain = true) { nav.open(Route.Person(c.id)) } } }
     }
     val title = stringResource(Res.string.year_title)
     val choose: @Composable () -> Unit = { if (years.size > 1) Choices(years, year, { it.toString() }, { year = it }, Modifier.padding(bottom = 8.dp)) }
     val sums: LazyListScope.() -> Unit = {
         item {
-            Panel(Modifier.padding(bottom = CardGap)) {
-                Text(pluralStringResource(Res.plurals.year_talks, r.talks, r.talks), style = MaterialTheme.typography.headlineMedium)
+            SolidBlock(Modifier.padding(bottom = CardGap)) {
+                Text(pluralStringResource(Res.plurals.year_talks, r.talks, r.talks), style = MaterialTheme.typography.displayLarge)
                 Text(pluralStringResource(Res.plurals.year_people, r.people, r.people), style = MaterialTheme.typography.titleMedium)
                 val more = listOfNotNull(
                     r.busiest?.let { stringResource(Res.string.year_busiest, formatDate(LocalDate(year, it, 1), "LLLL")) },

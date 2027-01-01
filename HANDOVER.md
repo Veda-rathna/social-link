@@ -11,8 +11,8 @@ Social Link is a personal contact app for Android, Windows, Linux, Mac and iPhon
 - **Released:** [0.13.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.13.0), for all five systems. What is new is in [its notes](docs/releases/v0.13.0.md).
 - **Code:** all finished work is in `main`. The older `claude/...` branches hold nothing that is missing there, so start new work from `main`.
 - **Checks:** all tests pass, and every system was built and started on GitHub's machines before the release.
-- **In progress:** nothing is half built.
-- **Not released yet:** logging a talk from one sentence, importing a list such as LinkedIn's, and saving the family tree as a picture or PDF (#7). They were merged while 0.13.0 was being built, so they are in `main` but not in 0.13.0.
+- **In progress:** nothing is half built. The iPhone pictures in the README still show the old look until they are taken again on a Mac at GitHub.
+- **Not released yet:** logging a talk from one sentence, importing a list such as LinkedIn's, and saving the family tree as a picture or PDF (#7). They were merged while 0.13.0 was being built, so they are in `main` but not in 0.13.0. The "Colour blocks" look is also newer than 0.13.0.
 
 | System | State | Never tried |
 | :-- | :-- | :-- |
@@ -52,8 +52,8 @@ These are settled. Ask before changing them.
 
 - **No database and no server.** Only the device, and the user's own Google Drive (hidden app folder).
 - **The website is a separate product.** An older web version exists in another repository. Do not link to it or mention it in the app or README, and never push its code here. The one tie left is `data/OldAccount.kt`, which reads the old account once after an update from 0.10. It can go in a later version, with `OLD_SERVER` in `app/build.gradle.kts`.
-- **The look is "name bars".** Each person is a bar that fills as days pass, in light and dark. It should feel like a finished Play Store app for everyday use: uncluttered, no gimmicks.
-- **The "time to call" colour follows the theme.** Only Forest uses orange.
+- **The look is "Colour blocks"**, chosen from four pictures on 1 January 2027 in place of "name bars", which felt too plain. Each group of people has its own colour, and large numbers show the days since a talk. It should feel like a finished Play Store app for everyday use: uncluttered, no gimmicks.
+- **Themes change the page, not the groups.** The colours of the groups are the same in every theme.
 - **Photos are optional**, and sit at the end of a row so that names line up.
 - **The family tree looks like a family tree, not a graph**: portraits, name plates, branches and leaves.
 - **Good spacing on large windows.** The rules are in `ui/kit/Wide.kt`. The phone layout must not change with them.

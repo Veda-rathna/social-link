@@ -74,6 +74,6 @@ class TodayTest : ScreenTest() {
         rule.onNodeWithContentDescription("More options for Selvi Raman").performClick(); rule.waitForIdle(); rule.onAllNodesWithText("Done").onLast().performClick()
         settle()
         assertTrue(data().reminderState("selvi|bday|2026")!!.done)
-        rule.onNodeWithText("Birthday today", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Selvi Raman turns", substring = true).assertDoesNotExist()
     }
 }

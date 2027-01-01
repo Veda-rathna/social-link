@@ -1,12 +1,5 @@
 package io.github.vedarathna.sociallink.ui.kit
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Chat
-import androidx.compose.material.icons.automirrored.rounded.PhoneMissed
-import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.runtime.Composable
 import io.github.vedarathna.sociallink.res.*
 import io.github.vedarathna.sociallink.time.*

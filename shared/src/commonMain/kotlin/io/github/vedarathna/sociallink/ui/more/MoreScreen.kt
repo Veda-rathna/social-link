@@ -11,10 +11,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.HelpOutline
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,10 +32,19 @@ import io.github.vedarathna.sociallink.ui.theme.Look
 import kotlinx.datetime.LocalTime
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import androidx.compose.ui.graphics.Color
+import io.github.vedarathna.sociallink.data.Cat
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
+
+/** The colour of the icons in a part of the menu. */
+private val LocalTile = compositionLocalOf<Color?> { null }
+
+@Composable
+private fun Section(title: StringResource, color: Color, content: @Composable () -> Unit) =
+    TitledPanel(stringResource(title)) { CompositionLocalProvider(LocalTile provides color, content = content) }
 
 @Composable
 fun MoreScreen() {
@@ -56,7 +61,7 @@ fun MoreScreen() {
     if (wiping) WipeSheet { wiping = false }
     if (code) CodeSheet { code = false }
     val people: @Composable () -> Unit = {
-        TitledPanel(stringResource(Res.string.more_people)) {
+        Section(Res.string.more_people, Cat.FRIEND.color) {
             val n = data.circles.size
             val family = remember(data) { Family.of(data).members.size - 1 }
             Entry(Icons.Rounded.AccountTree, Res.string.family_title, if (family == 0) stringResource(Res.string.family_detail) else pluralStringResource(Res.plurals.people_count_plain, family, family)) { nav.open(Route.FamilyTree()) }
@@ -71,7 +76,7 @@ fun MoreScreen() {
         }
     }
     val settings: @Composable () -> Unit = {
-        TitledPanel(stringResource(Res.string.more_settings)) {
+        Section(Res.string.more_settings, Cat.COLLEGE.color) {
             val value = if (phone.remindersOn) clockTime(LocalTime(phone.summaryMinute / 60, phone.summaryMinute % 60)) else stringResource(Res.string.more_off)
             Entry(Icons.Rounded.Notifications, Res.string.more_reminders, value, open = Route.ReminderSettings)
             Entry(Icons.Rounded.Palette, Res.string.look_title, stringResource(Look.of(phone.look).label) + ", " + stringResource((modes.find { it.first == phone.theme } ?: modes[0]).second).lowercase(), open = Route.Appearance)
@@ -83,7 +88,7 @@ fun MoreScreen() {
         }
     }
     val yours: @Composable () -> Unit = {
-        TitledPanel(stringResource(Res.string.data_title)) {
+        Section(Res.string.data_title, Cat.SCHOOL.color) {
             Entry(Icons.Rounded.CloudDone.takeIf { phone.google.isNotEmpty() && !phone.signInAgain } ?: Icons.Rounded.CloudOff, Res.string.data_screen, if (phone.signInAgain) stringResource(Res.string.drive_again) else phone.google.ifEmpty { stringResource(Res.string.drive_off) }, open = Route.YourData)
             val loaded = data.hasSample
             Entry(if (loaded) Icons.Rounded.CleaningServices else Icons.Rounded.AutoAwesome, if (loaded) Res.string.sample_remove else Res.string.sample_add, stringResource(if (loaded) Res.string.sample_remove_detail else Res.string.sample_off)) { sample = true }
@@ -92,7 +97,7 @@ fun MoreScreen() {
         }
     }
     val help: @Composable () -> Unit = {
-        TitledPanel(stringResource(Res.string.more_help_title)) {
+        Section(Res.string.more_help_title, Cat.CLOSE.color) {
             Entry(Icons.AutoMirrored.Rounded.HelpOutline, Res.string.more_help, null, open = Route.Help)
             Entry(Icons.Rounded.SupportAgent, Res.string.support_title, stringResource(Res.string.support_detail)) { if (!contactSupport(app.platform)) nav.say(text(Res.string.no_app)) }
             Entry(Icons.Rounded.Info, Res.string.more_about, null, open = Route.About)
@@ -157,7 +162,7 @@ private fun Entry(icon: ImageVector, title: StringResource, detail: String?, ope
     val nav = LocalNav.current
     val on = open != null && LocalBeside.current && nav.isOpen(open)
     val fill by animateColorAsState(if (on) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0f), tween(180), label = "chosen")
-    ItemRow(stringResource(title), Modifier.drawBehind { val side = 8.dp.toPx(); drawRoundRect(fill, Offset(side, 0f), Size(size.width - side * 2, size.height), CornerRadius(12.dp.toPx())) }.semantics { if (on) selected = true }, detail = detail, onClick = { if (open != null) nav.openFrom(Route.More, open) else onClick() }, leading = { IconTile(icon) },
+    ItemRow(stringResource(title), Modifier.drawBehind { val side = 8.dp.toPx(); drawRoundRect(fill, Offset(side, 0f), Size(size.width - side * 2, size.height), CornerRadius(12.dp.toPx())) }.semantics { if (on) selected = true }, detail = detail, onClick = { if (open != null) nav.openFrom(Route.More, open) else onClick() }, leading = { IconTile(icon, color = LocalTile.current) },
         trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
 }
 

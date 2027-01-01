@@ -89,7 +89,7 @@ class PeopleTest {
     @Test fun aPersonOpensBesideTheListAndClosesAgain() = window(1915, 1000) {
         // With nobody open the groups are next to each other.
         fun card(name: String) = onAllNodesWithText(name, substring = true).onFirst().fetchSemanticsNode().boundsInRoot
-        assertTrue(card("Sanjay Rao").left > card("Geetha Senthil").right)
+        assertTrue(card("Harini Suresh").left > card("Geetha Senthil").right)
         click("Divya Krishnan")
         assertEquals(1, onAllNodes(isSelected() and hasText("Divya Krishnan")).fetchSemanticsNodes().size)
         // Now they are one list, scrolled to the open person.
@@ -97,7 +97,7 @@ class PeopleTest {
         onNodeWithContentDescription("Close").performClick()
         waitForIdle()
         assertEquals(0, onAllNodes(isSelected() and hasText("Divya Krishnan")).fetchSemanticsNodes().size)
-        assertTrue(card("Sanjay Rao").left > card("Geetha Senthil").right)
+        assertTrue(card("Harini Suresh").left > card("Geetha Senthil").right)
     }
 
     @Test fun theNextSettingTakesThePlaceOfTheOpenOne() = window(1240, 1000, start = listOf(Route.Today, Route.More)) {

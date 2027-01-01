@@ -6,11 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -147,7 +142,7 @@ fun CategorySettingsScreen() {
         item { PausePanel() }
         cardItems("cat", order, { it.key }) { c ->
             val i = order.indexOf(c)
-            ItemRow(c.label, detail = keepText(settings.keepDays(c)), onClick = { editing = c.key },
+            ItemRow(c.label, detail = keepText(settings.keepDays(c)), onClick = { editing = c.key }, leading = { IconTile(Icons.Rounded.Label, color = c.color) },
                 trailing = {
                     Row {
                         IconButton({ move(i, i - 1) }, enabled = i > 0) { Icon(Icons.Rounded.KeyboardArrowUp, stringResource(Res.string.cat_up, c.label)) }

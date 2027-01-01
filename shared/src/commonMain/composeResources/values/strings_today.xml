@@ -88,6 +88,12 @@
     <string name="bar_time_to_call">Time to call</string>
     <string name="bar_fine">Still has time</string>
     <plurals name="things"><item quantity="one">%1$d thing</item><item quantity="other">%1$d things</item></plurals>
+    <!-- The large card for a day that is today -->
+    <plurals name="hero_turns"><item quantity="one">%2$s turns %1$d today</item><item quantity="other">%2$s turns %1$d today</item></plurals>
+    <string name="hero_birthday">It is %1$s’s birthday today</string>
+    <plurals name="hero_years"><item quantity="one">%2$s: %1$d year today</item><item quantity="other">%2$s: %1$d years today</item></plurals>
+    <string name="hero_day">%1$s: %2$s today</string>
+    <plurals name="tile_days"><item quantity="one">day</item><item quantity="other">days</item></plurals>
     <plurals name="more_calls"><item quantity="one">%1$d more to call</item><item quantity="other">%1$d more to call</item></plurals>
     <plurals name="more_missed"><item quantity="one">%1$d more missed</item><item quantity="other">%1$d more missed</item></plurals>
     <plurals name="more_coming"><item quantity="one">%1$d more in the next 14 days</item><item quantity="other">%1$d more in the next 14 days</item></plurals>
