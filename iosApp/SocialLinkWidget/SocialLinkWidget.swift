@@ -129,11 +129,11 @@ private extension Color {
     }
 
     // The default look of the app's theme.
-    static let card = Color(light: 0xFFFFFF, dark: 0x1D241F)
-    static let ink = Color(light: 0x1E2720, dark: 0xECF0E9)
-    static let soft = Color(light: 0x59655B, dark: 0xAEB9AF)
-    static let lateBar = Color(light: 0xF7CDB9, dark: 0x6E3820)
-    static let lateInk = Color(light: 0x8F330F, dark: 0xFFCDB4)
+    static let card = Color(light: 0xFFFFFF, dark: 0x211D3D)
+    static let ink = Color(light: 0x1B1733, dark: 0xF4F2FF)
+    static let soft = Color(light: 0x5B5675, dark: 0xB8B2D8)
+    static let lateBar = Color(light: 0xFFB9AF, dark: 0x7C342C)
+    static let lateInk = Color(light: 0x7A1D14, dark: 0xFFD5CF)
 }
 
 private func link(_ target: String) -> URL {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="background">#121713</color>
-    <color name="accent">#93CFAC</color>
+    <color name="background">#14112A</color>
+    <color name="accent">#E6E1FF</color>
     <style name="Theme.SocialLink.Base" parent="android:Theme.Material.NoActionBar" />
 </resources>

@@ -11,7 +11,7 @@ Social Link is a personal contact app for Android, Windows, Linux, Mac and iPhon
 - **Released:** [0.13.0](https://github.com/Veda-rathna/social-link/releases/tag/v0.13.0), for all five systems. What is new is in [its notes](docs/releases/v0.13.0.md).
 - **Code:** all finished work is in `main`. The older `claude/...` branches hold nothing that is missing there, so start new work from `main`.
 - **Checks:** all tests pass, and every system was built and started on GitHub's machines before the release.
-- **In progress:** nothing is half built. The iPhone pictures in the README still show the old look until they are taken again on a Mac at GitHub.
+- **In progress:** nothing is half built.
 - **Not released yet:** logging a talk from one sentence, importing a list such as LinkedIn's, and saving the family tree as a picture or PDF (#7). They were merged while 0.13.0 was being built, so they are in `main` but not in 0.13.0. The "Colour blocks" look is also newer than 0.13.0.
 
 | System | State | Never tried |
