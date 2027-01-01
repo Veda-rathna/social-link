@@ -49,6 +49,9 @@ jobs:
       - name: Build the installer
         if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
         id: installer
+        env: # Empty until the owner saves them, and then Google sign-in stays off. See docs/GOOGLE_DRIVE.md.
+          ORG_GRADLE_PROJECT_googleDesktopClientId: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
+          ORG_GRADLE_PROJECT_googleDesktopClientSecret: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
         run: ./gradlew :desktopApp:packageDistributionForCurrentOS
       - name: Install and start it
         if: "!cancelled() && steps.installer.outcome == 'success'"
@@ -88,6 +91,9 @@ jobs:
       - name: Build the installer
         if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
         id: installer
+        env: # Empty until the owner saves them, and then Google sign-in stays off. See docs/GOOGLE_DRIVE.md.
+          ORG_GRADLE_PROJECT_googleDesktopClientId: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
+          ORG_GRADLE_PROJECT_googleDesktopClientSecret: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
         run: ./gradlew :desktopApp:packageDistributionForCurrentOS
       - name: Install and start it
         if: "!cancelled() && steps.installer.outcome == 'success'"
@@ -126,6 +132,9 @@ jobs:
       - name: Build the installer
         if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
         id: installer
+        env: # Empty until the owner saves them, and then Google sign-in stays off. See docs/GOOGLE_DRIVE.md.
+          ORG_GRADLE_PROJECT_googleDesktopClientId: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
+          ORG_GRADLE_PROJECT_googleDesktopClientSecret: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
         run: ./gradlew :desktopApp:packageDistributionForCurrentOS
       - name: Install and start it
         if: "!cancelled() && steps.installer.outcome == 'success'"
@@ -163,6 +172,8 @@ jobs:
         run: ./gradlew :shared:iosSimulatorArm64Test
       - name: Build the app and start it
         if: "!cancelled()" # also after a failed unit test, so that one run shows everything that is wrong
+        env: # Empty until the owner saves it, see docs/IPHONE.md.
+          GOOGLE_IOS_CLIENT_ID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
         run: ci/iphone.sh iphone ${{ (inputs.iphone || contains(github.event.head_commit.message, '[iphone file]')) && 'file' || '' }}
       - uses: actions/upload-artifact@v7
         if: always()

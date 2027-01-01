@@ -33,8 +33,8 @@ class AndroidPlatform(
     override val google: GoogleAccess = PlayGoogleAccess(context),
     override val contacts: PhoneBook = AndroidContacts(context),
     override val calendar: PhoneCalendar = AndroidCalendar(context),
+    override val features: Features = Features(contactsPicker = Build.VERSION.SDK_INT >= 37),
 ) : Platform {
-    override val features = Features()
     override val version: String = BuildConfig.VERSION_NAME
     override val country: String get() = context.getSystemService(TelephonyManager::class.java)?.simCountryIso?.ifEmpty { null } ?: Locale.getDefault().country
     override val pickers: Pickers = AndroidPickers(context)

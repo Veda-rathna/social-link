@@ -16,6 +16,7 @@ import io.github.vedarathna.sociallink.data.*
 import io.github.vedarathna.sociallink.device.AndroidContacts
 import io.github.vedarathna.sociallink.device.AndroidCalendar
 import io.github.vedarathna.sociallink.device.AndroidPlatform
+import io.github.vedarathna.sociallink.platform.Features
 import io.github.vedarathna.sociallink.rules.CalendarEntry
 import io.github.vedarathna.sociallink.ui.AppRoot
 import io.github.vedarathna.sociallink.ui.nav.Route
@@ -55,7 +56,7 @@ private class TestCalendar(private val real: AndroidCalendar) : PhoneCalendar {
 private class TestContacts(private val real: AndroidContacts) : PhoneBook by real { override suspend fun read() = TestPhone.book?.invoke() ?: real.read() }
 
 /** With [drive] and [connected], that Google Drive is in step with the phone. */
-fun testContainer(start: Start = Start(), welcomeDone: Boolean = true, drive: FakeDrive = FakeDrive(), connected: Boolean = false, google: GoogleAccess = FakeGoogle(), phone: (PhoneSettings) -> PhoneSettings = { it }): AppContainer = runBlocking {
+fun testContainer(start: Start = Start(), welcomeDone: Boolean = true, drive: FakeDrive = FakeDrive(), connected: Boolean = false, google: GoogleAccess = FakeGoogle(), features: Features = Features(), phone: (PhoneSettings) -> PhoneSettings = { it }): AppContainer = runBlocking {
     startContext()
     val context = ApplicationProvider.getApplicationContext<Context>()
     val prefs = Prefs(newPrefs(), PlainVault, "91")
@@ -66,7 +67,7 @@ fun testContainer(start: Start = Start(), welcomeDone: Boolean = true, drive: Fa
     repo.load()
     prefs.update { phone(it.copy(welcomeDone = welcomeDone)) }
     if (connected) repo.connect("t")
-    AppContainer(repo, CoroutineScope(SupervisorJob() + Dispatchers.Main), AndroidPlatform(context, OkHttp(drive.http), google, TestContacts(AndroidContacts(context)), TestCalendar(AndroidCalendar(context))), { TODAY }) { kotlinx.datetime.LocalTime(18, 40) }
+    AppContainer(repo, CoroutineScope(SupervisorJob() + Dispatchers.Main), AndroidPlatform(context, OkHttp(drive.http), google, TestContacts(AndroidContacts(context)), TestCalendar(AndroidCalendar(context)), features), { TODAY }) { kotlinx.datetime.LocalTime(18, 40) }
 }
 
 /** Base for tests that draw the real app. [shot] saves a picture to build/shots/<name>.png. */

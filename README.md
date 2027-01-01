@@ -13,7 +13,7 @@ A personal contact app for Android, Windows, Linux, Mac and iPhone, built with K
 [![iPhone](https://img.shields.io/badge/iPhone-iOS%2017%2B-8E8E93?style=flat-square&logo=apple&logoColor=white&labelColor=12271d)](#on-an-iphone)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&logo=kotlin&logoColor=white&labelColor=12271d)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=12271d)](https://developer.android.com/compose)
-[![Tests](https://img.shields.io/badge/tests-300-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
+[![Tests](https://img.shields.io/badge/tests-301-2ea043?style=flat-square&logo=junit5&logoColor=white&labelColor=12271d)](#testing)
 
 [**Download**](#download) &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Design](#design) &nbsp;·&nbsp; [Build](#build-from-source) &nbsp;·&nbsp; [Architecture](#architecture) &nbsp;·&nbsp; [Testing](#testing)
 
@@ -280,7 +280,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the rules a change should 
 ./gradlew :app:testDebugUnitTest
 ```
 
-The 300 Android tests cover the rules, the calendar and contact sync, saving to Google Drive from up to three phones, and the contrast of every theme.
+The 301 Android tests cover the rules, the calendar and contact sync, saving to Google Drive from up to three phones, and the contrast of every theme.
 
 ### Screenshots from the tests
 

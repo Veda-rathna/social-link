@@ -25,6 +25,8 @@ Sign-in opens Google's page in the system's sign-in sheet. It needs a client of 
    GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.1234-abc
    ```
 
+For builds on GitHub, save the client ID as the repository secret `GOOGLE_IOS_CLIENT_ID`. `ci/iphone.sh` works out the second value from it.
+
 The lasting key from Google stays in the phone's Keychain and never goes to another phone or into a backup.
 
 ## Where the iPhone differs from Android

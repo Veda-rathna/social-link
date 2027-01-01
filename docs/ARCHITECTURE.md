@@ -53,7 +53,7 @@ Contacts on a computer come from a .vcf or .csv file, and calendars from a priva
 - The colour themes are the green one with its hue moved (`Look` in `ui/theme/Theme.kt`). Each has its own colour for "time to call". A test checks the contrast of each.
 - The main button is at the bottom, where a thumb reaches: + in the tab bar, Save under a form (`BottomButton`). Spacing keeps to a 4 dp grid.
 - Dates near today use Android's calendar. Birthdays use wheels (`ui/kit/Dates.kt`). Neither opens the keyboard.
-- `READ_CONTACTS` is optional and only asked for when the user brings in people or photos from their contacts, or turns on contact sync.
+- `READ_CONTACTS` is optional and only asked for when the user brings in people or photos from their contacts, or turns on contact sync. From Android 17, import uses the system's picker instead (`Features.contactsPicker`), and only contact sync asks, because of [Google Play's rules](GOOGLE_PLAY.md).
 - The font is Onest (SIL Open Font License, `licenses/Onest-OFL.txt`). Scripts it does not have, such as Tamil, use the phone's own font.
 - Names wrap or shrink instead of being cut off. `WorstCaseTest` draws the screens with long names, large text and a narrow phone.
 - Earlier looks: plain and calm in 0.5.0 (`02315b9`), livelier in 0.4.0 (`8fef429`).

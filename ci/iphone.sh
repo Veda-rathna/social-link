@@ -11,6 +11,14 @@ project=iosApp/iosApp.xcodeproj
 bundle=io.github.vedarathna.sociallink
 build=$(mktemp -d)
 
+# How Google knows the app, see docs/IPHONE.md. Without it the values of Local.xcconfig count, or Google sign-in is off.
+google=() # written out below as ${google[@]+...}, because the Mac's old bash stops at an empty list
+if [ -n "${GOOGLE_IOS_CLIENT_ID:-}" ]; then
+  name=${GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}
+  [ "$name" != "$GOOGLE_IOS_CLIENT_ID" ] || { echo "GOOGLE_IOS_CLIENT_ID has to end in .apps.googleusercontent.com"; exit 1; }
+  google=(GOOGLE_CLIENT_ID="$GOOGLE_IOS_CLIENT_ID" GOOGLE_REVERSED_CLIENT_ID="com.googleusercontent.apps.$name")
+fi
+
 xcodebuild -version
 phone=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
@@ -21,7 +29,7 @@ xcrun simctl boot "$phone" &
 xcodebuild -project "$project" -scheme iosApp -configuration Debug -sdk iphonesimulator \
   -destination "id=$phone" -derivedDataPath "$build" \
   -resultBundlePath "$out/pictures/simulator.xcresult" \
-  CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build >"$out/pictures/simulator-build.log" 2>&1 || {
+  CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ${google[@]+"${google[@]}"} build >"$out/pictures/simulator-build.log" 2>&1 || {
     grep -E 'error:|FAILED' "$out/pictures/simulator-build.log" | sort -u | head -80
     exit 1
   }
@@ -62,7 +70,7 @@ python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); assert len(d["da
 
 xcodebuild -project "$project" -scheme iosApp -configuration Release -sdk iphoneos \
   -destination generic/platform=iOS -derivedDataPath "$build" \
-  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build >"$out/pictures/iphone-build.log" 2>&1 || {
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= ${google[@]+"${google[@]}"} build >"$out/pictures/iphone-build.log" 2>&1 || {
     grep -E 'error:|FAILED' "$out/pictures/iphone-build.log" | sort -u | head -80
     exit 1
   }

@@ -172,6 +172,7 @@
     <string name="moved_circles">Circles can no longer be shared with other people, because that needed the server. Your own circles are all here.</string>
     <string name="moved_drive">Keep a copy in Google Drive</string>
     <string name="moved_later">Not now</string>
+    <string name="about_policy">Privacy policy</string>
     <string name="about_private">Who can see your data</string>
     <string name="about_private_text">Only you. It is on this phone and, if you connect Google, in a hidden folder of your own Google Drive that only Social Link opens. The app cannot see your other files in Drive. There is no Social Link account and no server.</string>
     <string name="backup_restore">Bring back a backup file</string>

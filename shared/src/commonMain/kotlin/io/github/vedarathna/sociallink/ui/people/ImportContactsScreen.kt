@@ -51,6 +51,11 @@ fun ImportContactsScreen() {
     val fromFile = app.platform.features.contactFile
     var turn by remember { mutableIntStateOf(0) }
     val another = app.platform.pickers.permission(Permission.CONTACTS) { if (it == Answer.YES) { allowed = true; book = null; turn++ } }
+    // The system shows the contacts and hands over the chosen ones. With access to all contacts the app shows its own list, which has photos too.
+    val picking = app.platform.features.contactsPicker && !allowed
+    var newlyPicked by remember { mutableStateOf(false) }
+    val picker = if (picking) app.platform.pickers.contacts { if (it != null) { book = it; newlyPicked = true } } else null
+    fun pick() { if (picker?.invoke() != true) nav.say(text(Res.string.no_app)) }
     LaunchedEffect(allowed, turn) { if (allowed) book = withContext(Dispatchers.Default) { contacts.read() } }
 
     var query by rememberSaveable { mutableStateOf("") }
@@ -64,6 +69,8 @@ fun ImportContactsScreen() {
     val here = remember(people, data) { people.associateWith { p -> data.contacts.firstOrNull { c -> p.phones.any { samePhone(it, c.phone) } || (c.phone.isBlank() && c.name.trim().equals(p.name, true)) } } }
     val fresh = remember(here) { people.filter { here[it] == null } }
     val photos = remember(here) { here.entries.mapNotNull { (p, c) -> if (c != null && c.photo.isEmpty() && p.photo != null) c to p.photo else null }.distinctBy { it.first.id } }
+    // Whoever was just picked is meant to be added.
+    LaunchedEffect(newlyPicked) { if (newlyPicked) { chosen = fresh.map { it.id }; query = ""; newlyPicked = false } }
     val shown = remember(fresh, query) { fresh.filter { query.isBlank() || it.name.contains(query.trim(), true) || it.phones.any { n -> n.contains(query.trim()) } } }
 
     /** Reads the photo of each of [list] and saves everything as one action. */
@@ -99,6 +106,7 @@ fun ImportContactsScreen() {
     Column(Modifier.fillMaxSize()) {
         ScreenBar(stringResource(Res.string.import_title), onBack = { nav.back() }) {
             if (fromFile && allowed) TextButton({ another() }, Modifier.heightIn(min = 48.dp).padding(end = 8.dp), enabled = !busy) { Text(stringResource(Res.string.import_other_file)) }
+            if (picking && book != null) TextButton(::pick, Modifier.heightIn(min = 48.dp).padding(end = 8.dp), enabled = !busy) { Text(stringResource(Res.string.import_pick_again)) }
             if (!low && fresh.isNotEmpty()) MainButton(if (chosen.isEmpty()) stringResource(Res.string.add) else stringResource(Res.string.import_add, chosen.size), ::add, Modifier.padding(end = if (roomy) 0.dp else 8.dp).animateContentSize(), enabled = chosen.isNotEmpty() && !busy)
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -106,7 +114,11 @@ fun ImportContactsScreen() {
             val large = roomy
             val room = if (large) pagePadding() else PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace)
             LazyColumn((if (large) Modifier.pageWidth() else Modifier.widthIn(max = MaxContentWidth)).fillMaxSize(), state, contentPadding = room) {
-                if (!allowed) { item("ask") { AskForContacts { allowed = true } }; return@LazyColumn }
+                if (picking && book == null) {
+                    item("pick") { EmptyState(Icons.Rounded.Contacts, stringResource(Res.string.import_ask), stringResource(Res.string.import_pick_text), action = stringResource(Res.string.import_pick)) { pick() } }
+                    return@LazyColumn
+                }
+                if (!allowed && !picking) { item("ask") { AskForContacts { allowed = true } }; return@LazyColumn }
                 progress?.let { part -> item("progress") {
                     val done by animateFloatAsState(part, label = "progress")
                     Panel(Modifier.padding(bottom = CardGap).animateItem()) {
@@ -122,7 +134,7 @@ fun ImportContactsScreen() {
                     }
                 }
                 if (fresh.isEmpty()) {
-                    if (photos.isEmpty()) item("none") { EmptyState(Icons.Rounded.CheckCircle, stringResource(Res.string.import_none), stringResource(Res.string.import_none_text)) }
+                    if (photos.isEmpty()) item("none") { EmptyState(Icons.Rounded.CheckCircle, stringResource(Res.string.import_none), stringResource(if (picking) Res.string.import_picked_none_text else Res.string.import_none_text)) }
                     return@LazyColumn
                 }
                 item("as") {
@@ -151,7 +163,7 @@ fun ImportContactsScreen() {
             }
             if (large) ScrollBar(state, Modifier.align(Alignment.CenterEnd))
         }
-        if (low && allowed && fresh.isNotEmpty()) BottomButton(if (chosen.isEmpty()) stringResource(Res.string.add) else stringResource(Res.string.import_add, chosen.size), ::add, chosen.isNotEmpty() && !busy)
+        if (low && (allowed || picking) && fresh.isNotEmpty()) BottomButton(if (chosen.isEmpty()) stringResource(Res.string.add) else stringResource(Res.string.import_add, chosen.size), ::add, chosen.isNotEmpty() && !busy)
     }
 }
 
