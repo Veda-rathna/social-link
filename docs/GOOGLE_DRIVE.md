@@ -19,7 +19,9 @@ Google only answers an app it knows. Until this is done the app says "Google sig
 No key or client ID goes into the app. Google recognises it by package name and signature.
 
 - **Testing or published:** while the project is in "Testing", only the test users can connect, and Google asks them to sign in again every 7 days. "Publish app" on the
-  Audience page ends that. Google may ask for a home page and a privacy policy first.
+  Audience page ends that. The one scope the app uses is
+  [not a sensitive one](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), so it needs no scope review. To show the app's name and logo on its page, Google also
+  [checks the brand](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification): that needs a home page and a privacy policy on a domain the owner has proved to own. The text for the policy is in [PRIVACY.md](../PRIVACY.md).
 - **Google Play** signs the app with its own key. Add a second Android client with the SHA-1 from Play Console, App integrity.
 - **Debug builds** have another signature and package name, so they need a client of their own to connect.
 
@@ -30,8 +32,8 @@ The desktop program needs one more client **in the same Google Cloud project** a
 1. [Clients](https://console.cloud.google.com/auth/clients), check at the top that the project is the one with the Android client. Create client, type **Desktop app**, any name.
 2. Copy the client ID and the client secret right away. Google may show the secret only once.
 3. Give both to the build as Gradle properties: `googleDesktopClientId` and `googleDesktopClientSecret`. For your own computer put them into `~/.gradle/gradle.properties`
-   (the one in your home folder, never the one in this repository). On GitHub save them as repository secrets and pass them as the environment variables
-   `ORG_GRADLE_PROJECT_googleDesktopClientId` and `ORG_GRADLE_PROJECT_googleDesktopClientSecret`.
+   (the one in your home folder, never the one in this repository). On GitHub save them as the repository secrets
+   `GOOGLE_DESKTOP_CLIENT_ID` and `GOOGLE_DESKTOP_CLIENT_SECRET` (Settings > Secrets and variables > Actions). The workflow "All platforms" then builds them in.
 
 The build writes them into the program. Without them it says "Google sign-in is not set up for this version of Social Link yet" and works without Google.
 
