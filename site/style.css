@@ -1,0 +1,30 @@
+@font-face { font-family: Gabarito; src: url(gabarito.ttf); font-weight: 400 900; font-display: swap }
+:root { --page: #eef0f7; --card: #fff; --ink: #1b1733; --deep: #261d57; --soft: #5b5675; --line: #dfe1ec; color-scheme: light dark }
+@media (prefers-color-scheme: dark) { :root { --page: #14112a; --card: #211d3d; --ink: #f4f2ff; --deep: #2e2956; --soft: #b8b2d8; --line: #3a3560 } }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--page); color: var(--ink); font: 400 1.0625rem/1.6 Gabarito, system-ui, sans-serif }
+main, header, footer { max-width: 1080px; margin: 0 auto; padding: 0 20px }
+header { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; justify-content: space-between; padding-top: 20px; padding-bottom: 20px }
+a { color: inherit; text-underline-offset: 3px }
+header a, footer a { display: inline-block; padding: 10px 0 }
+.name { font-weight: 700; font-size: 1.25rem; text-decoration: none }
+nav, footer { display: flex; flex-wrap: wrap; gap: 0 20px }
+h1, h2, h3 { line-height: 1.15; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(2.25rem, 6vw, 3.75rem); font-weight: 700; letter-spacing: -.02em }
+h2 { font-size: 1.5rem; font-weight: 700 }
+.top { display: grid; gap: 12px }
+.block { border-radius: 28px; padding: 28px; color: #1b1733 }
+.family { background: #ff9c8f } .close { background: #ffcb52 } .friend { background: #86c0ff } .school { background: #7fdfb4 }
+.deep { background: var(--deep); color: #fff } .card { background: var(--card); color: var(--ink) }
+.block p { margin: 12px 0 0; max-width: 60ch }
+.lead { font-size: 1.25rem; line-height: 1.45 }
+.button { display: inline-block; margin-top: 20px; padding: 14px 22px; border-radius: 16px; background: #1b1733; color: #fff; text-decoration: none; font-weight: 600 }
+.days { display: flex; gap: 16px; align-items: center; font-size: 1.25rem; font-weight: 600; line-height: 1.2 }
+.days b { font-size: 4.5rem; line-height: 1; font-weight: 800 }
+.phones { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(230px, 1fr); gap: 12px; overflow-x: auto; margin: 12px 0; border-radius: 28px }
+.phones img { width: 100%; height: auto; display: block; border-radius: 28px; border: 1px solid var(--line) }
+.more { display: grid; gap: 12px }
+footer { padding-top: 24px; padding-bottom: 40px; color: var(--soft) }
+@media (min-width: 760px) { .top { grid-template-columns: 2fr 1fr } .top .family { grid-row: span 2; padding: 44px } .more { grid-template-columns: 1fr 1fr } }
+.text { max-width: 760px } .text h1 { font-size: 2.25rem; margin: 12px 0 20px } .text h2 { margin: 36px 0 8px } .text li { margin: 8px 0 }
+.text .wide { overflow-x: auto } table { border-collapse: collapse; width: 100% } th, td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line) }

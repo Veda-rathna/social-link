@@ -6,8 +6,8 @@ import org.junit.Test
 class EditionTest {
     @Test fun theTestVersionSharesNothingWithTheNormalOne() {
         val normal = Edition(false); val test = Edition(true)
-        assertNull("only the test version works together with Lifora", normal.tie)
-        assertTrue(test.tie!!.test)
+        assertTrue(test.tie.test); assertFalse(normal.tie.test)
+        assertNotEquals(normal.tie.folder, test.tie.folder); assertNotEquals(normal.tie.lifora, test.tie.lifora)
         for (part in listOf(Edition::name, Edition::scheme, Edition::id, Edition::unix)) assertNotEquals(part.name, part(normal), part(test))
         for (os in Os.entries) assertNotEquals(AppDirs.folder(os, emptyMap(), "/home/a", normal), AppDirs.folder(os, emptyMap(), "/home/a", test))
         // These are on people's computers already. A change would lose their data or their links.

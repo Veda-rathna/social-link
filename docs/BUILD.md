@@ -45,6 +45,8 @@ To connect Google it needs its own Google Cloud project, "Social Link Test". In 
 - **Desktop app:** save the client as the secrets `GOOGLE_TEST_DESKTOP_CLIENT_ID` and `GOOGLE_TEST_DESKTOP_CLIENT_SECRET` on GitHub, then build again.
 - **iOS:** bundle id `io.github.vedarathna.sociallink.test`, saved as `GOOGLE_TEST_IOS_CLIENT_ID`, then build again.
 
+Before each new test version, count up `labNumber` in `desktopApp/build.gradle.kts`, so that the installers replace the older ones.
+
 Without its client, the version for a computer or iPhone works with everything except Google, and so cannot connect to Lifora.
 
 The icons of the test version are made from the normal ones: `python3 tools/test-icons.py`.

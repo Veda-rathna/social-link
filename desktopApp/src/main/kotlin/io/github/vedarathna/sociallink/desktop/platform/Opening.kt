@@ -8,7 +8,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
-private val SCHEMES = setOfNotNull("https", "tel", "mailto", "whatsapp", Edition.current.tie?.lifora)
+private val SCHEMES = setOf("https", "tel", "mailto", "whatsapp", Edition.current.tie.lifora)
 
 /**
  * Opens a link in the program the computer uses for it. False when the link is not allowed or nothing opened it.

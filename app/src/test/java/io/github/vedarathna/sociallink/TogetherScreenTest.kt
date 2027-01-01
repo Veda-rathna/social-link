@@ -56,8 +56,16 @@ class TogetherScreenTest : ScreenTest() {
         rule.onNodeWithText("Use with Lifora").assertExists()
     }
 
-    @Test fun theNormalAppDoesNotMentionIt() {
-        open(Route.More); rule.onAllNodes(hasText("Lifora", substring = true)).assertCountEquals(0)
+    /** Before the two apps are connected, only More offers it. */
+    private fun mentions(n: Int, vararg route: Route) { open(*route, container = container()); rule.onAllNodes(hasText("Lifora", substring = true)).assertCountEquals(n) }
+    @Test fun todayDoesNotMentionIt() = mentions(0)
+    @Test fun peopleDoNotMentionIt() = mentions(0, Route.People)
+    @Test fun aPersonDoesNotMentionIt() = mentions(0, Route.People, Route.Person("arun"))
+    @Test fun moreOffersIt() = mentions(1, Route.More)
+
+    @Test fun theNormalAppNeverOpensTheTestFolder() {
+        open(Route.Today); val normal = app.platform.tie!!
+        assertEquals(listOf("Social Link and Lifora", "lifora", false), listOf(normal.folder, normal.lifora, normal.test))
     }
 
     @Test fun sampleBeforeConnecting() {

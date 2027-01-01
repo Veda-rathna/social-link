@@ -21,7 +21,7 @@ dependencies {
 }
 
 // The same version as the Android app, see app/build.gradle.kts.
-val appVersion = "0.13.0"
+val appVersion = "0.14.0"
 
 // -Plab=true builds the test version that works together with Lifora. It is installed beside the normal program and never touches its data.
 // Desktop twin of the build type "lab" in app/build.gradle.kts; the running program reads it in Edition.kt.
@@ -29,16 +29,19 @@ val lab = providers.gradleProperty("lab").orNull == "true"
 val programName = if (lab) "Social Link Test" else "Social Link"
 val programId = "io.github.vedarathna.sociallink" + if (lab) ".test" else ""
 val scheme = if (lab) "sociallink-test" else "sociallink"
+// The number of the published test version. Count it up for each one, so that its installer replaces the one before.
+val labNumber = 2
+val installerVersion = if (lab) appVersion.substringBeforeLast('.') + ".$labNumber" else appVersion
 val iconFolder = rootProject.layout.projectDirectory.dir(if (lab) "packaging/icons/test" else "packaging/icons")
 
 compose.desktop {
     application {
         mainClass = "io.github.vedarathna.sociallink.desktop.MainKt"
-        jvmArgs("-Xmx512m", "-Dsociallink.version=$appVersion" + if (lab) "-test" else "", "-Dsociallink.test=$lab")
+        jvmArgs("-Xmx512m", "-Dsociallink.version=$appVersion" + if (lab) "-test$labNumber" else "", "-Dsociallink.test=$lab")
         nativeDistributions {
             targetFormats(TargetFormat.Msi, TargetFormat.Dmg, TargetFormat.Deb, TargetFormat.Rpm)
             packageName = programName
-            packageVersion = appVersion
+            packageVersion = installerVersion
             description = "Remember who to call, and what you talked about"
             vendor = "Social Link"
             modules("java.net.http", "java.logging", "java.datatransfer", "jdk.crypto.ec", "jdk.unsupported")
@@ -56,7 +59,7 @@ compose.desktop {
                 appCategory = "public.app-category.productivity"
                 minimumSystemVersion = "12.0"
                 // Mac packages may not start with 0, so 0.13.0 becomes 1.13.0 until the app reaches 1.0.
-                packageVersion = if (appVersion.startsWith("0.")) "1" + appVersion.drop(1) else appVersion
+                packageVersion = if (installerVersion.startsWith("0.")) "1" + installerVersion.drop(1) else installerVersion
                 infoPlist {
                     extraKeysRawXml = "<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>$programId</string><key>CFBundleURLSchemes</key><array><string>$scheme</string></array></dict></array>"
                 }

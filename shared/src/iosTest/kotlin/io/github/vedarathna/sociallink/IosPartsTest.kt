@@ -19,6 +19,7 @@ import platform.Vision.VNImageRequestHandler
 import platform.Vision.VNRecognizeTextRequest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -82,7 +83,7 @@ class IosPartsTest {
         assertEquals("connect?files=1AbCd,2xy_Z", DeepLink.parse("sociallink://open/connect?files=1AbCd,2xy_Z"))
         assertEquals("today", DeepLink.parse("sociallink-test://open/today", "sociallink-test"))
         for (bad in listOf("sociallink://open/connect", "sociallink://open/connect?files=1AbCd", "sociallink://open/today?x=1", "sociallink-test://open/today")) assertNull(DeepLink.parse(bad), bad)
-        assertNull(Edition.tie, "only the test version works together with Lifora")
+        assertFalse(Edition.tie.test, "the normal app must not open the test folder")
         assertEquals("add/talk", DeepLink.quickAction("add/talk")); assertNull(DeepLink.quickAction("person/abc"))
     }
 
