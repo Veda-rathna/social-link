@@ -10,6 +10,7 @@ or testing. If `HANDOVER.md` is here, it says what is done, what is next, and wh
 These win over any skill in `.claude/skills/`. Ask before changing one.
 
 - No server, no online database and no account. Data stays on the device, with an optional copy in the person's own Google Drive.
+- No prices, payments or plan screens for now.
 - No AI features, news or social feeds.
 - The look is "name bars" on cards: uncluttered, for everyday use, no gimmicks. Photos are optional and sit at the end of a row.
 - The app stands alone. Do not link to or mention a website in the app or the README.
