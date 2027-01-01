@@ -40,6 +40,7 @@ import io.github.vedarathna.sociallink.data.Snapshot
 import io.github.vedarathna.sociallink.rules.DateItem
 import io.github.vedarathna.sociallink.rules.nextOccurrence
 import io.github.vedarathna.sociallink.ui.kit.*
+import io.github.vedarathna.sociallink.ui.today.ComingRow
 import io.github.vedarathna.sociallink.ui.nav.*
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
@@ -128,7 +129,9 @@ fun CalendarScreen() {
     val day: LazyListScope.() -> Unit = { dayItems(selected, dates, events, mine, large) { opened = it } }
 
     // A large window is a page like the others: the month in the bar, then the grid and the day next to each other.
-    if (large) return Page(1400.dp) {
+    val wide = pageRoom >= 1240
+    val ahead = remember(rules) { rules.comingUp(30).take(6) }
+    if (large) return Page(ThreeColumns) {
         Column(Modifier.fillMaxSize()) {
             ScreenBar(monthNames(false)[month.month.ordinal] + " " + month.year) {
                 TextButton(::goToday, Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.today_word)) }
@@ -136,7 +139,11 @@ fun CalendarScreen() {
                 IconButton({ move(1) }) { Icon(Icons.Rounded.ChevronRight, stringResource(Res.string.cal_next)) }
             }
             // A narrower window gives the day a little more, so that its name stays on one line.
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { TwoLists({ item { grid() } }, day, leftShare = if (windowWidth < 1080) 1.3f else 1.6f) }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Lists({ item { grid() } }, {
+                day()
+                // What is next fills the room under the day.
+                if (ahead.isNotEmpty()) cardItems("ahead", ahead, { it.key }, title = { CardTitle(stringResource(Res.string.filter_up)) }) { ComingRow(it) }
+            }, firstShare = if (wide) 2.4f else if (windowWidth < 1080) 1.3f else 1.6f) }
         }
     }
 
@@ -178,7 +185,7 @@ private fun MonthGrid(month: YearMonth, phone: List<PhoneEvent>, selected: Local
     val weeks = (lead + month.numberOfDays + 6) / 7
     val large = roomy
     // In a large window the days fill the height, within limits.
-    val high = ((windowHeight - AROUND_GRID) / weeks).coerceIn(72f, 136f).dp
+    val high = ((windowHeight - titleBarHeight.value - AROUND_GRID) / weeks).coerceIn(72f, 220f).dp
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val written = large && maxWidth / 7 >= WRITTEN_DAY
         Column(Modifier.fillMaxWidth()) {
@@ -224,9 +231,10 @@ private fun LargeDay(day: LocalDate, mark: Mark?, selected: Boolean, today: Bool
     val colors = MaterialTheme.colorScheme
     val said = saidOf(day, mark, today)
     val shape = MaterialTheme.shapes.medium
+    val fill by animateColorAsState(if (selected) colors.primaryContainer else colors.background.copy(alpha = 0.6f), tween(180), label = "day")
+    val line by animateColorAsState(if (selected) colors.primary else colors.primary.copy(alpha = 0f), tween(180), label = "day line")
     Column(
-        modifier.padding(2.dp).height(high).clip(shape).background(if (selected) colors.primaryContainer else colors.background.copy(alpha = 0.6f))
-            .then(if (selected) Modifier.border(2.dp, colors.primary, shape) else Modifier)
+        modifier.padding(2.dp).height(high).clip(shape).background(fill).border(2.dp, line, shape)
             .selectable(selected, onClick = onClick).padding(horizontal = 2.dp, vertical = 4.dp).semantics { contentDescription = said },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = if (written) Arrangement.spacedBy(2.dp) else Arrangement.Center,
     ) {

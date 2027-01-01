@@ -62,7 +62,11 @@ fun PersonBar(c: Contact, modifier: Modifier = Modifier, detail: String? = null,
     val nav = LocalNav.current
     val colors = MaterialTheme.colorScheme
     val late = rules.isLate(c) && !c.archived
-    val full by animateFloatAsState(if (late) 1f else rules.fill(c), tween(450), label = "bar")
+    // The bars fill as the page opens.
+    val arrives = rememberArrives()
+    var filled by remember { mutableStateOf(!arrives) }
+    LaunchedEffect(Unit) { filled = true }
+    val full by animateFloatAsState(if (!filled) 0f else if (late) 1f else rules.fill(c), tween(450), label = "bar")
     val fill = if (late) colors.tertiaryContainer else colors.primaryContainer
     val track = colors.surfaceVariant
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl

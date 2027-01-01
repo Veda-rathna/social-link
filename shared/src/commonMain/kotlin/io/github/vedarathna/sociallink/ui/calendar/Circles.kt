@@ -22,17 +22,18 @@ fun CirclesScreen() {
     val data = LocalData.current
     val nav = LocalNav.current
     val large = roomy
-    ListScreen(stringResource(Res.string.ci_title), onBack = { nav.back() }, actions = {
+    val columns = pageColumns.coerceAtMost(2)
+    Page(if (columns > 1) TwoColumns else OneColumn) { ListScreen(stringResource(Res.string.ci_title), onBack = { nav.back() }, actions = {
         if (large && data.circles.isNotEmpty()) MainButton(stringResource(Res.string.ci_new), { nav.open(Route.EditCircle()) }, icon = Icons.Rounded.Add)
     }) {
         if (data.circles.isEmpty()) item {
             EmptyState(Icons.Rounded.Workspaces, stringResource(Res.string.ci_empty), stringResource(Res.string.ci_empty_text), action = stringResource(Res.string.ci_new), onAction = { nav.open(Route.EditCircle()) })
         } else if (!large) item { MainButton(stringResource(Res.string.ci_new), { nav.open(Route.EditCircle()) }, Modifier.fillMaxWidth().padding(bottom = CardGap)) }
-        cardItems("own", data.circles, { it.id }) { g ->
+        cardItems("own", data.circles, { it.id }, columns = columns) { g ->
             val people = g.members.count { data.contact(it) != null }
             ItemRow(g.name, detail = pluralStringResource(Res.plurals.ci_people, people, people), onClick = { nav.open(Route.CircleDetail(g.id)) }, leading = { CircleBadge(g) })
         }
-    }
+    } }
 }
 
 @Composable
@@ -50,7 +51,7 @@ fun CircleScreen(id: String) {
     val seeAll = stringResource(Res.string.see_all)
     val large = roomy
     // Events and members next to each other when there are both and the window is wide.
-    val two = large && windowWidth >= 1080 && events.isNotEmpty()
+    val two = large && pageRoom >= 840 && events.isNotEmpty()
     val add = { nav.open(Route.EditEvent(people = g.members, circleId = id)) }
     val actions: @Composable RowScope.() -> Unit = {
         if (large) MainButton(stringResource(Res.string.cal_add_event), add, icon = Icons.Rounded.Add)
@@ -81,8 +82,8 @@ fun CircleScreen(id: String) {
     if (two) Page(TwoColumns) {
         Column(Modifier.fillMaxSize()) {
             ScreenBar(g.name, onBack = { nav.back() }, actions = actions)
-            Box(Modifier.fillMaxWidth().wrapContentWidth().pageWidth().fillMaxWidth().padding(horizontal = pageMargin).padding(top = 8.dp)) { about() }
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { TwoLists(coming, who) }
+            Box(Modifier.fillMaxWidth().wrapContentWidth(pageSide).pageWidth().fillMaxWidth().padding(start = pageStart, end = pageEnd).padding(top = 8.dp)) { about() }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Lists(coming, who) }
         }
     } else ListScreen(g.name, onBack = { nav.back() }, actions = actions) {
         item { about() }

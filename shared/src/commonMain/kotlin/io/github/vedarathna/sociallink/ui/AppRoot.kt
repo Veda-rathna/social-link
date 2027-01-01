@@ -43,6 +43,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.snap
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.zIndex
+import androidx.navigation3.runtime.NavEntryDecorator
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
@@ -86,10 +93,11 @@ private val tabs = listOf(
 
 /**
  * Chooses between the first-use steps and the app itself, and gives every screen the current data.
+ * [bar] is the title bar of a program that draws its own.
  * [target] is where something outside the app asked to go: "today", "people", "calendar", "more", "person/<id>", "event/<id>", or "search", "import", "add/" with "talk", "note", "reminder" or "person".
  */
 @Composable
-fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = {}, shared: Shared? = null, sharedUsed: () -> Unit = {}, start: List<Route> = listOf(Route.Today)) {
+fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = {}, shared: Shared? = null, sharedUsed: () -> Unit = {}, start: List<Route> = listOf(Route.Today), bar: TitleBar? = null) {
     val data = app.repo.snapshot.collectAsStateWithLifecycle().value
     val phone = app.repo.phone.collectAsStateWithLifecycle(null).value
     var today by remember { mutableStateOf(app.today()) }
@@ -101,17 +109,18 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
     val look = Look.of(phone?.look ?: "")
     SystemBars(dark, look.colors(dark).background)
     SocialLinkTheme(dark, look) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        if (bar != null) Box(Modifier.zIndex(1f).fillMaxWidth().height(bar.height)) { bar.content() }
         if (data == null || phone == null) return@Surface
         val rules = remember(data, today) { Rules(data, today) }
         val stack = rememberNavBackStack(keepRoutes, *start.toTypedArray())
         val nav = remember(stack) { Nav(stack) }
         val clipboard = LocalClipboardManager.current
         SideEffect { nav.copy = { clipboard.setText(AnnotatedString(it)) } }
-        CompositionLocalProvider(LocalApp provides app, LocalData provides data, LocalRules provides rules, LocalPhone provides phone, LocalNav provides nav) {
+        CompositionLocalProvider(LocalApp provides app, LocalData provides data, LocalRules provides rules, LocalPhone provides phone, LocalNav provides nav, LocalTitleBar provides bar) {
             // What was being typed is kept while the lock is shown.
             val kept = rememberSaveableStateHolder()
-            if (app.lock.watch(phone)) LockScreen(phone)
-            else kept.SaveableStateProvider("app") { if (!phone.welcomeDone) WelcomeFlow()
+            if (app.lock.watch(phone)) Box(Modifier.padding(top = titleBarHeight)) { LockScreen(phone) }
+            else kept.SaveableStateProvider("app") { if (!phone.welcomeDone) Box(Modifier.padding(top = titleBarHeight)) { WelcomeFlow() }
             else {
                 LaunchedEffect(target) {
                     when { target == null -> {}; target.startsWith("person/") -> { nav.tab(Route.People); nav.open(Route.Person(target.substringAfter('/'))) }
@@ -153,25 +162,37 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     val tab = tabs.lastOrNull { it.route in stack } ?: tabs[0]
     val isTab = tabs.any { it.route == top }
     val due = LocalRules.current.let { remember(it) { it.dueNow(TodayFilter.ALL).size } }
-    // In a large window the list keeps one width beside the person. The pages bring their own margins.
+    // In a large window the list keeps one width beside what was chosen from it. The pages bring their own margins. Until something is chosen, the list has all the room.
+    val large = roomy
+    val pages = stack.filter { !it.isForm }
+    val list = if (large && windowWidth >= TWO_PANES) listUnder(pages) else null
     val panes = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo()).let {
-        if (roomy) it.copy(maxHorizontalPartitions = if (windowWidth >= TWO_PANES) 2 else 1, horizontalPartitionSpacerSize = 0.dp, defaultPanePreferredWidth = ListWidth) else it
+        if (large) it.copy(maxHorizontalPartitions = if (list != null) 2 else 1, horizontalPartitionSpacerSize = 0.dp, defaultPanePreferredWidth = ListWidth) else it
     }
     val listDetail = rememberListDetailSceneStrategy<NavKey>(directive = panes)
+    // Where a form is a window over the page, the page stays in sight.
+    val scenes = remember(listDetail, large) { if (large) listOf(DialogSceneStrategy<NavKey>(), listDetail) else listOf(listDetail) }
+    val beside by rememberUpdatedState(list)
+    val opened = remember { NavEntryDecorator<NavKey> { entry ->
+        val margins = beside?.let { if (entry.contentKey == it.toString()) 32.dp to 12.dp else 12.dp to 32.dp }
+        CompositionLocalProvider(LocalPageOpened provides remember { PageOpened() }, LocalPageMargins provides margins) { entry.Content() }
+    } }
+    val form = DialogSceneStrategy.dialog(DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false))
+    val setting = ListDetailSceneStrategy.detailPane(Route.More.toString())
     var height by remember { mutableIntStateOf(0) }
     var bar by remember { mutableStateOf(Rect.Zero) }
     // A message goes away as soon as anything else on the screen is touched. The touch still does what it was meant to do.
     val touches = Modifier.onSizeChanged { height = it.height }.pointerInput(snack) {
         awaitEachGesture { val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial); if (down.position !in bar) snack.currentSnackbarData?.dismiss() }
     }
-    Row(Modifier.fillMaxSize().then(touches)) {
-        if (roomy) SideBar(tab, due, phone, { nav.addMenuOpen = true }) { nav.tapTab(it.route) }
-        else if (wide) NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainerLow, header = { Box(Modifier.padding(top = 12.dp)) { AddButton { nav.addMenuOpen = true } } }) {
+    CompositionLocalProvider(LocalBeside provides (list != null), LocalCloses provides (list != null && pages.getOrNull(pages.lastIndex - 1) == list)) { Row(Modifier.fillMaxSize().then(touches)) {
+        if (large) SideBar(tab, due, phone, { nav.addMenuOpen = true }) { nav.tapTab(it.route) }
+        else if (wide) NavigationRail(Modifier.padding(top = titleBarHeight), containerColor = MaterialTheme.colorScheme.surfaceContainerLow, header = { Box(Modifier.padding(top = 12.dp)) { AddButton { nav.addMenuOpen = true } } }) {
             Spacer(Modifier.height(12.dp))
             tabs.forEach { t -> NavigationRailItem(tab == t, { nav.tapTab(t.route) }, { Icon(if (tab == t) t.icon else t.plain, null) }, label = { Text(stringResource(t.label)) }) }
         }
         Scaffold(
-            Modifier.weight(1f), containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets(0),
+            Modifier.weight(1f).padding(top = titleBarHeight), containerColor = MaterialTheme.colorScheme.background, contentWindowInsets = WindowInsets(0),
             snackbarHost = {
                 val density = LocalDensity.current
                 val keys = WindowInsets.ime.union(WindowInsets.navigationBars).getBottom(density)
@@ -183,43 +204,44 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
             },
         ) { pad ->
             NavDisplay(
-                stack, Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()), onBack = { nav.back() }, sceneStrategies = listOf(listDetail),
-                transitionSpec = { slide(true, isTab) },
-                popTransitionSpec = { slide(false, isTab) },
+                stack, Modifier.fillMaxSize().padding(bottom = pad.calculateBottomPadding()), onBack = { nav.back() }, sceneStrategies = scenes,
+                entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), opened),
+                transitionSpec = { slide(true, isTab || list != null) },
+                popTransitionSpec = { slide(false, isTab || list != null) },
                 predictivePopTransitionSpec = { slide(false, false) },
                 entryProvider = entryProvider {
                     entry<Route.Today> { TodayScreen() }
-                    entry<Route.People>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { NobodyChosen() })) { PeopleScreen() }
+                    entry<Route.People>(metadata = ListDetailSceneStrategy.listPane()) { PeopleScreen() }
                     entry<Route.Calendar> { CalendarScreen() }
-                    entry<Route.More> { MoreScreen() }
+                    entry<Route.More>(metadata = ListDetailSceneStrategy.listPane(Route.More.toString())) { MoreScreen() }
                     entry<Route.Due> { DueScreen(it.filter) }
                     entry<Route.Person>(metadata = ListDetailSceneStrategy.detailPane()) { PersonScreen(it.id) }
-                    entry<Route.EditPerson> { EditPersonScreen(it.id, it.scan, it.card) }
-                    entry<Route.EditMemory> { EditMemoryScreen(it.personId, it.id, it.photoKey) }
-                    entry<Route.LinkPeople> { LinkPeopleScreen(it.personId) }
+                    entry<Route.EditPerson>(metadata = form) { EditPersonScreen(it.id, it.scan, it.card) }
+                    entry<Route.EditMemory>(metadata = form) { EditMemoryScreen(it.personId, it.id, it.photoKey) }
+                    entry<Route.LinkPeople>(metadata = form) { LinkPeopleScreen(it.personId) }
                     entry<Route.FamilyTree> { FamilyScreen(it.focus) }
-                    entry<Route.EditEvent> { EditEventScreen(it) }
-                    entry<Route.EditReminder> { EditReminderScreen(null, it.people) }
-                    entry<Route.Circles> { CirclesScreen() }
-                    entry<Route.CircleDetail> { CircleScreen(it.id) }
-                    entry<Route.EditCircle> { EditCircleScreen(it.id) }
-                    entry<Route.History> { HistoryScreen() }
-                    entry<Route.ImportContacts> { ImportContactsScreen() }
-                    entry<Route.Appearance> { AppearanceScreen() }
-                    entry<Route.ReminderSettings> { ReminderSettingsScreen() }
-                    entry<Route.CategorySettings> { CategorySettingsScreen() }
-                    entry<Route.CalendarSettings> { CalendarSettingsScreen() }
-                    entry<Route.ContactSettings> { ContactSettingsScreen() }
-                    entry<Route.YourData> { YourDataScreen() }
-                    entry<Route.Duplicates> { DuplicatesScreen() }
-                    entry<Route.YearReview> { YearReviewScreen(it.year) }
-                    entry<Route.Lock> { LockSettingsScreen() }
-                    entry<Route.Help> { HelpScreen() }
-                    entry<Route.About> { AboutScreen() }
+                    entry<Route.EditEvent>(metadata = form) { EditEventScreen(it) }
+                    entry<Route.EditReminder>(metadata = form) { EditReminderScreen(null, it.people) }
+                    entry<Route.Circles>(metadata = setting) { CirclesScreen() }
+                    entry<Route.CircleDetail>(metadata = setting) { CircleScreen(it.id) }
+                    entry<Route.EditCircle>(metadata = form) { EditCircleScreen(it.id) }
+                    entry<Route.History>(metadata = setting) { HistoryScreen() }
+                    entry<Route.ImportContacts>(metadata = setting) { ImportContactsScreen() }
+                    entry<Route.Appearance>(metadata = setting) { AppearanceScreen() }
+                    entry<Route.ReminderSettings>(metadata = setting) { ReminderSettingsScreen() }
+                    entry<Route.CategorySettings>(metadata = setting) { CategorySettingsScreen() }
+                    entry<Route.CalendarSettings>(metadata = setting) { CalendarSettingsScreen() }
+                    entry<Route.ContactSettings>(metadata = setting) { ContactSettingsScreen() }
+                    entry<Route.YourData>(metadata = setting) { YourDataScreen() }
+                    entry<Route.Duplicates>(metadata = setting) { DuplicatesScreen() }
+                    entry<Route.YearReview>(metadata = setting) { YearReviewScreen(it.year) }
+                    entry<Route.Lock>(metadata = setting) { LockSettingsScreen() }
+                    entry<Route.Help>(metadata = setting) { HelpScreen() }
+                    entry<Route.About>(metadata = setting) { AboutScreen() }
                 },
             )
         }
-    }
+    } }
     val person = (top as? Route.Person)?.id
     if (nav.addMenuOpen) AddMenu(person) { nav.addMenuOpen = false }
     nav.logRequest?.let { LogSheet(it) { nav.closeLog() } }
@@ -237,15 +259,21 @@ private fun slide(forward: Boolean, tab: Boolean): ContentTransform {
     return (if (tab) enter else enter + slideInHorizontally(tween(260)) { it / 10 * side }) togetherWith fadeOut(tween(90))
 }
 
-/** From this width on, a large window shows a person beside the list. */
+/** From this width on, a large window shows what was chosen beside the list it was chosen from. */
 internal const val TWO_PANES = 1080
-private val ListWidth = 408.dp
 
-/** Beside the list of people while nobody is open. */
-@Composable
-private fun NobodyChosen() = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-    if (roomy && LocalData.current.contacts.isNotEmpty()) Text(stringResource(Res.string.people_choose), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+/** Forms are windows over the page in a large window. */
+private val NavKey.isForm get() = this is Route.EditPerson || this is Route.EditMemory || this is Route.LinkPeople || this is Route.EditEvent || this is Route.EditReminder || this is Route.EditCircle
+
+/** The list that stays beside the page on top: the people beside a person, the menu beside what was opened from it. Null when the page on top has all the room. */
+private fun listUnder(pages: List<NavKey>): Route? = when (pages.last()) {
+    is Route.Person -> Route.People.takeIf { pages.getOrNull(pages.lastIndex - 1) == it }
+    Route.Today, Route.People, Route.Calendar, Route.More, is Route.Due, is Route.FamilyTree -> null
+    else -> Route.More.takeIf { it in pages && pages.subList(pages.indexOf(it), pages.size).none { p -> p is Route.Person || p is Route.FamilyTree } }
 }
+
+/** The height of a tab in the side bar, with the gap to the next. */
+private val TabHeight = 52.dp
 
 /** The side bar of a large window: adding something, the four tabs, and whether everything is saved. */
 @Composable
@@ -254,19 +282,25 @@ private fun SideBar(chosen: Tab, due: Int, phone: PhoneSettings, onAdd: () -> Un
     val nav = LocalNav.current
     val sync by app.repo.sync.collectAsState()
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.width(232.dp).fillMaxHeight().background(colors.surfaceContainerLow).padding(16.dp)) {
-        Text(stringResource(Res.string.app_name), Modifier.padding(start = 12.dp, top = 12.dp, bottom = 20.dp), style = MaterialTheme.typography.titleLarge)
+    Column(Modifier.width(SideBarWidth).fillMaxHeight().background(colors.surfaceContainerLow).padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = titleBarHeight + 16.dp)) {
+        // A title bar of our own says the name already.
+        if (LocalTitleBar.current == null) Text(stringResource(Res.string.app_name), Modifier.padding(start = 12.dp, top = 12.dp, bottom = 20.dp), style = MaterialTheme.typography.titleLarge)
         MainButton(stringResource(Res.string.add), onAdd, Modifier.fillMaxWidth(), icon = Icons.Rounded.Add)
         Spacer(Modifier.height(20.dp))
-        tabs.forEach { t ->
-            val on = t == chosen
-            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(MaterialTheme.shapes.small).background(if (on) colors.primaryContainer else Color.Transparent)
-                .selectable(on, role = Role.Tab) { onPick(t) }.height(48.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                val ink = if (on) colors.onPrimaryContainer else colors.onSurfaceVariant
-                Icon(if (on) t.icon else t.plain, null, tint = ink)
-                Text(stringResource(t.label), Modifier.weight(1f).padding(horizontal = 12.dp), color = ink, style = MaterialTheme.typography.labelLarge)
-                if (t.route == Route.Today && due > 0) Text(if (due > 99) "99+" else due.toString(), color = ink, style = MaterialTheme.typography.labelLarge)
-            }
+        // The mark of the chosen tab moves to the next one.
+        val at = animateFloatAsState(tabs.indexOf(chosen).toFloat(), if (lively) spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow) else snap(), label = "tab")
+        Box {
+            Box(Modifier.offset { IntOffset(0, (at.value * TabHeight.toPx()).roundToInt()) }.fillMaxWidth().padding(vertical = 2.dp).height(TabHeight - 4.dp).clip(MaterialTheme.shapes.small).background(colors.primaryContainer))
+            Column { tabs.forEach { t ->
+                val on = t == chosen
+                val ink by animateColorAsState(if (on) colors.onPrimaryContainer else colors.onSurfaceVariant, tween(180), label = "tab text")
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(MaterialTheme.shapes.small)
+                    .selectable(on, role = Role.Tab) { onPick(t) }.height(TabHeight - 4.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (on) t.icon else t.plain, null, tint = ink)
+                    Text(stringResource(t.label), Modifier.weight(1f).padding(horizontal = 12.dp), color = ink, style = MaterialTheme.typography.labelLarge)
+                    if (t.route == Route.Today && due > 0) AnimatedContent(due, label = "due") { Text(if (it > 99) "99+" else it.toString(), color = ink, style = MaterialTheme.typography.labelLarge) }
+                }
+            } }
         }
         Spacer(Modifier.weight(1f))
         val problem = phone.signInAgain || sync.error != null

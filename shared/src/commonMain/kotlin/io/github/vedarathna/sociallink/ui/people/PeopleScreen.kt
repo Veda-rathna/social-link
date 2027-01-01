@@ -6,7 +6,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import io.github.vedarathna.sociallink.ui.TWO_PANES
 import kotlinx.datetime.number
 import androidx.compose.animation.*
 import androidx.compose.foundation.clickable
@@ -56,9 +55,6 @@ private const val CITY = "city:"
 /** How many people a group shows before it is opened. */
 private const val FIRST = 5
 
-/** True when a person opens beside the list and not over it. */
-internal val listBeside: Boolean @Composable get() = roomy && windowWidth >= TWO_PANES
-
 private class Group(val cat: Cat, val people: List<Contact>, val late: Int)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -83,11 +79,13 @@ fun PeopleScreen() {
 
     // A large window has the search field all the time. There [searching] means that it is in use.
     val large = roomy
-    val beside = listBeside
+    val beside = LocalBeside.current
+    // With nobody open the groups are cards next to each other, over the whole window.
+    val overview = large && !beside
+    val columns = pageColumns
     val field = remember { FocusRequester() }
-    // The list beside a person has less room on the side they share.
-    val start = if (beside) 24.dp else pageMargin
-    val end = if (beside) 12.dp else pageMargin
+    val start = pageStart
+    val end = pageEnd
     val chosen = if (beside) (nav.top as? Route.Person)?.id else null
 
     fun leaveSearch() { query = ""; ready = ""; searching = false; focus.clearFocus() }
@@ -125,11 +123,10 @@ fun PeopleScreen() {
         focus.clearFocus()
         if (large) searching = false
         // Beside the list the next person takes the place of the one who was open.
-        if (beside) while (nav.top is Route.Person) nav.back()
-        nav.open(Route.Person(c.id))
+        nav.openFrom(Route.People, Route.Person(c.id))
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Page(if (overview) ThreeColumns else OneColumn) { Column(Modifier.fillMaxSize()) {
         val count = data.contacts.size
         // A window hands the keyboard to the first thing that can take it. That must not be the search field, which would cover the list with suggestions.
         // It has a size, or it would be passed over, and takes no room.
@@ -144,11 +141,11 @@ fun PeopleScreen() {
             Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
                 EmptyState(Icons.Rounded.People, stringResource(Res.string.people_empty_title), stringResource(Res.string.people_empty_text), Modifier.widthIn(max = MaxContentWidth), stringResource(Res.string.people_add), more = stringResource(Res.string.import_title), onMore = { nav.open(Route.ImportContacts) }) { nav.open(Route.EditPerson()) }
             }
-            return@Column
+            return@Page
         }
         if (large) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             SearchField(query, { query = it }, searching || query.isNotEmpty(), ::leaveSearch,
-                Modifier.pageWidth().fillMaxWidth().padding(start = start, end = end, bottom = 4.dp).focusRequester(field)
+                Modifier.pageWidth().fillMaxWidth().padding(start = start, end = end, bottom = 4.dp).wrapContentWidth(Alignment.Start).widthIn(max = SearchWidth).fillMaxWidth().focusRequester(field)
                     .onFocusChanged { if (it.isFocused) searching = true }
                     .onPreviewKeyEvent { e -> (e.key == Key.Escape && e.type == KeyEventType.KeyDown && (searching || query.isNotEmpty())).also { if (it) leaveSearch() } })
         }
@@ -158,12 +155,15 @@ fun PeopleScreen() {
                 Modifier.widthIn(max = MaxContentWidth).fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 12.dp).focusRequester(field))
         } }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            if (overview && !suggesting && groups.isNotEmpty()) { Groups(groups, starred) { openPerson(it) }; return@Box }
             val scroll = rememberLazyListState()
             TopOnTabTap(scroll)
+            // The one who was just opened may be further down in the list than in the cards.
+            LaunchedEffect(beside) { if (beside && chosen != null) placeOf(chosen, groups, starred, openGroups)?.let { at -> if (scroll.layoutInfo.visibleItemsInfo.none { it.index == at }) scroll.scrollToItem((at - 2).coerceAtLeast(0)) } }
             // The first star makes a new card above the list. Someone at the top should see it.
             LaunchedEffect(starred.isEmpty()) { if (starred.isNotEmpty() && scroll.firstVisibleItemIndex in 1..3) scroll.animateScrollToItem(0) }
             val room = if (large) PaddingValues(start = start, end = end, top = 8.dp, bottom = 32.dp) else PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = EndSpace)
-            LazyColumn((if (large) Modifier.pageWidth() else Modifier.widthIn(max = MaxContentWidth)).fillMaxSize(), scroll, contentPadding = room) {
+            LazyColumn((if (large) Modifier.pageWidth() else Modifier.widthIn(max = MaxContentWidth)).fillMaxSize().rise(), scroll, contentPadding = room) {
                 if (suggesting) {
                     item("ready") {
                         TitledPanel(stringResource(Res.string.people_ready)) {
@@ -203,7 +203,7 @@ fun PeopleScreen() {
                             divider = false,
                         ) { c -> PersonBar(c, chosen = c.id == chosen) { openPerson(c) } }
                     }
-                    if (groups.isEmpty() && results.isNotEmpty()) cardItems("list", results, { it.id }, title = { Spacer(Modifier.height(5.dp)) }, divider = false) { c -> PersonBar(c, detail = flatDetail(c, sort), chosen = c.id == chosen) { openPerson(c) } }
+                    if (groups.isEmpty() && results.isNotEmpty()) cardItems("list", results, { it.id }, title = { Spacer(Modifier.height(5.dp)) }, divider = false, columns = columns) { c -> PersonBar(c, detail = flatDetail(c, sort), chosen = c.id == chosen) { openPerson(c) } }
                     if (results.isEmpty()) item("none") {
                         Column(Modifier.fillMaxWidth().padding(vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(stringResource(Res.string.people_none_found), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -214,7 +214,7 @@ fun PeopleScreen() {
             }
             if (large) ScrollBar(scroll, Modifier.align(Alignment.CenterEnd))
         }
-    }
+    } }
 
     if (filterOpen) Overlay({ filterOpen = false }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
@@ -246,6 +246,77 @@ fun PeopleScreen() {
                 }
             }
         }
+    }
+}
+
+/** Where someone is in the list beside a person: the number of the row. Null when they are in the closed part of a group. */
+private fun placeOf(id: String, groups: List<Group>, starred: List<Contact>, open: List<String>): Int? {
+    starred.indexOfFirst { it.id == id }.let { if (it >= 0) return it + 1 }
+    var at = if (starred.isEmpty()) 0 else starred.size + 1
+    for (g in groups) {
+        val some = g.people.size > FIRST + 1
+        val shown = if (some && g.cat.key !in open) g.people.take(FIRST) else g.people
+        shown.indexOfFirst { it.id == id }.let { if (it >= 0) return at + 1 + it }
+        at += 1 + shown.size + if (some || g.cat == Cat.FAMILY) 1 else 0
+    }
+    return null
+}
+
+/** The widest the search field gets. */
+private val SearchWidth = 560.dp
+/** How many more people a card of [Groups] shows with each click. */
+private const val MORE = 20
+/** The narrowest card of [Groups], in dp. */
+private const val CardWidth = 340
+
+/** The groups as cards in as many columns as fit, for a large window with nobody open. */
+@Composable
+private fun Groups(groups: List<Group>, starred: List<Contact>, onOpen: (Contact) -> Unit) {
+    val nav = LocalNav.current
+    var shownOf by rememberSaveable { mutableStateOf(mapOf<String, Int>()) }
+    val scroll = rememberScrollState()
+    val taps = nav.topTaps
+    val before = remember { taps }
+    LaunchedEffect(taps) { if (taps != before) scroll.animateScrollTo(0) }
+    // A high window shows more of each group.
+    val first = ((windowHeight - 320) / 72).toInt().coerceIn(FIRST, 12)
+    val cards = (if (starred.isEmpty()) listOf() else listOf<Group?>(null)) + groups
+    val n = ((pageRoom.coerceAtMost(ThreeColumns.value + 64) - 64 + 24) / (CardWidth + 24)).toInt().coerceIn(1, cards.size)
+    // Each card goes where the column is shortest. Opening a card does not count, so that no card changes its column.
+    val columns = remember(cards, n, first) {
+        val high = IntArray(n)
+        List(n) { mutableListOf<IndexedValue<Group?>>() }.also { all ->
+            cards.forEachIndexed { i, g ->
+                val at = high.indices.minBy { high[it] }
+                all[at] += IndexedValue(i, g)
+                high[at] += 1 + (g?.people?.size?.coerceAtMost(first + 1) ?: starred.size) + if (g != null && (g.people.size > first + 1 || g.cat == Cat.FAMILY)) 1 else 0
+            }
+        }
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Row(Modifier.fillMaxSize().verticalScroll(scroll).wrapContentWidth().pageWidth().fillMaxWidth().padding(pagePadding()), Arrangement.spacedBy(ColumnGap)) {
+            for (column in columns) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CardGap)) {
+                for ((i, g) in column) key(g?.cat?.key) {
+                    Panel(Modifier.rise(i).then(if (lively) Modifier.animateContentSize() else Modifier), PaddingValues(top = 4.dp, bottom = 8.dp)) {
+                        if (g == null) {
+                            CardTitle(stringResource(Res.string.star_group))
+                            starred.forEach { c -> key(c.id) { PersonBar(c) { onOpen(c) } } }
+                        } else {
+                            val most = first + (shownOf[g.cat.key] ?: 0)
+                            // One more is shown rather than a row that says "1 more".
+                            val shown = if (g.people.size <= most + 1) g.people else g.people.take(most)
+                            val rest = g.people.size - shown.size
+                            CardTitle(stringResource(Res.string.people_group, g.cat.label, g.people.size), if (g.late > 0) pluralStringResource(Res.plurals.people_to_call, g.late, g.late) else stringResource(Res.string.people_all_fine), urgent = g.late > 0)
+                            shown.forEach { c -> key(c.id) { PersonBar(c) { onOpen(c) } } }
+                            if (rest > 0) MoreRow(pluralStringResource(if (g.late <= shown.size) Res.plurals.people_more_fine else Res.plurals.people_more, rest, rest), { shownOf = shownOf + (g.cat.key to most - first + MORE) })
+                            else if (g.people.size > first + 1) MoreRow(stringResource(Res.string.show_less), { shownOf = shownOf - g.cat.key }, open = true)
+                            if (g.cat == Cat.FAMILY) MoreRow(stringResource(Res.string.family_title), { nav.open(Route.FamilyTree()) }, forward = true)
+                        }
+                    }
+                }
+            }
+        }
+        ScrollBar(scroll, Modifier.align(Alignment.CenterEnd))
     }
 }
 

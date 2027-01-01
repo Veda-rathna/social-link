@@ -46,6 +46,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.focusable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import io.github.vedarathna.sociallink.res.*
 import io.github.vedarathna.sociallink.time.*
 import io.github.vedarathna.sociallink.data.Cat
@@ -73,8 +82,8 @@ fun ListScreen(
 ) = Column(modifier.fillMaxSize()) {
     if (onBack == null) TopOnTabTap(state)
     ScreenBar(title, subtitle, onBack, actions = actions)
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(Modifier.pageWidth().fillMaxSize(), state, contentPadding = pagePadding(), content = content)
+    Box(Modifier.fillMaxSize().rise()) {
+        LazyColumn(Modifier.fillMaxWidth().wrapContentWidth(pageSide).pageWidth().fillMaxSize(), state, contentPadding = pagePadding(), content = content)
         ScrollBar(state, Modifier.align(Alignment.CenterEnd))
     }
 }
@@ -85,9 +94,11 @@ fun ScreenBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = n
     // In a large window the bar is as wide as the page below it, and the arrow stands in the margin.
     // [margins] is for a large window where the two sides differ, as for a list beside a person.
     val large = roomy
-    val (start, end) = margins ?: (pageMargin to pageMargin)
-    Row((if (large) Modifier.fillMaxWidth().wrapContentWidth().pageWidth().padding(start = start, end = end).padding(top = 16.dp) else Modifier).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = if (large) 0.dp else if (onBack == null) 20.dp else 4.dp, end = if (large) 0.dp else 4.dp).heightIn(min = if (onBack == null) 72.dp else 64.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) IconButton(onBack, if (large) Modifier.offset(x = (-12).dp) else Modifier) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.back)) }
+    val (start, end) = margins ?: (pageStart to pageEnd)
+    // Beside the list it was opened from, a page is closed with a cross and not with an arrow.
+    val cross = large && onBack != null && LocalCloses.current
+    Row((if (large) Modifier.fillMaxWidth().wrapContentWidth(pageSide).pageWidth().padding(start = start, end = end).padding(top = 16.dp) else Modifier).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = if (large) 0.dp else if (onBack == null) 20.dp else 4.dp, end = if (large) 0.dp else 4.dp).heightIn(min = if (onBack == null) 72.dp else 64.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null && !cross) IconButton(onBack, if (large) Modifier.offset(x = (-12).dp) else Modifier) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.back)) }
         Column(Modifier.weight(1f).padding(vertical = 8.dp, horizontal = if (large || onBack == null) 0.dp else 4.dp)) {
             // The title of a tab gets smaller before it is cut off.
             if (onBack == null) BasicText(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.displaySmall.copy(color = MaterialTheme.colorScheme.onBackground), maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -96,8 +107,13 @@ fun ScreenBar(title: String, subtitle: String? = null, onBack: (() -> Unit)? = n
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         actions()
+        if (cross) CloseButton(onBack)
     }
 }
+
+/** Closes what is open beside a list or over the page. */
+@Composable
+fun CloseButton(onClose: () -> Unit, modifier: Modifier = Modifier) = IconButton(onClose, modifier) { Icon(Icons.Rounded.Close, stringResource(Res.string.close)) }
 
 /** True when a screen is tall enough for a bar with its main button at the bottom, where a thumb reaches. A mouse finds it at the top. */
 val roomForBottomButton @Composable get() = windowHeight >= 480 && !roomy
@@ -126,20 +142,48 @@ fun BottomButton(text: String, onClick: () -> Unit, enabled: Boolean = true) =
         MainButton(text, onClick, Modifier.widthIn(max = MaxContentWidth).fillMaxWidth().heightIn(min = 56.dp), enabled = enabled)
     }
 
-/** A full-screen form: close on the left, fields in a scrolling column, and Save at the bottom. On a phone held sideways Save is at the top. */
+/**
+ * A form: close on the left, fields in a scrolling column, and Save at the bottom. On a phone held sideways Save is at the top.
+ * In a large window it is a window over the page it was opened from, see FormOverPage.
+ */
 @Composable
-fun FormScreen(title: String, onClose: () -> Unit, onSave: () -> Unit, saveEnabled: Boolean = true, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxSize().imePadding()) {
-    val low = roomForBottomButton
-    val large = roomy
-    Row((if (large) Modifier.fillMaxWidth().wrapContentWidth().widthIn(max = MaxContentWidth).padding(horizontal = 16.dp).padding(top = 16.dp) else Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(start = 4.dp, end = 12.dp)).fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClose, if (large) Modifier.offset(x = (-12).dp) else Modifier) { Icon(Icons.Rounded.Close, stringResource(Res.string.close)) }
-        Text(title, Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (!low) MainButton(stringResource(Res.string.save), onSave, enabled = saveEnabled)
+fun FormScreen(title: String, onClose: () -> Unit, onSave: () -> Unit, saveEnabled: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+    if (roomy) return FormWindow(title, onClose, onSave, saveEnabled, content)
+    Column(Modifier.fillMaxSize().imePadding()) {
+        val low = roomForBottomButton
+        Row(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(start = 4.dp, end = 12.dp).fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClose) { Icon(Icons.Rounded.Close, stringResource(Res.string.close)) }
+            Text(title, Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!low) MainButton(stringResource(Res.string.save), onSave, enabled = saveEnabled)
+        }
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            Column(Modifier.widthIn(max = MaxContentWidth).fillMaxSize().verticalScrollForm().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 32.dp).then(if (low) Modifier else Modifier.navigationBarsPadding()), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+        }
+        if (low) BottomButton(stringResource(Res.string.save), onSave, saveEnabled)
     }
-    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = MaxContentWidth).fillMaxSize().verticalScrollForm().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 32.dp).then(if (low) Modifier else Modifier.navigationBarsPadding()), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+}
+
+/** The form of a large window. It is as high as its fields, up to the height of the window, and Escape closes it like the cross does. */
+@Composable
+private fun FormWindow(title: String, onClose: () -> Unit, onSave: () -> Unit, saveEnabled: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    val close by rememberUpdatedState(onClose)
+    val focus = remember { FocusRequester() }
+    // Keys only arrive where the focus is. A field that takes it by itself keeps it.
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    Surface(
+        Modifier.padding(32.dp).popIn().widthIn(max = MaxContentWidth).fillMaxWidth().heightIn(max = windowHeight.dp - 64.dp)
+            .onKeyEvent { e -> (e.key == Key.Escape && e.type == KeyEventType.KeyDown).also { if (it) close() } }.focusRequester(focus).focusable(),
+        shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 12.dp,
+    ) {
+        Column {
+            Row(Modifier.padding(start = 24.dp, end = 12.dp, top = 12.dp).fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                CloseButton(onClose)
+            }
+            Column(Modifier.weight(1f, fill = false).verticalScrollForm().padding(horizontal = 24.dp).padding(top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp), content = content)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), Arrangement.End) { MainButton(stringResource(Res.string.save), onSave, Modifier.widthIn(min = 160.dp), enabled = saveEnabled) }
+        }
     }
-    if (low) BottomButton(stringResource(Res.string.save), onSave, saveEnabled)
 }
 
 /** Small heading above a group of rows, with an optional action such as "See all". */
@@ -221,11 +265,20 @@ fun CardTitle(title: String, note: String? = null, urgent: Boolean = false, acti
         if (action != null) TextButton(onAction, Modifier.heightIn(min = 48.dp)) { Text(action) }
     }
 
-/** One card made of many list items, so a long card still scrolls smoothly. [title] and [end] are optional first and last parts. */
+/**
+ * One card made of many list items, so a long card still scrolls smoothly. [title] and [end] are optional first and last parts.
+ * With [columns] from [pageColumns] a wide page shows that many rows next to each other.
+ */
 fun <T> LazyListScope.cardItems(
     name: String, list: List<T>, key: (T) -> String, title: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null,
-    divider: Boolean = true, row: @Composable (T) -> Unit,
+    divider: Boolean = true, columns: Int = 1, row: @Composable (T) -> Unit,
 ) {
+    if (columns > 1) return cardItems(name, list.chunked(columns), { key(it.first()) }, title, end, divider) { some ->
+        Row(Modifier.fillMaxWidth()) {
+            some.forEach { Box(Modifier.weight(1f)) { row(it) } }
+            if (some.size < columns) Spacer(Modifier.weight((columns - some.size).toFloat()))
+        }
+    }
     if (title != null) item("$name:title", "title") { CardPart(true, list.isEmpty() && end == null, Modifier.animateItem()) { title() } }
     itemsIndexed(list, { _, it -> name + ":" + key(it) }, { _, _ -> name.substringBefore(':') }) { i, it ->
         CardPart(i == 0 && title == null, i == list.lastIndex && end == null, Modifier.animateItem()) { if (divider && i > 0) rowDivider(CardPadding); row(it) }

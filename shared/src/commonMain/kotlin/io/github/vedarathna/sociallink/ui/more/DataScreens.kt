@@ -5,6 +5,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -221,7 +222,7 @@ fun HelpScreen() {
         Res.string.help_q_quick to Res.string.help_a_quick, (Res.string.help_q_gcal to Res.string.help_a_gcal).takeIf { f.calendar }, (Res.string.help_q_csync to Res.string.help_a_csync).takeIf { f.contacts },
         (Res.string.help_q_share to Res.string.help_a_share).takeIf { f.shareInto }, (Res.string.w_help_q_drop to Res.string.w_help_a_drop).takeIf { computer && !f.shareInto }, Res.string.help_q_private to Res.string.help_a_private,
     )
-    ListScreen(stringResource(Res.string.help_title), onBack = { nav.back() }) {
+    val all: LazyListScope.() -> Unit = {
         questions.forEachIndexed { i, (q, a) ->
             item {
                 val shown = i in open
@@ -236,16 +237,21 @@ fun HelpScreen() {
                 }
             }
         }
-        if (computer) item { Shortcuts() }
     }
+    val title = stringResource(Res.string.help_title)
+    // The keys stand beside the questions where there is room.
+    if (computer && pageColumns > 1) Page(TwoColumns) { Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        ScreenBar(title, onBack = { nav.back() })
+        Lists(all, { item { Shortcuts(Modifier) } }, firstShare = 1.3f)
+    } } else ListScreen(title, onBack = { nav.back() }) { all(); if (computer) item { Shortcuts(Modifier.padding(top = 12.dp)) } }
 }
 
 /** The keys of the desktop program, see shortcut() there. */
 @Composable
-private fun Shortcuts() {
+private fun Shortcuts(modifier: Modifier) {
     val key = stringResource(Res.string.w_key_ctrl)
     val shift = stringResource(Res.string.w_key_shift)
-    TitledPanel(stringResource(Res.string.w_keys_title), Modifier.padding(top = 12.dp)) {
+    TitledPanel(stringResource(Res.string.w_keys_title), modifier) {
         listOf(
             stringResource(Res.string.w_keys_pages) to "$key + " + stringResource(Res.string.w_keys_one_to_four), stringResource(Res.string.search_people) to "$key + F",
             stringResource(Res.string.add_person) to "$key + N", stringResource(Res.string.add_note) to "$key + $shift + N", stringResource(Res.string.log_a_talk) to "$key + L", stringResource(Res.string.add_reminder) to "$key + R",
