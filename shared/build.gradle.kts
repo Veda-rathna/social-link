@@ -71,3 +71,8 @@ compose.resources {
 dependencies {
     for (target in listOf("kspAndroid", "kspDesktop", "kspIosArm64", "kspIosSimulatorArm64")) add(target, libs.room.compiler)
 }
+
+/** Lets one task at a time link code for the iPhone. Each one needs most of Gradle's memory, and two at once run out of it. */
+abstract class OneLinkAtATime : BuildService<BuildServiceParameters.None>
+val oneLinkAtATime = gradle.sharedServices.registerIfAbsent("oneLinkAtATime", OneLinkAtATime::class) { maxParallelUsages = 1 }
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinNativeLink>().configureEach { usesService(oneLinkAtATime) }
