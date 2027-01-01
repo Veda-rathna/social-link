@@ -182,7 +182,8 @@ jobs:
           path: ~/.konan
           key: konan-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Unit tests on the simulator
-        run: ./gradlew :shared:iosSimulatorArm64Test
+        # It also makes the part that the app needs in the next step, while everything for it is still loaded.
+        run: ./gradlew --continue :shared:iosSimulatorArm64Test :shared:linkDebugFrameworkIosSimulatorArm64
       - name: Time of each test
         if: "!cancelled()"
         run: python3 ci/slowest-tests.py

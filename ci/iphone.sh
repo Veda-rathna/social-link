@@ -49,9 +49,7 @@ import json, sys
 phones = [d for os, ds in sorted(json.load(sys.stdin)["devices"].items()) if "iOS" in os for d in ds if d["name"] == "iPhone 17"]
 print(phones[-1]["udid"])')
 step() { echo "$(date +%T) $*"; }
-step "Start of the simulator and the build"
-(xcrun simctl boot "$phone"; xcrun simctl bootstatus "$phone" >/dev/null; step "The simulator is ready") &
-
+step "Start of the build"
 xcodebuild -project "$project" -scheme iosApp -configuration Debug -sdk iphonesimulator \
   -destination "id=$phone" -derivedDataPath "$build" \
   -resultBundlePath "$out/pictures/simulator.xcresult" \
@@ -60,8 +58,11 @@ xcodebuild -project "$project" -scheme iosApp -configuration Debug -sdk iphonesi
     exit 1
   }
 step "The app is built"
-wait
+# GitHub's Macs have little memory. The simulator and the build at the same time make each other several times slower.
+./gradlew --stop >/dev/null
+xcrun simctl boot "$phone"
 xcrun simctl bootstatus "$phone"
+step "The simulator is ready"
 app=$(find "$build/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100
 
