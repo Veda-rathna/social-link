@@ -16,18 +16,30 @@ menu=$(sudo grep -rlF "$program" /usr/share /usr/local/share --include='*.deskto
 [ -n "$menu" ] || { echo "The package has no menu entry"; exit 1; }
 grep -E '^(Name|Exec|Icon|Categories)=' "$menu"
 
-export DISPLAY=:77
-Xvfb :77 -screen 0 1440x900x24 & screen=$!
-trap 'kill $screen 2>/dev/null || true' EXIT
+# Each screen gets a copy of the program with its own display and its own data, and all of them run at the same time.
+tabs=(welcome today people calendar more)
+displays=() apps=()
+trap 'kill "${apps[@]}" "${displays[@]}" 2>/dev/null || true' EXIT
+for i in "${!tabs[@]}"; do Xvfb ":$((77 + i))" -screen 0 1440x900x24 & displays+=($!); done
 sleep 2
-
-for tab in welcome today people calendar more; do
-  data=$(mktemp -d)
-  settings=(SOCIALLINK_DATA_DIR="$data")
+started=$SECONDS
+for i in "${!tabs[@]}"; do
+  tab=${tabs[$i]}
+  settings=(DISPLAY=":$((77 + i))" SOCIALLINK_DATA_DIR="$(mktemp -d)")
   [ "$tab" = welcome ] || settings+=(SOCIALLINK_SAMPLE=1 SOCIALLINK_TAB="$tab")
-  env "${settings[@]}" "$program" >"$shots/$tab.log" 2>&1 & app=$!
-  sleep "${START_SECONDS:-15}"
-  import -window root "$shots/$tab.png"
+  env "${settings[@]}" "$program" >"$shots/$tab.log" 2>&1 & apps+=($!)
+done
+# Time to read the data and draw. A slow machine gets up to a minute until every screen shows something.
+sleep "${START_SECONDS:-15}"
+colours() { DISPLAY=":$((77 + $1))" import -window root "$shots/${tabs[$1]}.png" && convert "$shots/${tabs[$1]}.png" -format %k info:; }
+for i in "${!tabs[@]}"; do
+  while [ "$(colours "$i")" -lt 20 ] && kill -0 "${apps[$i]}" 2>/dev/null && [ $SECONDS -lt $((started + 60)) ]; do sleep 1; done
+done
+sleep 5 # the last one may have only just opened
+
+for i in "${!tabs[@]}"; do
+  tab=${tabs[$i]} app=${apps[$i]}
+  DISPLAY=":$((77 + i))" import -window root "$shots/$tab.png"
   if ! kill -0 "$app" 2>/dev/null; then echo "The program closed by itself on: $tab"; cat "$shots/$tab.log"; exit 1; fi
   kill "$app"; wait "$app" 2>/dev/null || true
   if [ "$(convert "$shots/$tab.png" -format %k info:)" -lt 20 ]; then echo "The screen is empty on: $tab"; cat "$shots/$tab.log"; exit 1; fi

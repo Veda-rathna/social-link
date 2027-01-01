@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Builds the iPhone app with its keychain and app group rights, starts it in the simulator and takes pictures of its screens.
-# With "file" it then also builds it for real iPhones, which takes longest. No Apple account has signed that file:
+# simulator: builds the iPhone app with its keychain and app group rights, starts it in the simulator and takes pictures of its screens.
+# file: builds it for real iPhones, which takes longest. No Apple account has signed that file:
 # it has to be signed before a phone accepts it. It carries the rights each part needs, because signing tools take them from there.
-# Usage: ci/iphone.sh <output folder> [file]
+# Usage: ci/iphone.sh simulator|file <output folder>
 set -euo pipefail
-out=$1
-mkdir -p "$out/pictures"
+what=$1 out=$2
+mkdir -p "$out"
 out=$(cd "$out" && pwd)
 project=iosApp/iosApp.xcodeproj
 bundle=io.github.vedarathna.sociallink
@@ -20,12 +20,36 @@ if [ -n "${GOOGLE_IOS_CLIENT_ID:-}" ]; then
 fi
 
 xcodebuild -version
+if [ "$what" = file ]; then
+  xcodebuild -project "$project" -scheme iosApp -configuration Release -sdk iphoneos \
+    -destination generic/platform=iOS -derivedDataPath "$build" \
+    CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= ${google[@]+"${google[@]}"} build >"$out/iphone-build.log" 2>&1 || {
+      grep -E 'error:|FAILED' "$out/iphone-build.log" | sort -u | head -80
+      exit 1
+    }
+  mkdir -p "$build/Payload"
+  cp -R "$(find "$build/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)" "$build/Payload/"
+  app=$(echo "$build"/Payload/*.app)
+  # "-" signs for no account. The parts inside come first, because the app's signature covers them.
+  for part in SocialLinkWidget SocialLinkShare; do
+    codesign --force --sign - --entitlements "iosApp/$part/$part.entitlements" --generate-entitlement-der "$app/PlugIns/$part.appex"
+  done
+  codesign --force --sign - --entitlements iosApp/iosApp/iosApp.entitlements --generate-entitlement-der "$app"
+  codesign --verify --deep --strict "$app"
+  for part in "$app" "$app"/PlugIns/*.appex; do
+    codesign --display --entitlements - --xml "$part" 2>/dev/null | grep -q group.io.github.vedarathna.sociallink || { echo "No app group in $part"; exit 1; }
+  done
+  (cd "$build" && zip -qry "$out/SocialLink-unsigned.ipa" Payload)
+  exit 0
+fi
+
+mkdir -p "$out/pictures"
 phone=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 phones = [d for os, ds in sorted(json.load(sys.stdin)["devices"].items()) if "iOS" in os for d in ds if d["name"] == "iPhone 17"]
 print(phones[-1]["udid"])')
-xcrun simctl boot "$phone" &
-
+step() { echo "$(date +%T) $*"; }
+step "Start of the build"
 xcodebuild -project "$project" -scheme iosApp -configuration Debug -sdk iphonesimulator \
   -destination "id=$phone" -derivedDataPath "$build" \
   -resultBundlePath "$out/pictures/simulator.xcresult" \
@@ -33,8 +57,12 @@ xcodebuild -project "$project" -scheme iosApp -configuration Debug -sdk iphonesi
     grep -E 'error:|FAILED' "$out/pictures/simulator-build.log" | sort -u | head -80
     exit 1
   }
-wait
+step "The app is built"
+# GitHub's Macs have little memory. The simulator and the build at the same time make each other several times slower.
+./gradlew --stop >/dev/null
+xcrun simctl boot "$phone"
 xcrun simctl bootstatus "$phone"
+step "The simulator is ready"
 app=$(find "$build/Build/Products/Debug-iphonesimulator" -maxdepth 1 -name '*.app' | head -1)
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100
 
@@ -65,25 +93,3 @@ data=$(xcrun simctl get_app_container "$phone" "$bundle" data)
 group=$(xcrun simctl get_app_container "$phone" "$bundle" group.io.github.vedarathna.sociallink)
 test -f "$data/Library/Application Support/SocialLink/installed" || { echo "The Keychain did not work"; exit 1; }
 python3 -c 'import json, sys; d = json.load(open(sys.argv[1])); assert len(d["days"]) == 14 and d["days"][0]["lines"]' "$group/widget.json"
-
-[ "${2:-}" = file ] || exit 0
-
-xcodebuild -project "$project" -scheme iosApp -configuration Release -sdk iphoneos \
-  -destination generic/platform=iOS -derivedDataPath "$build" \
-  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= ${google[@]+"${google[@]}"} build >"$out/pictures/iphone-build.log" 2>&1 || {
-    grep -E 'error:|FAILED' "$out/pictures/iphone-build.log" | sort -u | head -80
-    exit 1
-  }
-mkdir -p "$build/Payload"
-cp -R "$(find "$build/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)" "$build/Payload/"
-app=$(echo "$build"/Payload/*.app)
-# "-" signs for no account. The parts inside come first, because the app's signature covers them.
-for part in SocialLinkWidget SocialLinkShare; do
-  codesign --force --sign - --entitlements "iosApp/$part/$part.entitlements" --generate-entitlement-der "$app/PlugIns/$part.appex"
-done
-codesign --force --sign - --entitlements iosApp/iosApp/iosApp.entitlements --generate-entitlement-der "$app"
-codesign --verify --deep --strict "$app"
-for part in "$app" "$app"/PlugIns/*.appex; do
-  codesign --display --entitlements - --xml "$part" 2>/dev/null | grep -q group.io.github.vedarathna.sociallink || { echo "No app group in $part"; exit 1; }
-done
-(cd "$build" && zip -qry "$out/SocialLink-unsigned.ipa" Payload)

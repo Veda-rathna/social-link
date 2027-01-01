@@ -17,6 +17,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.net.ConnectException
+import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.Socket
 import java.net.URI
@@ -187,7 +189,10 @@ class DesktopGoogleTest {
     @Test fun `only this computer can reach the page`() = runBlocking {
         val others = NetworkInterface.networkInterfaces().flatMap { it.inetAddresses() }.filter { !it.isLoopbackAddress }.toList()
         Loopback("s").use { l ->
-            for (a in others) try { Socket(a, URI(l.address).port).close(); fail("reachable at $a") } catch (_: java.io.IOException) { }
+            // A Mac stays silent instead of refusing, and would wait 75 seconds for each address. This computer answers itself at once.
+            fun reachable(a: InetAddress) = try { Socket().use { it.connect(InetSocketAddress(a, URI(l.address).port), 2_000) }; true } catch (_: java.io.IOException) { false }
+            assertTrue("the page is open", reachable(InetAddress.getByName("127.0.0.1")))
+            for (a in others) assertFalse("reachable at $a", reachable(a))
         }
     }
 
