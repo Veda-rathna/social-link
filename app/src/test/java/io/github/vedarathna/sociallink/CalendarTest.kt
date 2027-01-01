@@ -32,14 +32,14 @@ class CalendarTest : ScreenTest() {
         waitData { data.events.any { it.title == "Movie night" } }
         assertEquals(TODAY, data.events.single { it.title == "Movie night" }.date)
     }
-    @Test fun weeklyRepeatSaves12() {
+    @Test fun weeklyRepeatGoesOn() {
         show(Route.Calendar, Route.EditEvent())
         type("Title", "Walk")
         rule.onNodeWithText("More details").performScrollTo().performClick()
         rule.onNodeWithText("Weekly").performScrollTo().performClick()
         shot("event_new_more")
         rule.onNodeWithText("Save").performClick()
-        waitData { data.events.count { it.title == "Walk" } == 12 }
+        waitData { data.events.count { it.title == "Walk" } == 13 && data.series.single().every == "weekly" }
     }
     @Test fun editEvent() {
         show(Route.Calendar, Route.EditEvent("e3")); shot("event_edit")

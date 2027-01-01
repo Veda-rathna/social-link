@@ -65,14 +65,28 @@ class Rules(val s: Snapshot, val today: LocalDate) {
         val last = s.lastTalked(c.id) ?: c.added?.let { localTimeOf(it).date }
         return last?.let { daysBetween(it, today).coerceAtLeast(0) }
     }
-    private fun since(c: Contact) = daysSince(c) ?: 999
-    fun isLate(c: Contact): Boolean = keepDays(c).let { it > 0 && since(c) > it }
+    /** The days that count towards the goal: not those of a pause, and until the first talk also [Contact.wait]. */
+    private fun since(c: Contact): Int {
+        val last = s.lastTalked(c.id)
+        val days = daysSince(c) ?: return 999
+        val from = last ?: c.added!!.let { localTimeOf(it).date }
+        return (days - pausedSince(from) - if (last == null) c.wait else 0).coerceAtLeast(0)
+    }
+    /** Today is in a pause: nobody is late. */
+    val paused: Boolean = settings.pauseFrom != null && settings.pauseTo != null && today >= settings.pauseFrom && today <= settings.pauseTo
+    /** Days of the pause after [from], up to today. */
+    private fun pausedSince(from: LocalDate): Int {
+        val a = settings.pauseFrom ?: return 0
+        val b = settings.pauseTo ?: return 0
+        return (daysBetween(maxOf(a, from.plusDays(1)), minOf(b, today)) + 1).coerceAtLeast(0)
+    }
+    fun isLate(c: Contact): Boolean = !paused && keepDays(c).let { it > 0 && since(c) > it }
 
     /** How full a person's bar is: 0 just after a talk, 1 when the goal is reached. Always 0 without a goal. */
     fun fill(c: Contact): Float = keepDays(c).let { if (it > 0) (since(c).toFloat() / it).coerceAtMost(1f) else 0f }
 
     /** People whose time comes next: at least halfway to their goal and not over it, closest first. */
-    fun nextInLine(): List<Contact> = s.contacts.filter { !it.archived && !isLate(it) && fill(it) >= 0.5f }.sortedWith(compareByDescending<Contact> { fill(it) }.thenBy { it.name.lowercase() })
+    fun nextInLine(): List<Contact> = if (paused) emptyList() else s.contacts.filter { !it.archived && !isLate(it) && fill(it) >= 0.5f }.sortedWith(compareByDescending<Contact> { fill(it) }.thenBy { it.name.lowercase() })
 
     /** How many different people were talked to in the last seven days. */
     fun talkedThisWeek(): Int = s.interactions.filter { !it.missed && it.date != null && daysBetween(it.date, today) in 0..6 }.flatMap { it.people }.distinct().count { s.contact(it) != null }

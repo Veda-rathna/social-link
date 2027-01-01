@@ -75,7 +75,7 @@ class DesktopReminders(private val scope: CoroutineScope, private val notes: Not
             Verb.REMIND_DONE -> { data.event(id)?.let { app.actions.remindDone(it) }; notes.cancel("reminder-$id") }
             Verb.REMIND_TOMORROW -> { data.event(id)?.let { app.actions.remindTomorrow(it) }; notes.cancel("reminder-$id") }
             Verb.CALL -> data.contact(id)?.let { callPerson(app, it) }
-            Verb.WISH -> data.contact(id.substringBefore('/'))?.let { whatsApp(app, it, wishText(id.substringAfter('/'), it.first)) }
+            Verb.WISH -> data.contact(id.substringBefore('/'))?.let { whatsApp(app, it, wishText(id.substringAfter('/'), it.first, app.repo.phone.first())) }
         }
     }
 }

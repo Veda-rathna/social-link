@@ -36,6 +36,7 @@ The picker has only been tested with a made-up answer. **Try it on a real Androi
 | Permission | What Google asks |
 | :-- | :-- |
 | `READ_CALENDAR`, `WRITE_CALENDAR` | No form was found for these. [The general rule](https://support.google.com/googleplay/android-developer/answer/16558241?hl=en) is to ask while the app runs, with a clear reason. The app asks only when Google Calendar is turned on |
+| `USE_BIOMETRIC` | No form was found for this. It lets App lock open with the fingerprint or screen lock |
 | `SCHEDULE_EXACT_ALARM` | Google names it as the alternative to `USE_EXACT_ALARM`, which is limited to alarm, timer and calendar apps. Keep the one the app has |
 
 ## Privacy policy

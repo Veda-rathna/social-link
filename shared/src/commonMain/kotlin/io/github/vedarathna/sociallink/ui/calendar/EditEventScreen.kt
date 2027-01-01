@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.res.*
 import io.github.vedarathna.sociallink.data.*
+import io.github.vedarathna.sociallink.rules.seriesId
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
 
@@ -47,13 +48,17 @@ fun EditEventScreen(route: Route.EditEvent) {
         if (get("date") != start[1]) changed += "status" to null
         return existing.with(*changed.toTypedArray())
     }
+    // One of several times of an event that goes on.
+    val goesOn = existing != null && existing.series.isNotEmpty() && data.series.any { it.id == seriesId(existing.series) && !it.ended }
+    var asking by rememberSaveable { mutableStateOf("") }
     fun save() {
         if (get("title").isBlank()) { tried = true; nav.say(needed); return }
         val json = record(KEYS)
+        if (goesOn && values != start) { asking = "save"; return }
         app.run({ nav.say(it) }) { saveEvent(json, existing == null) }
         nav.back()
     }
-    fun delete(e: Event) { app.run({ nav.say(it) }) { delete(e, e.title) }; nav.back() }
+    fun delete(e: Event) { if (goesOn) { asking = "delete"; return }; app.run({ nav.say(it) }) { delete(e, e.title) }; nav.back() }
 
     FormScreen(stringResource(if (existing == null) Res.string.ev_new else Res.string.ev_edit), close, ::save) {
         if (existing != null && existing.status.isEmpty() && existing.date != null && existing.date < today) HappenedPanel(existing)
@@ -72,11 +77,22 @@ fun EditEventScreen(route: Route.EditEvent) {
             }
             if (existing == null) Field(stringResource(Res.string.ev_repeats)) {
                 Choices(listOf("none", "weekly", "monthly", "yearly"), get("repeat"), { repeatLabel(it) }, { set("repeat", it) })
-                if (get("repeat") != "none") Text(stringResource(if (get("repeat") == "yearly") Res.string.ev_saves_3 else Res.string.ev_saves_12), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (get("repeat") != "none") Text(stringResource(Res.string.ev_goes_on), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             TextBox(get("notes"), { set("notes", it) }, stringResource(Res.string.ev_notes), lines = 3, maxLength = 2000)
         }
         if (existing != null) SoftButton(stringResource(Res.string.ev_delete), { delete(existing) }, Modifier.align(Alignment.CenterHorizontally), danger = true)
+    }
+    if (asking.isNotEmpty() && existing != null) {
+        val saving = asking == "save"
+        fun answer(block: suspend Actions.() -> Done) { asking = ""; app.run({ nav.say(it) }, block); nav.back() }
+        AlertDialog(
+            onDismissRequest = { asking = "" },
+            title = { Text(stringResource(if (saving) Res.string.series_save else Res.string.series_delete)) },
+            text = { Text(stringResource(Res.string.series_text)) },
+            confirmButton = { TextButton({ val json = record(KEYS); answer { if (saving) saveEventAndLater(existing, json) else deleteEventAndLater(existing) } }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.series_later)) } },
+            dismissButton = { TextButton({ val json = record(KEYS); answer { if (saving) saveEvent(json, false) else delete(existing, existing.title) } }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.series_one)) } },
+        )
     }
 }
 

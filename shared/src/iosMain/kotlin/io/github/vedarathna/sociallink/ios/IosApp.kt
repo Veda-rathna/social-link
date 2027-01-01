@@ -16,6 +16,7 @@ import io.github.vedarathna.sociallink.ui.AppRoot
 import io.github.vedarathna.sociallink.ui.Shared
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.today.wishText
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -24,6 +25,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okio.Path.Companion.toPath
 import platform.Foundation.NSProcessInfo
+import platform.UIKit.UIDevice
 import platform.UIKit.UIViewController
 
 /** The app as iosApp/iosApp/SocialLinkApp.swift sees it. Every function is called on the main thread. */
@@ -48,6 +50,7 @@ object IosApp {
     fun start() {
         runCatching { Keychain.clearAfterReinstall() }.onFailure { warn("Old keys not removed", it) }
         useIosWording()
+        platform.crashes.watch(platform.version, UIDevice.currentDevice.let { it.systemName + " " + it.systemVersion })
         NotificationTaps.install(::tapped)
         BackgroundRefresh.register { val ok = app.repo.syncNow(); reminders.refresh(); ok }
         scope.launch { platform.learnNotifications() }
@@ -90,7 +93,7 @@ object IosApp {
         when (tap.action) {
             NotificationAction.OPEN -> target = tap.target
             NotificationAction.CALL -> data.contact(id)?.let { c -> if (callPerson(app, c) != ContactResult.OPENED) target = tap.target }
-            NotificationAction.WISH -> data.contact(id)?.let { c -> if (whatsApp(app, c, wishText(tap.dateKey, c.first)) != ContactResult.OPENED) target = tap.target }
+            NotificationAction.WISH -> data.contact(id)?.let { c -> if (whatsApp(app, c, wishText(tap.dateKey, c.first, app.repo.phone.first())) != ContactResult.OPENED) target = tap.target }
             NotificationAction.DONE -> if (event != null) app.actions.remindDone(event) else if (tap.doneKey.isNotEmpty()) app.actions.reminderDone(tap.doneKey)
             NotificationAction.TOMORROW -> if (event != null) app.actions.remindTomorrow(event)
             NotificationAction.LATER -> app.actions.catchUpLater(id)

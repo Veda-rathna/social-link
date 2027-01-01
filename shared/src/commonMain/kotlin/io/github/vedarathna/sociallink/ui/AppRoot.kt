@@ -73,6 +73,7 @@ import io.github.vedarathna.sociallink.ui.today.*
 import io.github.vedarathna.sociallink.work.ContactSync
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import org.jetbrains.compose.resources.StringResource
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -95,6 +96,7 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
     LifecycleResumeEffect(Unit) { today = app.today(); onPauseOrDispose {} }
     // A window can stay open over midnight.
     LaunchedEffect(Unit) { while (true) { delay(30_000); today = app.today() } }
+    LaunchedEffect(today, data == null) { if (data != null) app.actions.topUp() }
     val dark = isDark(phone?.theme)
     val look = Look.of(phone?.look ?: "")
     SystemBars(dark, look.colors(dark).background)
@@ -106,7 +108,10 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
         val clipboard = LocalClipboardManager.current
         SideEffect { nav.copy = { clipboard.setText(AnnotatedString(it)) } }
         CompositionLocalProvider(LocalApp provides app, LocalData provides data, LocalRules provides rules, LocalPhone provides phone, LocalNav provides nav) {
-            if (!phone.welcomeDone) WelcomeFlow()
+            // What was being typed is kept while the lock is shown.
+            val kept = rememberSaveableStateHolder()
+            if (app.lock.watch(phone)) LockScreen(phone)
+            else kept.SaveableStateProvider("app") { if (!phone.welcomeDone) WelcomeFlow()
             else {
                 LaunchedEffect(target) {
                     when { target == null -> {}; target.startsWith("person/") -> { nav.tab(Route.People); nav.open(Route.Person(target.substringAfter('/'))) }
@@ -121,7 +126,8 @@ fun AppRoot(app: AppContainer, target: String? = null, targetUsed: () -> Unit = 
                 if (app.platform.features.contacts) KeepContacts(phone)
                 if (phone.justMoved) MovedSheet()
                 shared?.let { OpenShared(it, sharedUsed) }
-            }
+                CrashNotice()
+            } }
         }
     } }
 }
@@ -205,6 +211,9 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
                     entry<Route.CalendarSettings> { CalendarSettingsScreen() }
                     entry<Route.ContactSettings> { ContactSettingsScreen() }
                     entry<Route.YourData> { YourDataScreen() }
+                    entry<Route.Duplicates> { DuplicatesScreen() }
+                    entry<Route.YearReview> { YearReviewScreen(it.year) }
+                    entry<Route.Lock> { LockSettingsScreen() }
                     entry<Route.Help> { HelpScreen() }
                     entry<Route.About> { AboutScreen() }
                 },
@@ -216,6 +225,8 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     nav.logRequest?.let { LogSheet(it) { nav.closeLog() } }
     nav.notePerson?.let { NoteSheet(it) { nav.closeNote() } }
     nav.quick?.let { QuickSheet(it) { nav.quick = null } }
+    nav.brief.takeIf { it.isNotEmpty() }?.let { BriefSheet(it) { nav.brief = emptyList() } }
+    nav.wish?.let { (who, date) -> WishSheet(who, date) { nav.wish = null } }
     DidYouTalk(phone)
 }
 
@@ -293,7 +304,7 @@ private fun TabBar(chosen: Tab, due: Int, onAdd: () -> Unit, onPick: (Tab) -> Un
 }
 
 /** What the phone answers with a short buzz. */
-private val finished = setOf(Message.MISSED_LOGGED, Message.IMPORTED, Message.PHOTO_SAVED, Message.PHOTOS_SAVED, Message.SAVED, Message.SAMPLE_ADDED, Message.LOGGED, Message.DONE, Message.CONFIRMED, Message.NOTE_SAVED, Message.CLEARED, Message.STARRED, Message.ALL_REMOVED, Message.RESTORED)
+private val finished = setOf(Message.MISSED_LOGGED, Message.IMPORTED, Message.PHOTO_SAVED, Message.PHOTOS_SAVED, Message.SAVED, Message.SAMPLE_ADDED, Message.LOGGED, Message.DONE, Message.CONFIRMED, Message.NOTE_SAVED, Message.CLEARED, Message.STARRED, Message.ALL_REMOVED, Message.RESTORED, Message.MERGED)
 
 /** A message with a tick that pops in, so that a finished action is seen at a glance. */
 @Composable
@@ -345,6 +356,7 @@ private fun Messages(nav: Nav, snack: SnackbarHostState) {
                 Message.UNSTARRED -> text(Res.string.msg_unstarred, m.name)
                 Message.CONTACTS_SYNCED -> m.name.toInt().let { text(Res.plurals.msg_contacts, it, it) }
                 Message.RESTORED -> m.name.toInt().let { text(Res.plurals.msg_restored, it, it) }
+                Message.MERGED -> text(Res.string.msg_merged, m.name)
                 Message.ALL_REMOVED -> text(Res.string.msg_wiped)
             }
             else -> m.toString()

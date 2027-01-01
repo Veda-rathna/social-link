@@ -3,7 +3,12 @@ package io.github.vedarathna.sociallink.ui.today
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.res.*
 import io.github.vedarathna.sociallink.data.Contact
+import io.github.vedarathna.sociallink.data.Event
+import io.github.vedarathna.sociallink.data.PhoneSettings
 import io.github.vedarathna.sociallink.data.Snapshot
+import io.github.vedarathna.sociallink.rules.draftMessage
+import io.github.vedarathna.sociallink.rules.toneOf
+import io.github.vedarathna.sociallink.rules.tongueOf
 import io.github.vedarathna.sociallink.rules.DateItem
 import io.github.vedarathna.sociallink.rules.TodayItem
 import io.github.vedarathna.sociallink.rules.daysBetween
@@ -88,12 +93,15 @@ fun itemDetail(today: LocalDate, item: TodayItem): String = when (item) {
 
 /** A second line: who a reminder is about, gift ideas for a date, or the note of a missed call. Empty when there is none. */
 fun itemExtra(data: Snapshot, item: TodayItem): String = when (item) {
-    is TodayItem.Reminder -> data.names(item.event.people)
+    is TodayItem.Reminder -> listOf(data.names(item.event.people), promiseText(item.event)).filter { it.isNotEmpty() }.joinToString(" · ")
     is TodayItem.Date -> if (item.gifts.isEmpty()) "" else text(Res.string.gift_ideas, item.gifts.joinToString(", "))
     is TodayItem.MissedCall -> item.interaction.note
     else -> ""
 }
 
-/** The ready-written WhatsApp message for a birthday, anniversary or other day. */
-fun wishText(dateKey: String, first: String): String =
-    text(when (dateKey) { "bday" -> Res.string.wish_birthday; "anniv" -> Res.string.wish_anniversary; else -> Res.string.wish_day }, first)
+/** The ready-written message for a birthday, anniversary or other day, as the person last chose it to sound. */
+fun wishText(dateKey: String, first: String, phone: PhoneSettings = PhoneSettings()): String =
+    draftMessage(dateKey, first, toneOf(phone.tone), tongueOf(phone.tongue))
+
+/** "You promised this", when a reminder is about a promise. */
+fun promiseText(e: Event): String = when (e.promise) { "me" -> text(Res.string.promise_me); "them" -> text(Res.string.promise_them); else -> "" }

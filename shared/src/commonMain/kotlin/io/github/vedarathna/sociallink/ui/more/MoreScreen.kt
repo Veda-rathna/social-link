@@ -19,6 +19,8 @@ import io.github.vedarathna.sociallink.data.PhoneSettings
 import io.github.vedarathna.sociallink.data.SyncState
 import io.github.vedarathna.sociallink.data.hasSample
 import io.github.vedarathna.sociallink.rules.Family
+import io.github.vedarathna.sociallink.rules.findTwins
+import kotlinx.datetime.number
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
 import io.github.vedarathna.sociallink.ui.people.Sheet
@@ -53,6 +55,10 @@ fun MoreScreen() {
             Entry(Icons.Rounded.AccountTree, Res.string.family_title, if (family == 0) stringResource(Res.string.family_detail) else pluralStringResource(Res.plurals.people_count_plain, family, family)) { nav.open(Route.FamilyTree()) }
             Entry(Icons.Rounded.Groups, Res.string.more_circles, pluralStringResource(Res.plurals.more_circle_count, n, n)) { nav.open(Route.Circles) }
             Entry(Icons.Rounded.History, Res.string.more_history, data.interactions.size.let { pluralStringResource(Res.plurals.more_talk_count, it, it) }) { nav.open(Route.History) }
+            val twins = remember(data) { findTwins(data).size }
+            if (twins > 0) Entry(Icons.Rounded.MergeType, Res.string.twin_title, pluralStringResource(Res.plurals.twin_count, twins, twins)) { nav.open(Route.Duplicates) }
+            val year = LocalRules.current.today.let { if (it.month.number == 1 && it.day <= 15) it.year - 1 else it.year }
+            if (data.interactions.isNotEmpty()) Entry(Icons.Rounded.Insights, Res.string.year_title, year.toString()) { nav.open(Route.YearReview(year)) }
             if (features.contacts) Entry(Icons.Rounded.Contacts, Res.string.import_title, stringResource(Res.string.import_detail)) { nav.open(Route.ImportContacts) }
         }
     }
@@ -64,6 +70,7 @@ fun MoreScreen() {
             if (features.calendar) Entry(Icons.Rounded.CalendarMonth, Res.string.gcal_title, stringResource(when { phone.calendarShown && phone.calendarTo.isNotEmpty() -> Res.string.gcal_both; phone.calendarShown -> Res.string.gcal_shown; phone.calendarTo.isNotEmpty() -> Res.string.gcal_added; else -> Res.string.more_off })) { nav.open(Route.CalendarSettings) }
             if (features.contacts) Entry(Icons.Rounded.Sync, Res.string.csync_title, stringResource(if (phone.contactSync) Res.string.csync_on else Res.string.more_off)) { nav.open(Route.ContactSettings) }
             Entry(Icons.Rounded.Label, Res.string.more_categories, stringResource(Res.string.more_categories_detail)) { nav.open(Route.CategorySettings) }
+            Entry(Icons.Rounded.Lock, Res.string.lock_title, stringResource(if (phone.lock.isEmpty()) Res.string.more_off else Res.string.lock_on)) { nav.open(Route.Lock) }
             Entry(Icons.Rounded.Phone, Res.string.acc_code, if (phone.countryCode.isEmpty()) stringResource(Res.string.acc_code_none) else "+" + phone.countryCode) { code = true }
         }
     }
@@ -79,6 +86,7 @@ fun MoreScreen() {
     val help: @Composable () -> Unit = {
         TitledPanel(stringResource(Res.string.more_help_title)) {
             Entry(Icons.AutoMirrored.Rounded.HelpOutline, Res.string.more_help, null) { nav.open(Route.Help) }
+            Entry(Icons.Rounded.SupportAgent, Res.string.support_title, stringResource(Res.string.support_detail)) { if (!contactSupport(app.platform)) nav.say(text(Res.string.no_app)) }
             Entry(Icons.Rounded.Info, Res.string.more_about, null) { nav.open(Route.About) }
         }
     }

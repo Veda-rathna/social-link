@@ -32,11 +32,18 @@ interface Platform {
     /** Opens a page of the system's settings. False when there is no such page. */
     fun openSettings(page: SettingsPage): Boolean
     fun allowed(permission: Permission): Boolean
+    /** The fingerprint, face or screen lock of the device. Null when there is none to use. */
+    val deviceLock: DeviceLock? get() = null
+    /** Where the last crash is written down. */
+    val crashes: CrashFile? get() = null
     /** Switches that only this device has, for the reminder settings. */
     val switches: List<DeviceSwitch> get() = emptyList()
     /** The person clears this device: files that the app keeps beside its data go too. */
     suspend fun clear() {}
 }
+
+/** Lets the device check who is holding it. [confirm] is false when it could not, or when the person closed the question. */
+fun interface DeviceLock { suspend fun confirm(title: String): Boolean }
 
 /** A setting of the device itself. [set] returns false when it did not work. */
 class DeviceSwitch(val title: StringResource, val detail: StringResource, val get: () -> Boolean, val set: (Boolean) -> Boolean)

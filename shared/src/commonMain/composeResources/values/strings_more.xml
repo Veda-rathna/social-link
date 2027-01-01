@@ -85,7 +85,7 @@
 
     <!-- Backup -->
     <string name="backup_title">Backup file</string>
-    <string name="backup_text">All your data as one file, in a place you choose. It is not encrypted and holds other people's details, so keep it somewhere private.</string>
+    <string name="backup_text">All your data as one file, in a place you choose. It holds other people's details, so give it a password or keep it somewhere private.</string>
     <string name="backup_save">Save backup file</string>
     <string name="backup_saved">Backup saved</string>
     <string name="backup_failed">The file could not be saved.</string>

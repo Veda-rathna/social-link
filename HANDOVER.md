@@ -32,7 +32,11 @@ Social Link is a personal contact app for Android, Windows, Linux, Mac and iPhon
 
 ### Known limits
 
-- A repeating event is saved as 12 separate copies (3 for yearly) and then stops. See `saveEvent` in `data/Actions.kt`.
+- App lock hides the app. It does not encrypt the data, and names can still show in notifications and on the widget.
+- Fingerprint and Face ID were never tried on a real phone. The PIN is tested.
+- The ready-written Hindi and Tamil messages (`rules/Wishes.kt`) were not checked by a native speaker.
+- `SUPPORT_EMAIL` in `ui/more/Support.kt` is empty, so "Contact us" and problem reports open GitHub issues, which are public.
+- An older version of the app on another phone shows repeating events and extra details, but does not add new times or show own categories.
 - Card scan on iPhone is unproven. Its test was the one failure in the iPhone run for 0.12.0, because GitHub's simulator found no text. A Mac read the same picture correctly, so the simulator is the likely cause. The test now passes over that case, and that version has not run on a Mac yet.
 - With a free Apple account, the iPhone widget and share button may not work after sideloading.
 - In one Windows test the window was missing in 2 of 5 starts. It did not happen in 79 more starts, and the cause was not proven.

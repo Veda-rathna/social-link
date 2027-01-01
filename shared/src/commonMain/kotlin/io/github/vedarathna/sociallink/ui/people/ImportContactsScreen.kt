@@ -29,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import io.github.vedarathna.sociallink.data.*
 import io.github.vedarathna.sociallink.rules.samePhone
+import io.github.vedarathna.sociallink.rules.spread
 import io.github.vedarathna.sociallink.ui.kit.*
 import io.github.vedarathna.sociallink.ui.nav.*
 import kotlinx.serialization.json.JsonObject
@@ -66,7 +67,7 @@ fun ImportContactsScreen() {
 
     val people = book.orEmpty()
     // Someone is already here when a number is the same, or the name when there is no number to compare.
-    val here = remember(people, data) { people.associateWith { p -> data.contacts.firstOrNull { c -> p.phones.any { samePhone(it, c.phone) } || (c.phone.isBlank() && c.name.trim().equals(p.name, true)) } } }
+    val here = remember(people, data) { people.associateWith { p -> data.contacts.firstOrNull { c -> p.phones.any { n -> c.phones.any { samePhone(n, it) } } || (c.phone.isBlank() && c.name.trim().equals(p.name, true)) } } }
     val fresh = remember(here) { people.filter { here[it] == null } }
     val photos = remember(here) { here.entries.mapNotNull { (p, c) -> if (c != null && c.photo.isEmpty() && p.photo != null) c to p.photo else null }.distinctBy { it.first.id } }
     // Whoever was just picked is meant to be added.
@@ -95,8 +96,11 @@ fun ImportContactsScreen() {
     fun add() {
         val list = fresh.filter { it.id in chosen }
         val now = nowMillis()
+        // Everyone at once would all be due on the same morning.
+        val waits = spread(list.size, rules.settings.keepDays(rules.settings.cat(cat)!!))
         work(list, Message.IMPORTED, { it.photo }) { p, photo ->
-            newItem("contact", "c", "name" to p.name, "phone" to p.phones.firstOrNull().orEmpty(), "email" to p.email, "birthday" to p.birthday, "photo" to photo, "cats" to listOf(cat), "cat" to cat, "added" to now)
+            val i = list.indexOf(p)
+            newItem("contact", "c", "name" to p.name, "phone" to p.phones.firstOrNull().orEmpty(), "phones" to labelledJson(p.phones.drop(1).filter { n -> !samePhone(n, p.phones[0]) }.map { Labelled("", it) }).ifEmpty { null }, "email" to p.email, "birthday" to p.birthday, "photo" to photo, "cats" to listOf(cat), "cat" to cat, "added" to now, "wait" to waits[i].takeIf { it != 0 })
         }
     }
     fun addPhotos() = work(photos, Message.PHOTOS_SAVED, { it.second }) { (c, _), photo -> if (photo.isEmpty()) null else (data.contact(c.id) ?: c).with("photo" to photo) }
@@ -139,8 +143,8 @@ fun ImportContactsScreen() {
                 }
                 item("as") {
                     TitledPanel(stringResource(Res.string.import_as)) {
-                        Choices(rules.settings.catOrder, Cat.of(cat), { it.label }, { cat = it.key }, CardPadding)
-                        val days = rules.settings.keepDays(Cat.of(cat)!!)
+                        Choices(rules.settings.catOrder, rules.settings.cat(cat), { it.label }, { cat = it.key }, CardPadding)
+                        val days = rules.settings.keepDays(rules.settings.cat(cat)!!)
                         Text(if (days > 0) pluralStringResource(Res.plurals.person_goal, days, days) else stringResource(Res.string.person_goal_off), CardPadding.padding(top = 4.dp, bottom = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }

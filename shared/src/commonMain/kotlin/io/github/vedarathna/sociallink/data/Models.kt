@@ -75,11 +75,34 @@ fun madeAt(id: String): kotlinx.datetime.LocalDateTime? {
 
 class SpecialDate(val key: String, val label: String, val date: LocalDate)
 
-class Contact(json: JsonObject) : Item(json) {
+/** One more number, email, profile or detail of a person, with a name such as "Office". The name may be empty. */
+@kotlinx.serialization.Serializable
+data class Labelled(val label: String, val value: String)
+
+private fun JsonObject.labelled(k: String): List<Labelled> = (this[k] as? JsonArray)?.mapNotNull { e ->
+    (e as? JsonObject)?.let { Labelled(it.str("label"), it.str("value")) }?.takeIf { it.value.isNotBlank() }
+}.orEmpty()
+/** [Labelled] things as a record keeps them. Empty ones are left out. */
+fun labelledJson(list: List<Labelled>): List<JsonObject> =
+    list.filter { it.value.isNotBlank() }.map { JsonObject(emptyMap()).edit("label" to it.label.trim(), "value" to it.value.trim()) }
+
+/** [known] finds a category by its key, also one the person made. */
+class Contact(json: JsonObject, known: (String) -> Cat? = Cat::of) : Item(json) {
     val name = json.str("name")
     val nick = json.str("nick")
     val phone = json.str("phone")
     val email = json.str("email")
+    /** More numbers and emails than [phone] and [email], which calls and messages use. */
+    val morePhones = json.labelled("phones")
+    val moreEmails = json.labelled("emails")
+    val phones: List<String> get() = (listOf(phone) + morePhones.map { it.value }).filter { it.isNotBlank() }
+    val emails: List<String> get() = (listOf(email) + moreEmails.map { it.value }).filter { it.isNotBlank() }
+    val company = json.str("company")
+    val job = json.str("job")
+    /** Profiles and web pages: "LinkedIn" and an address or a name there. */
+    val links = json.labelled("links")
+    /** Whatever else the person wants to keep, under their own names. */
+    val custom = json.labelled("custom")
     val city = json.str("city")
     val home = json.str("home")
     val work = json.str("work")
@@ -102,7 +125,9 @@ class Contact(json: JsonObject) : Item(json) {
     /** Starred people come first in People. */
     val star = json.bool("star")
     val added: Long? = json.long("added")
-    val cats: List<Cat> = (json.strings("cats").ifEmpty { listOf(json.str("cat")) }).mapNotNull(Cat::of).distinct()
+    /** Days that the first "time to call" comes later than the goal says, or earlier when negative. Set when many people are added at once. */
+    val wait: Int = json.long("wait")?.toInt() ?: 0
+    val cats: List<Cat> = (json.strings("cats").ifEmpty { listOf(json.str("cat")) }).mapNotNull(known).distinct()
     val first: String get() = name.trim().substringBefore(' ')
     val dates: List<SpecialDate> = buildList {
         birthday?.let { add(SpecialDate("bday", "Birthday", it)) }
@@ -143,6 +168,23 @@ class Event(json: JsonObject) : Item(json) {
     val addedBy = json.str("by")
     /** A reminder is saved as an event with this mark. */
     val reminder = json.bool("reminder")
+    /** A reminder about a promise: "me" = the user promised something, "them" = the other person did. Otherwise empty. */
+    val promise = json.str("promise")
+    /** The [Series] this is one time of, or empty. */
+    val series = json.str("series")
+}
+
+/**
+ * The rule behind a repeating event. Its times are events of their own, added some time ahead by topUp in rules/Repeat.kt.
+ * [through] is the last day that was worked out, so a time the user deletes stays deleted.
+ */
+class Series(json: JsonObject) : Item(json) {
+    val every = json.str("every")
+    val start = parseDate(json.str("start"))
+    val through = parseDate(json.str("through"))
+    val ended = json.bool("ended")
+    /** What every new time says: title, time, people and so on. */
+    val event: JsonObject = json["event"] as? JsonObject ?: JsonObject(emptyMap())
 }
 
 class Circle(json: JsonObject) : Item(json) {
@@ -189,21 +231,39 @@ class Settings(json: JsonObject) : Item(json) {
     val offsets = json.ints("offsets").ifEmpty { listOf(7, 3, 1, 0) }
     val eventOffsets = json.ints("eventOffsets").ifEmpty { listOf(1, 0) }
     val digest = json.str("digest") != "false"
-    val catOrder: List<Cat> = (json.strings("catOrder").mapNotNull(Cat::of) + Cat.entries).distinct()
+    /** Categories the user made. */
+    val ownCats: List<Cat> = (json["ownCats"] as? JsonArray)?.mapNotNull { e ->
+        (e as? JsonObject)?.let { Cat(it.str("key"), it.str("label"), 0xFFB4BDD0, 30) }?.takeIf { it.key.startsWith(Cat.OWN) && it.label.isNotBlank() }
+    }.orEmpty()
+    fun cat(key: String?): Cat? = Cat.of(key) ?: ownCats.find { it.key == key }
+    val catOrder: List<Cat> = (json.strings("catOrder").mapNotNull(::cat) + Cat.entries + ownCats).distinct()
+    /** No "time to call" from the first to the last of these days, and they do not count as days without a talk. */
+    val pauseFrom = parseDate(json.str("pauseFrom"))
+    val pauseTo = parseDate(json.str("pauseTo"))
+    /** Pairs of people the user said are not the same, see pairKey in rules/Duplicates.kt. */
+    val notSame: Set<String> = json.strings("notSame").toSet()
     private val keep = json["keepDays"] as? JsonObject
     fun keepDays(c: Cat): Int = keep?.str(c.key)?.toDoubleOrNull()?.toInt() ?: c.defaultKeep
     companion object { fun default() = Settings(JsonObject(emptyMap()).edit("id" to "settings", "kind" to "settings", "offsets" to listOf(7, 3, 1, 0), "eventOffsets" to listOf(1, 0))) }
 }
 
-/** The eight categories. */
-enum class Cat(val key: String, val label: String, val argb: Long, val defaultKeep: Int) {
-    FAMILY("family", "Family", 0xFFFF5C7A, 2),
-    CLOSE("close", "Close", 0xFF3FD8FF, 3),
-    FRIEND("friend", "Friend", 0xFF7FA6FF, 5),
-    COLLEGE("college", "College", 0xFFB095FF, 7),
-    SCHOOL("school", "School", 0xFFFF9D4D, 10),
-    OFFICE("office", "Office", 0xFFF5C842, 7),
-    MENTOR("mentor", "Mentor", 0xFF33D69F, 14),
-    KNOWN("acquaintance", "Known", 0xFFB4BDD0, 30);
-    companion object { fun of(key: String?): Cat? = entries.find { it.key == key } }
+/** What a person is to the user. Eight are built in, and the user can add their own ([Settings.ownCats]). Two with the same key are the same. */
+class Cat(val key: String, val label: String, val argb: Long, val defaultKeep: Int) {
+    override fun equals(other: Any?) = other is Cat && other.key == key
+    override fun hashCode() = key.hashCode()
+    override fun toString() = key
+    companion object {
+        /** What the keys of the user's own categories start with. */
+        const val OWN = "own_"
+        val FAMILY = Cat("family", "Family", 0xFFFF5C7A, 2)
+        val CLOSE = Cat("close", "Close", 0xFF3FD8FF, 3)
+        val FRIEND = Cat("friend", "Friend", 0xFF7FA6FF, 5)
+        val COLLEGE = Cat("college", "College", 0xFFB095FF, 7)
+        val SCHOOL = Cat("school", "School", 0xFFFF9D4D, 10)
+        val OFFICE = Cat("office", "Office", 0xFFF5C842, 7)
+        val MENTOR = Cat("mentor", "Mentor", 0xFF33D69F, 14)
+        val KNOWN = Cat("acquaintance", "Known", 0xFFB4BDD0, 30)
+        val entries = listOf(FAMILY, CLOSE, FRIEND, COLLEGE, SCHOOL, OFFICE, MENTOR, KNOWN)
+        fun of(key: String?): Cat? = entries.find { it.key == key }
+    }
 }

@@ -72,6 +72,7 @@ class ScreenTest {
         "Circles" -> Route.Circles; "CircleDetail" -> Route.CircleDetail(id ?: app.app.repo.snapshot.value!!.circles.first().id); "EditCircle" -> Route.EditCircle(id)
         "History" -> Route.History; "ImportContacts" -> Route.ImportContacts; "Appearance" -> Route.Appearance; "ReminderSettings" -> Route.ReminderSettings
         "CategorySettings" -> Route.CategorySettings; "CalendarSettings" -> Route.CalendarSettings; "ContactSettings" -> Route.ContactSettings
+        "Duplicates" -> Route.Duplicates; "YearReview" -> Route.YearReview(io.github.vedarathna.sociallink.time.dateToday().year - 1); "Lock" -> Route.Lock
         "YourData" -> Route.YourData; "Help" -> Route.Help; "About" -> Route.About
         else -> error("No screen called $kind")
     }
@@ -82,7 +83,7 @@ class ScreenTest {
         val p = data.contacts.first().id
         val screens = listOf(Route.Today, Route.People, Route.Calendar, Route.More, Route.Due(), Route.Person(p), Route.EditPerson(p), Route.EditPerson(), Route.EditMemory(p), Route.LinkPeople(p), Route.FamilyTree(p),
             Route.EditEvent(), Route.EditReminder(), Route.Circles, Route.CircleDetail(data.circles.first().id), Route.EditCircle(), Route.History, Route.ImportContacts, Route.Appearance, Route.ReminderSettings,
-            Route.CategorySettings, Route.CalendarSettings, Route.ContactSettings, Route.YourData, Route.Help, Route.About)
+            Route.CategorySettings, Route.CalendarSettings, Route.ContactSettings, Route.YourData, Route.Duplicates, Route.YearReview(2026), Route.Lock, Route.Help, Route.About)
         for ((w, h) in listOf(420 to 700, 1240 to 820)) for (r in screens) shoot("all-$w-" + r.toString().substringBefore('('), if (r == Route.Today) listOf(r) else listOf(Route.Today, r), w, h)
     }
 }

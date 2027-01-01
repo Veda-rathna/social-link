@@ -26,6 +26,8 @@ fun QuickSheet(id: String, onClose: () -> Unit) {
                 SheetRow(callIcon, stringResource(Res.string.call)) { onClose(); nav.call(app, c) }
                 SheetRow(Icons.AutoMirrored.Rounded.Chat, stringResource(Res.string.whatsapp)) { onClose(); app.scope.launch { nav.report(whatsApp(app, c)) } }
             }
+            SheetRow(Icons.Rounded.Lightbulb, stringResource(Res.string.brief_title)) { onClose(); nav.brief = listOf(id) }
+            SheetRow(Icons.Rounded.Edit, stringResource(Res.string.wish_write)) { onClose(); nav.wish = id to "" }
             SheetRow(Icons.Rounded.Check, stringResource(Res.string.log_a_talk)) { onClose(); nav.log(LogRequest(listOf(id))) }
             SheetRow(Icons.Rounded.EditNote, stringResource(Res.string.add_note)) { onClose(); nav.note(id) }
             SheetRow(Icons.Rounded.Alarm, stringResource(Res.string.add_reminder)) { onClose(); nav.open(Route.EditReminder(listOf(id))) }

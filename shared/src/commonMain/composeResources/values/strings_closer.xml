@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Follow-up after a talk -->
+    <string name="next_title">Plan the next step</string>
+    <string name="next_what">What to do</string>
+    <string name="next_plain">Reminder</string>
+    <string name="next_me">I promised</string>
+    <string name="next_them">They promised</string>
+    <string name="next_default">Follow up with %1$s</string>
+    <string name="promise_me">You promised this</string>
+    <string name="promise_them">They promised this</string>
+    <!-- Before a talk -->
+    <string name="brief_title">Before you talk</string>
+    <string name="brief_today">Later today</string>
+    <string name="brief_talks">Last talks</string>
+    <string name="brief_open">Still open</string>
+    <string name="brief_family">Family</string>
+    <string name="brief_partner">Partner: %1$s</string>
+    <string name="brief_children">Children: %1$s</string>
+    <string name="brief_empty">Nothing is written down yet. Notes and talks you log show up here.</string>
+    <!-- Messages -->
+    <string name="wish_title">Message to %1$s</string>
+    <string name="wish_write">Write a message</string>
+    <string name="wish_warm">Warm</string>
+    <string name="wish_playful">Playful</string>
+    <string name="wish_formal">Formal</string>
+    <string name="wish_text">Message</string>
+    <string name="wish_notes">Add from your notes</string>
+    <string name="wish_copy">Copy text</string>
+    <string name="wish_copied">Copied</string>
+    <!-- Contact details -->
+    <string name="field_company">Company</string>
+    <string name="field_job">Job title</string>
+    <string name="more_phone">Add another number</string>
+    <string name="more_email">Add another email</string>
+    <string name="more_link">Add a profile or web page</string>
+    <string name="more_link_value">Address or user name</string>
+    <string name="more_field">Add your own field</string>
+    <string name="more_field_value">Text</string>
+    <string name="more_label">Label</string>
+    <string name="more_remove">Remove %1$s</string>
+    <!-- How often -->
+    <plurals name="goal_usual"><item quantity="one">You usually talk every day.</item><item quantity="other">You usually talk every %1$d days.</item></plurals>
+    <plurals name="goal_change"><item quantity="one">Aim for every day</item><item quantity="other">Aim for every %1$d days</item></plurals>
+    <string name="goal_keep">Keep as it is</string>
+    <string name="pause_title">Take a break</string>
+    <string name="pause_text">Going on holiday? Nobody is shown as waiting for a call, and those days do not count. Birthdays and reminders still come.</string>
+    <string name="pause_set">From %1$s to %2$s</string>
+    <string name="pause_choose">Choose the days</string>
+    <string name="pause_from">First day</string>
+    <string name="pause_to">Last day</string>
+    <string name="pause_wrong">Choose a later day.</string>
+    <string name="pause_start">Save break</string>
+    <string name="pause_end">End the break</string>
+    <string name="pause_on">On a break until %1$s</string>
+    <string name="pause_on_text">Calls wait until you are back.</string>
+    <!-- Own categories -->
+    <string name="cat_add">Add a category</string>
+    <string name="cat_name">Name</string>
+    <string name="cat_taken">There is already a category with this name.</string>
+    <string name="cat_zero">0 means no reminder to call.</string>
+    <string name="cat_delete_note">Nobody is deleted. People who are only in this category move to Known.</string>
+    <!-- Repeating events -->
+    <string name="series_save">Change which ones?</string>
+    <string name="series_delete">Delete which ones?</string>
+    <string name="series_text">This event repeats.</string>
+    <string name="series_one">Only this one</string>
+    <string name="series_later">This and all later</string>
+    <!-- People who may be there twice -->
+    <string name="twin_title">Possible duplicates</string>
+    <plurals name="twin_count"><item quantity="one">%1$d pair</item><item quantity="other">%1$d pairs</item></plurals>
+    <string name="twin_text">Merging keeps what both have. You can undo it right after.</string>
+    <string name="twin_phone">Same number</string>
+    <string name="twin_email">Same email</string>
+    <string name="twin_name">Same name</string>
+    <string name="twin_merge">Merge</string>
+    <string name="twin_apart">Not the same</string>
+    <string name="twin_none">No duplicates</string>
+    <string name="twin_none_text">Nobody seems to be here twice.</string>
+    <string name="msg_merged">%1$s is one person now</string>
+    <!-- A year -->
+    <string name="year_title">Your year</string>
+    <string name="year_card">Your %1$d with people</string>
+    <string name="year_card_text">See who you talked to most, and who you may want to call again.</string>
+    <string name="year_open">Look back</string>
+    <string name="year_none">No talks in this year</string>
+    <string name="year_none_text">Talks you log show up here.</string>
+    <plurals name="year_talks"><item quantity="one">%1$d talk</item><item quantity="other">%1$d talks</item></plurals>
+    <plurals name="year_people"><item quantity="one">with %1$d person</item><item quantity="other">with %1$d people</item></plurals>
+    <string name="year_busiest">Busiest month: %1$s</string>
+    <plurals name="year_added"><item quantity="one">%1$d new person</item><item quantity="other">%1$d new people</item></plurals>
+    <plurals name="year_gifts"><item quantity="one">%1$d gift given</item><item quantity="other">%1$d gifts given</item></plurals>
+    <plurals name="year_memories"><item quantity="one">%1$d memory saved</item><item quantity="other">%1$d memories saved</item></plurals>
+    <string name="year_most">You talked to most</string>
+    <string name="year_back">Back in touch</string>
+    <string name="year_drifted">You may have lost touch</string>
+    <!-- PIN -->
+    <string name="lock_title">App lock</string>
+    <string name="lock_on">On</string>
+    <string name="lock_text">Asks for a PIN when you open Social Link, and after a minute away from it.</string>
+    <string name="lock_pin">PIN</string>
+    <string name="lock_new">New PIN</string>
+    <string name="lock_again">The same PIN again</string>
+    <string name="lock_digits">4 to 12 digits</string>
+    <string name="lock_differ">The two PINs are different.</string>
+    <string name="lock_turn_on">Turn on</string>
+    <string name="lock_turn_off">Turn off</string>
+    <string name="lock_change">Change PIN</string>
+    <string name="lock_saved">PIN saved</string>
+    <string name="lock_device">Also open with fingerprint, face or screen lock</string>
+    <string name="lock_device_use">Use fingerprint, face or screen lock</string>
+    <string name="lock_note">The PIN is only on this device. It does not hide names in notifications or on a widget.</string>
+    <string name="lock_closed">Social Link is locked</string>
+    <string name="lock_open">Open</string>
+    <string name="lock_wrong">That PIN is not right.</string>
+    <plurals name="lock_wait"><item quantity="one">Try again in %1$d second.</item><item quantity="other">Try again in %1$d seconds.</item></plurals>
+    <string name="lock_lost">Forgot your PIN?</string>
+    <string name="lock_lost_text">Everything in Social Link on this device must be removed. You have not connected Google Drive, so only a backup file can bring it back.</string>
+    <string name="lock_lost_drive">Everything in Social Link on this device must be removed. Connect the same Google account afterwards to get back what was saved there.</string>
+    <string name="lock_lost_yes">Remove everything</string>
+    <!-- Password on backup files -->
+    <string name="backup_password_title">Protect this file</string>
+    <string name="backup_password_text">Without the password nobody can read the file, and nobody can bring it back. Not even we can, so keep the password safe.</string>
+    <string name="backup_password">Password</string>
+    <string name="backup_password_again">The same password again</string>
+    <string name="backup_password_length">At least 8 characters</string>
+    <string name="backup_password_differ">The two passwords are different.</string>
+    <string name="backup_without">Save without a password</string>
+    <string name="backup_open_title">This backup has a password</string>
+    <string name="backup_open">Open backup</string>
+    <string name="backup_password_wrong">That password is not right, or the file was changed.</string>
+    <!-- Support -->
+    <string name="support_title">Contact us</string>
+    <string name="support_detail">Ask a question or report a problem</string>
+    <string name="crash_title">Social Link closed by itself</string>
+    <string name="crash_text">Sorry about that. You can send us this report by email. It holds no names or other data of yours.</string>
+    <string name="crash_text_public">Sorry about that. You can send this report. It opens a public page on GitHub, where you need an account. It holds no names or other data of yours.</string>
+    <string name="crash_send">Send report</string>
+    <string name="crash_no">Not now</string>
+</resources>

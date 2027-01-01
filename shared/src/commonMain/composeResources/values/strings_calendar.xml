@@ -38,8 +38,7 @@
     <string name="ev_repeat_weekly">Weekly</string>
     <string name="ev_repeat_monthly">Monthly</string>
     <string name="ev_repeat_yearly">Yearly</string>
-    <string name="ev_saves_12">Saves the next 12</string>
-    <string name="ev_saves_3">Saves the next 3 years</string>
+    <string name="ev_goes_on">Goes on until you stop it</string>
     <string name="ev_notes">Notes</string>
     <string name="ev_delete">Delete event</string>
     <string name="ev_discard">Discard changes?</string>

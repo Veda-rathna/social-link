@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.vedarathna.sociallink.res.*
+import io.github.vedarathna.sociallink.data.FollowUp
 import io.github.vedarathna.sociallink.data.Interaction
 import io.github.vedarathna.sociallink.data.PhoneSettings
 import io.github.vedarathna.sociallink.ui.kit.*
@@ -79,6 +80,7 @@ fun LogSheet(request: LogRequest, onClose: () -> Unit) {
     var time by rememberSaveable { mutableStateOf(old?.time ?: request.time ?: app.actions.clock()) }
     var timed by rememberSaveable { mutableStateOf(old != null || request.time != null) }
     var picking by rememberSaveable { mutableStateOf(false) }
+    val next = rememberFollowUp(today)
     fun day(d: LocalDate) {
         if (!timed) time = if (d == today) app.actions.clock() else ""
         date = d
@@ -87,7 +89,7 @@ fun LogSheet(request: LogRequest, onClose: () -> Unit) {
     fun save() {
         if (people.isEmpty()) return
         val who = people.toList()
-        if (old == null) app.run({ nav.say(it) }) { log(who, type, date, note.trim(), missed, time) }
+        if (old == null) app.run({ nav.say(it) }) { log(who, type, date, note.trim(), missed, time, next.result(who.mapNotNull { data.contact(it)?.first })) }
         else {
             val record = old.with("people" to who, "type" to type, "date" to date, "time" to time, "note" to note.trim(), "status" to if (missed) "missed" else null)
             app.run({ nav.say(it) }) { save(record) }
@@ -110,6 +112,7 @@ fun LogSheet(request: LogRequest, onClose: () -> Unit) {
         }
         TimeBox(time, { time = it; timed = true }, stringResource(Res.string.sheet_time))
         TextBox(note, { note = it }, stringResource(Res.string.sheet_note), lines = 2, maxLength = 2000)
+        if (old == null) FollowUpPart(next)
         // With a mouse the buttons stand at the end, at their own width.
         if (roomy) Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (old != null) SoftButton(stringResource(Res.string.delete), ::remove, icon = Icons.Rounded.Delete, danger = true)
@@ -151,22 +154,24 @@ fun DidYouTalk(phone: PhoneSettings) {
     val type = phone.askType
     // The call began when the app opened the dialler, not when this question is answered.
     val calledAt = localTimeOf(phone.askAt).time.clock()
-    fun answer(note: String?, missed: Boolean = false) {
+    fun answer(note: String?, missed: Boolean = false, next: FollowUp? = null) {
         show = false
-        if (note != null) app.run({ nav.say(it) }) { log(listOf(c.id), type, note = note.trim(), missed = missed, time = calledAt) }
+        if (note != null) app.run({ nav.say(it) }) { log(listOf(c.id), type, note = note.trim(), missed = missed, time = calledAt, next = next) }
         clear()
     }
-    DidYouTalkSheet(c.first, type == "message", onYes = { answer(it) }, onMissed = { answer(it, missed = true) }, onSkip = { answer(null) })
+    DidYouTalkSheet(c.first, type == "message", onYes = { note, next -> answer(note, next = next) }, onMissed = { note, next -> answer(note, missed = true, next = next) }, onSkip = { answer(null) })
 }
 
 @Composable
-fun DidYouTalkSheet(name: String, message: Boolean, onYes: (String) -> Unit, onMissed: (String) -> Unit, onSkip: () -> Unit) {
+fun DidYouTalkSheet(name: String, message: Boolean, onYes: (String, FollowUp?) -> Unit, onMissed: (String, FollowUp?) -> Unit, onSkip: () -> Unit) {
     var note by rememberSaveable { mutableStateOf("") }
+    val next = rememberFollowUp(LocalRules.current.today)
     Sheet(onSkip) {
         SheetTitle(stringResource(if (message) Res.string.ask_message else Res.string.ask_talk, name))
         TextBox(note, { note = it }, stringResource(Res.string.ask_note), maxLength = 2000)
-        MainButton(stringResource(Res.string.ask_yes), { onYes(note) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Check)
-        if (!message) SoftButton(stringResource(Res.string.ask_missed), { onMissed(note) }, Modifier.fillMaxWidth(), icon = Icons.AutoMirrored.Rounded.PhoneMissed)
+        FollowUpPart(next)
+        MainButton(stringResource(Res.string.ask_yes), { onYes(note, next.result(listOf(name))) }, Modifier.fillMaxWidth(), icon = Icons.Rounded.Check)
+        if (!message) SoftButton(stringResource(Res.string.ask_missed), { onMissed(note, next.result(listOf(name))) }, Modifier.fillMaxWidth(), icon = Icons.AutoMirrored.Rounded.PhoneMissed)
         TextButton(onSkip, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(Res.string.ask_skip)) }
     }
 }

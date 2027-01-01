@@ -67,4 +67,5 @@
     <string name="w_key_ctrl">Ctrl</string>
     <string name="w_key_command">Command</string>
     <string name="w_key_shift">Shift</string>
+    <string name="w_lock_note">The PIN is only on this computer. It does not hide names in notifications.</string>
 </resources>

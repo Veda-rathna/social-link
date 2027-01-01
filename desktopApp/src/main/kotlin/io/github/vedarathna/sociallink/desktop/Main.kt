@@ -25,6 +25,7 @@ import io.github.vedarathna.sociallink.desktop.platform.dropFiles
 import io.github.vedarathna.sociallink.desktop.platform.is24Hour
 import io.github.vedarathna.sociallink.desktop.platform.openUri
 import io.github.vedarathna.sociallink.desktop.system.*
+import io.github.vedarathna.sociallink.platform.CrashFile
 import io.github.vedarathna.sociallink.platform.DeviceSwitch
 import io.github.vedarathna.sociallink.platform.PickedFile
 import io.github.vedarathna.sociallink.platform.warn
@@ -74,7 +75,7 @@ class DesktopApp(val dir: File) {
     private val platform = DesktopPlatform(http, google, contacts, calendars, reminders, buildList {
         add(DeviceSwitch(Res.string.pc_keep, Res.string.pc_keep_detail, { layout.keepRunning ?: canHide }, { layout.keepRunning = it; true }))
         if (login.available) add(DeviceSwitch(Res.string.pc_login, Res.string.pc_login_detail, login::get, login::set))
-    }) { window }
+    }, { window }, CrashFile(File(dir, "crash.txt").path))
 
     val app: AppContainer by lazy {
         val prefs = Prefs(androidx.datastore.preferences.core.PreferenceDataStoreFactory.create { File(dir, "settings.preferences_pb") }, NoVault, countryCode(platform.country))
@@ -90,6 +91,7 @@ class DesktopApp(val dir: File) {
     }
 
     fun start() {
+        platform.crashes?.watch(platform.version, System.getProperty("os.name") + " " + System.getProperty("os.version"))
         app.start()
         // Changes from the person's phone come in at the start and then every two minutes.
         scope.launch { while (true) { withContext(Dispatchers.Default) { runCatching { app.repo.syncNow(); calendars.refresh() }.onFailure { if (it is CancellationException) throw it; warn("Not in step", it) } }; delay(120_000) } }

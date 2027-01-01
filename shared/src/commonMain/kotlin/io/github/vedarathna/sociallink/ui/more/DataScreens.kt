@@ -113,18 +113,19 @@ fun MovedSheet() {
 
 /** Every record on the phone, as one JSON file. */
 fun backupText(s: Snapshot): String {
-    val items = listOf(s.contacts, s.interactions, s.events, s.circles, s.relations, s.gifts, s.memories).flatten().map { it.json } + s.settings.json
+    val items = listOf(s.contacts, s.interactions, s.events, s.circles, s.relations, s.gifts, s.memories, s.series).flatten().map { it.json } + s.settings.json
     return JsonObject(emptyMap()).edit("app" to "social-link", "exported" to Clock.System.now().toString(), "items" to items).toString()
 }
 
+private suspend fun backupFile(file: PickedFile): JsonObject? = runCatching { contentOf(file)?.takeIf { it.size <= MAX_BACKUP }?.let { AppJson.parseToJsonElement(it.decodeToString()).jsonObject } }.getOrNull()
+
 /** The records of a backup file, or null when it is not one. */
-private suspend fun readBackup(file: PickedFile): Records? = runCatching {
-    val text = contentOf(file)?.takeIf { it.size <= MAX_BACKUP } ?: return null
-    recordsOf(AppJson.parseToJsonElement(text.decodeToString()).jsonObject).filterValues { it.str("kind") in KINDS }.ifEmpty { null }
+private fun readBackup(file: JsonObject): Records? = runCatching {
+    recordsOf(file).filterValues { it.str("kind") in KINDS }.ifEmpty { null }
 }.getOrNull()
 
 private const val MAX_BACKUP = 40_000_000
-private val KINDS = setOf("contact", "inter", "event", "group", "rel", "gift", "memory", "settings")
+private val KINDS = setOf("contact", "inter", "event", "group", "rel", "gift", "memory", "settings", "series")
 
 @Composable
 private fun BackupPanel() {
@@ -137,24 +138,72 @@ private fun BackupPanel() {
     val wrong = stringResource(Res.string.backup_wrong)
     val noApp = stringResource(Res.string.no_app)
     var found by remember { mutableStateOf<Records?>(null) }
+    // A file that needs its password first.
+    var closed by remember { mutableStateOf<JsonObject?>(null) }
+    var saving by remember { mutableStateOf(false) }
     val pickers = app.platform.pickers
     val save = pickers.save { ok -> if (ok != null) nav.say(if (ok) saved else failed) }
     // Some file apps give a saved .json another type.
     val pick = pickers.file(listOf("application/json", "text/*", "application/octet-stream"), listOf("json")) { file ->
-        if (file != null) app.scope.launch { found = withContext(Dispatchers.Default) { readBackup(file) }; if (found == null) nav.say(wrong) }
+        if (file != null) app.scope.launch {
+            val f = backupFile(file)
+            if (f != null && isLocked(f)) closed = f
+            else { found = f?.let { withContext(Dispatchers.Default) { readBackup(it) } }; if (found == null) nav.say(wrong) }
+        }
     }
     TitledPanel(stringResource(Res.string.backup_title)) {
         Column(CardPadding.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(Res.string.backup_text), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Buttons {
-                SoftButton(stringResource(Res.string.backup_save), { if (!save(NewFile("social-link-backup-$today.json", "application/json") { backupText(data) })) nav.say(noApp) }, Modifier.buttonWidth())
+                SoftButton(stringResource(Res.string.backup_save), { saving = true }, Modifier.buttonWidth())
                 SoftButton(stringResource(Res.string.backup_restore), { if (!pick()) nav.say(noApp) }, Modifier.buttonWidth())
             }
         }
     }
+    if (saving) PasswordSheet({ saving = false }) { password ->
+        saving = false
+        if (!save(NewFile("social-link-backup-$today.json", "application/json") { backupText(data).let { if (password.isEmpty()) it else lockBackup(it, password) } })) nav.say(noApp)
+    }
+    closed?.let { f ->
+        OpenBackupSheet(f, { closed = null }) { text -> closed = null; found = runCatching { AppJson.parseToJsonElement(text).jsonObject }.getOrNull()?.let(::readBackup); if (found == null) nav.say(wrong) }
+    }
     found?.let { f ->
         val people = f.values.count { it.str("kind") == "contact" }
         ConfirmDialog(stringResource(Res.string.backup_restore_title), pluralStringResource(Res.plurals.backup_restore_text, people, people), stringResource(Res.string.backup_restore_yes), { found = null; app.run({ nav.say(it) }) { restore(f) } }, { found = null })
+    }
+}
+
+/** Asks for the password of a new backup file. The person may also choose to save without one. */
+@Composable
+private fun PasswordSheet(onClose: () -> Unit, onSave: (String) -> Unit) {
+    var first by remember { mutableStateOf("") }
+    var second by remember { mutableStateOf("") }
+    val good = first.length >= SHORTEST_PASSWORD && first == second
+    Sheet(onClose) {
+        SheetTitle(stringResource(Res.string.backup_password_title))
+        Text(stringResource(Res.string.backup_password_text), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SecretBox(first, { first = it }, stringResource(Res.string.backup_password), helper = stringResource(Res.string.backup_password_length))
+        SecretBox(second, { second = it }, stringResource(Res.string.backup_password_again), error = if (second.isNotEmpty() && !first.startsWith(second)) stringResource(Res.string.backup_password_differ) else null, onDone = { if (good) onSave(first) })
+        MainButton(stringResource(Res.string.backup_save), { onSave(first) }, Modifier.fillMaxWidth(), enabled = good)
+        TextButton({ onSave("") }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(Res.string.backup_without)) }
+    }
+}
+
+@Composable
+private fun OpenBackupSheet(file: JsonObject, onClose: () -> Unit, onOpen: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var password by remember { mutableStateOf("") }
+    var wrong by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    fun open() {
+        if (busy || password.isEmpty()) return
+        busy = true
+        scope.launch { val text = withContext(Dispatchers.Default) { openBackup(file, password) }; busy = false; if (text == null) wrong = true else onOpen(text) }
+    }
+    Sheet(onClose) {
+        SheetTitle(stringResource(Res.string.backup_open_title))
+        SecretBox(password, { password = it; wrong = false }, stringResource(Res.string.backup_password), error = if (wrong) stringResource(Res.string.backup_password_wrong) else null, enabled = !busy, onDone = ::open)
+        MainButton(stringResource(Res.string.backup_open), ::open, Modifier.fillMaxWidth(), enabled = !busy && password.isNotEmpty())
     }
 }
 

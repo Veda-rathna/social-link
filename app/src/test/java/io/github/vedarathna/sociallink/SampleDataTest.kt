@@ -30,6 +30,7 @@ class SampleDataTest : ScreenTest() {
             assertTrue(r.callList().size in 4..9); assertTrue(r.nextInLine().isNotEmpty()); assertTrue(r.missed().size >= 2); assertTrue(r.dueReminders().size >= 2); assertTrue(r.dueDates().size >= 2); assertTrue(r.dueEvents().isNotEmpty())
             val f = Family.of(s); assertTrue(f.members.size >= 16); assertTrue(f.members.all { f.kin(it) != null }); assertFalse(SAMPLE + "ravi" in f.members)
             assertTrue(s.circles.size >= 3 && s.gifts.any { it.given.isNotEmpty() } && s.memories.isNotEmpty())
+            assertTrue(s.events.any { it.promise == "me" } && s.contacts.any { it.morePhones.isNotEmpty() && it.links.isNotEmpty() && it.custom.isNotEmpty() && it.company.isNotEmpty() })
             assertTrue(s.events.all { e -> e.people.all { s.contact(it) != null } } && s.interactions.all { x -> x.time.isNotEmpty() && x.people.all { s.contact(it) != null } })
         }
     }

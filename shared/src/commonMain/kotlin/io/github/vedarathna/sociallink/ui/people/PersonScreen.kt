@@ -1,5 +1,6 @@
 package io.github.vedarathna.sociallink.ui.people
 
+import io.github.vedarathna.sociallink.rules.betterGoal
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
@@ -256,12 +257,13 @@ private fun TalkCard(c: Contact) {
             days == 0 -> data.lastTalk(c.id)?.time?.takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.person_talked_today_at, clockTime(it)) } ?: stringResource(Res.string.person_talked_today)
             else -> pluralStringResource(Res.plurals.person_since, days, days)
         }, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-        if (goal > 0 && days != null) GoalBar(days, goal, Modifier.padding(top = 12.dp))
+        if (goal > 0 && days != null && !rules.paused) GoalBar(days, goal, Modifier.padding(top = 12.dp))
         Text(when {
             goal <= 0 -> stringResource(Res.string.person_goal_off)
             days != null && days > goal -> pluralStringResource(Res.plurals.person_line, goal, goal)
             else -> pluralStringResource(Res.plurals.person_goal, goal, goal)
         }, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = soft)
+        BetterGoal(c)
         Spacer(Modifier.height(16.dp))
         val hasPhone = c.phone.isNotBlank()
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -272,7 +274,29 @@ private fun TalkCard(c: Contact) {
                 SoftButton(stringResource(Res.string.log_talk), log, Modifier.heightIn(min = tall))
             } else MainButton(stringResource(Res.string.log_talk), log, (if (large) Modifier.widthIn(min = 160.dp) else Modifier.weight(1f)).heightIn(min = tall))
         }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton({ nav.brief = listOf(c.id) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.brief_title)) }
+            if (hasPhone) TextButton({ nav.wish = c.id to "" }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.wish_write)) }
+        }
         if (!hasPhone) TextButton({ nav.open(Route.EditPerson(c.id)) }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.person_add_phone)) }
+    }
+}
+
+/** Offers a goal that fits how often the two really talk. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BetterGoal(c: Contact) {
+    val rules = LocalRules.current
+    val app = LocalApp.current
+    val nav = LocalNav.current
+    val better = remember(rules, c) { rules.betterGoal(c) } ?: return
+    val goal = rules.keepDays(c)
+    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(pluralStringResource(Res.plurals.goal_usual, better, better), style = MaterialTheme.typography.bodyLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SoftButton(pluralStringResource(Res.plurals.goal_change, better, better), { app.run({ nav.say(it) }) { setGoal(c, better) } })
+            TextButton({ app.run({ nav.say(it) }) { keepGoal(c, goal) } }, Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.goal_keep)) }
+        }
     }
 }
 
@@ -439,20 +463,28 @@ private fun Closed(c: Contact) {
     val app = LocalApp.current
     val met = listOfNotNull(c.met?.let { longDate(it) }, c.metWhere.ifBlank { null }, c.metHow.ifBlank { null }).joinToString(" · ")
     val details = listOf(
-        Res.string.field_phone to c.phone, Res.string.field_email to c.email, Res.string.field_city to c.city, Res.string.field_home to c.home,
+        Res.string.field_phone to c.phone, Res.string.field_email to c.email, Res.string.field_company to c.company, Res.string.field_job to c.job, Res.string.field_city to c.city, Res.string.field_home to c.home,
         Res.string.field_work to c.work, Res.string.field_edu to c.edu, Res.string.field_met to met, Res.string.field_likes to c.likes,
         Res.string.field_dislikes to c.dislikes, Res.string.field_tags to c.tags,
     ).filter { it.second.isNotBlank() }
     val links = data.relationsOf(c.id).map { r -> r to if (r.a == c.id) r.b else r.a }.filter { (_, o) -> o == ME || data.contact(o) != null }
     val circles = data.circlesOf(c.id)
     Column {
-        if (details.isNotEmpty()) Expandable(c.id, stringResource(Res.string.person_details)) {
+        val more = c.morePhones + c.moreEmails + c.links + c.custom
+        if (details.isNotEmpty() || more.isNotEmpty()) Expandable(c.id, stringResource(Res.string.person_details)) {
             details.forEach { (label, value) ->
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(value, style = MaterialTheme.typography.bodyLarge)
                 }
             }
+            val phoneLabel = stringResource(Res.string.field_phone)
+            val emailLabel = stringResource(Res.string.field_email)
+            val noApp = stringResource(Res.string.no_app)
+            c.morePhones.forEach { p -> MoreValue(p.label.ifBlank { phoneLabel }, p.value) { nav.call(app, Contact(c.with("phone" to p.value))) } }
+            c.moreEmails.forEach { e -> MoreValue(e.label.ifBlank { emailLabel }, e.value) { if (emailPerson(app, Contact(c.with("email" to e.value))) == ContactResult.NO_APP) nav.say(noApp) } }
+            c.links.forEach { l -> MoreValue(l.label, l.value, webAddress(l.value)?.let { a -> { if (!app.platform.open(a)) nav.say(noApp) } }) }
+            c.custom.forEach { x -> MoreValue(x.label, x.value, null) }
         }
         if (links.isNotEmpty()) Expandable(c.id, stringResource(Res.string.person_connections)) {
             links.forEach { (r, id) ->
@@ -473,10 +505,25 @@ private fun Closed(c: Contact) {
         if (circles.isNotEmpty()) Expandable(c.id, stringResource(Res.string.person_circles)) {
             circles.forEach { g -> ItemRow(g.name, onClick = { nav.open(Route.CircleDetail(g.id)) }, leading = { CircleBadge(g) }) }
         }
-        if (details.isEmpty()) TextButton({ nav.open(Route.EditPerson(c.id)) }, Modifier.heightIn(min = 48.dp)) {
+        if (details.isEmpty() && more.isEmpty()) TextButton({ nav.open(Route.EditPerson(c.id)) }, Modifier.heightIn(min = 48.dp)) {
             Icon(Icons.Rounded.Add, null); Spacer(Modifier.width(8.dp)); Text(stringResource(Res.string.person_add_details))
         }
     }
+}
+
+/** One more number, address or detail. Those that lead somewhere can be opened. */
+@Composable
+private fun MoreValue(label: String, value: String, onOpen: (() -> Unit)?) =
+    Column(Modifier.fillMaxWidth().then(if (onOpen == null) Modifier else Modifier.clickable(onClick = onOpen)).padding(horizontal = 16.dp, vertical = 8.dp)) {
+        if (label.isNotBlank()) Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyLarge, color = if (onOpen == null) Color.Unspecified else MaterialTheme.colorScheme.primary)
+    }
+
+/** A web address that is safe to open, or null when [s] is only a name. */
+internal fun webAddress(s: String): String? {
+    val t = s.trim()
+    val plain = t.removePrefix("https://").removePrefix("http://")
+    return if (Regex("""[\w-]+(\.[\w-]+)+([/?#]\S*)?""").matches(plain)) "https://$plain" else null
 }
 
 @Composable

@@ -54,6 +54,11 @@ import androidx.compose.runtime.mutableStateMapOf
     @Serializable data object ContactSettings : Route
     /** Google Drive and the backup file. */
     @Serializable data object YourData : Route
+    /** People who may be there twice. */
+    @Serializable data object Duplicates : Route
+    @Serializable data class YearReview(val year: Int) : Route
+    /** The PIN. */
+    @Serializable data object Lock : Route
     @Serializable data object Help : Route
     @Serializable data object About : Route
 }
@@ -79,6 +84,10 @@ class Nav(private val stack: MutableList<NavKey>) {
         private set
     /** The person whose quick menu is open. */
     var quick by mutableStateOf<String?>(null)
+    /** The people whose "before you talk" card is open. */
+    var brief by mutableStateOf<List<String>>(emptyList())
+    /** The person a message is being written to, and the key of the date it is for, empty for just saying hello. */
+    var wish by mutableStateOf<Pair<String, String>?>(null)
     var addMenuOpen by mutableStateOf(false)
     /** Counts taps on the tab that is already open. Its list then goes back to the top. */
     var topTaps by mutableIntStateOf(0)

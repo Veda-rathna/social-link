@@ -16,6 +16,8 @@ import io.github.vedarathna.sociallink.data.Http
 import io.github.vedarathna.sociallink.data.OkHttp
 import io.github.vedarathna.sociallink.data.PhoneBook
 import io.github.vedarathna.sociallink.data.PhoneCalendar
+import io.github.vedarathna.sociallink.platform.CrashFile
+import io.github.vedarathna.sociallink.platform.DeviceLock
 import io.github.vedarathna.sociallink.platform.Features
 import io.github.vedarathna.sociallink.platform.Permission
 import io.github.vedarathna.sociallink.platform.Pickers
@@ -38,6 +40,8 @@ class AndroidPlatform(
     override val version: String = BuildConfig.VERSION_NAME
     override val country: String get() = context.getSystemService(TelephonyManager::class.java)?.simCountryIso?.ifEmpty { null } ?: Locale.getDefault().country
     override val pickers: Pickers = AndroidPickers(context)
+    override val deviceLock: DeviceLock? get() = screenLock(context)
+    override val crashes = CrashFile(java.io.File(context.noBackupFilesDir, "crash.txt").path)
     override val reminders = object : Reminders {
         override fun start() = Background.start(context)
         override fun dataChanged() = Background.dataChanged(context)

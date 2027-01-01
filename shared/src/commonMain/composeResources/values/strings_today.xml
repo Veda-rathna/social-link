@@ -38,9 +38,6 @@
     <string name="log_a_talk">Log a talk</string>
     <string name="open_profile">Open profile</string>
     <string name="more_for">More options for %1$s</string>
-    <string name="wish_birthday">Happy birthday, %1$s</string>
-    <string name="wish_anniversary">Happy anniversary, %1$s</string>
-    <string name="wish_day">Thinking of you today, %1$s</string>
     <string name="nothing_title">Nothing to do today</string>
     <string name="nothing_next">Next: %1$s, %2$s on %3$s.</string>
     <string name="nothing_next_event">Next: %1$s on %2$s.</string>

@@ -82,7 +82,7 @@ for a while, and what is coming up.
 - **Start at once:** no account and no password
 - **Continue with Google** keeps a copy in a hidden folder of your own Google Drive. The app cannot see your other files there
 - **Several phones** with the same Google account show the same people, and edits made on both are put together
-- **Backup file:** save everything as one file, and bring it back when you need it
+- **Backup file:** save everything as one file, with a password if you like, and bring it back when you need it
 
 ### Connect your calendar and contacts
 
@@ -101,7 +101,8 @@ Both use what is already on the phone, so they need no sign-in.
 
 - **Six themes:** Forest, Lagoon, Ocean, Violet, Graphite and, on Android 12 or newer, Wallpaper
 - **Light and dark** for every theme, following the phone or your choice
-- **Categories** such as Family, Close and Office, in your order, each with its own goal
+- **Categories** such as Family, Close and Office, and your own, in your order, each with its own goal
+- **App lock** with a PIN, or your fingerprint or face
 
 ### On a bigger screen
 
@@ -126,7 +127,7 @@ The same screens, with a home screen widget and a share button. How it differs f
 > [!TIP]
 > New here? Open **More**, then **Add sample data**, to try everything with made-up people. **Remove sample data** takes only them out again.
 >
-> Also built in: shortcuts on the app icon, notes, photos and contacts shared from other apps, visiting card scan that is read on the phone, ready-to-edit birthday wishes for WhatsApp, backup, and Undo after most actions.
+> Also built in: shortcuts on the app icon, notes, photos and contacts shared from other apps, visiting card scan that is read on the phone, ready-to-edit messages in English, Hindi and Tamil, a short reminder of what to know before you talk, promises to keep, merging people who are there twice, a break for holidays, a look back on your year, backup, and Undo after most actions.
 
 ## Design
 

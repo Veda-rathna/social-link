@@ -2,6 +2,7 @@ package io.github.vedarathna.sociallink
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +15,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import io.github.vedarathna.sociallink.device.GooglePage
 import io.github.vedarathna.sociallink.device.sharedFrom
@@ -40,7 +43,14 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) read(intent)
         // Changes from another phone come in when the app opens and every two minutes while it is open.
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { while (true) { app.repo.syncNow(); delay(120_000) } } }
+        // While a PIN is set, the list of open apps shows no picture of this one.
+        lifecycleScope.launch { app.repo.phone.map { it.lock.isNotEmpty() }.distinctUntilChanged().collect(::hidePicture) }
         setContent { AppRoot(app, target, { target = null }, shared, { shared = null }) }
+    }
+
+    private fun hidePicture(on: Boolean) {
+        if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!on)
+        else if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 
     override fun onDestroy() { GooglePage.gone(googlePage); super.onDestroy() }
