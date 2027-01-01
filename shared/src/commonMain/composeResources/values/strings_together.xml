@@ -64,6 +64,7 @@
     <string name="tie_tick">Tick %1$s</string>
     <string name="tie_waiting">Lifora will be updated soon</string>
     <string name="tie_example_tap">This is an example. Connect Lifora under More to see your own.</string>
+    <string name="tie_example_on">This is an example with a made-up person. Lifora does not know them.</string>
     <string name="tie_news_moved">That task is on another day in Lifora now, so nothing was changed there.</string>
     <string name="tie_news_gone">That is no longer in Lifora.</string>
     <string name="tie_news_ask">Lifora has a question first. Tick the task there.</string>

@@ -70,7 +70,29 @@ class TogetherScreenTest : ScreenTest() {
 
     @Test fun sampleBeforeConnecting() {
         val c = container(false); runBlocking { c.actions.addSample() }
-        open(Route.People, Route.Person("demo_meena"), container = c)
-        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lifora, an example")); rule.onNodeWithText("You owe ₹1,250").assertExists(); shot("lifora-9-example")
+        open(Route.People, Route.Person("demo_ravi"), container = c)
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lifora, an example")); rule.onNodeWithText("You owe ₹2,000").assertExists(); shot("lifora-9-example")
+    }
+
+    private fun example(vararg text: String) { rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Lifora, an example")); text.forEach { rule.onNodeWithText(it).assertExists() } }
+
+    @Test fun theNormalAppShowsTheExampleToo() {
+        val c = testContainer(); runBlocking { c.actions.addSample() }; assertFalse(c.platform.tie!!.test)
+        open(Route.People, Route.Person("demo_kumar"), container = c)
+        rule.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Add a task in Lifora")); example("Owes you ₹6,000", "Ask Kumar about the scaffolding rental"); shot("lifora-10-example-normal")
+        rule.onNodeWithContentDescription("Tick Ask Kumar about the scaffolding rental").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("This is an example. Connect Lifora under More to see your own.").assertExists()
+        assertTrue(app.repo.snapshot.value!!.requests.isEmpty())
+    }
+
+    /** In the normal app, somebody in Lifora with the same name as a sample person is never taken for them, and the sample person keeps the example. */
+    @Test fun sampleAndRealStayApart() {
+        val c = testContainer(drive = drive, connected = true, google = google)
+        runBlocking { c.actions.addSample(); c.together!!.connect(); while (c.together!!.state.value.busy) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); kotlinx.coroutines.delay(5) } }
+        lifora.names = listOf(obj("key" to "k1", "name" to "Kumar", "from" to "owed")); lifora.write(test = false); runBlocking { repeat(2) { c.repo.syncNow() } }
+        open(Route.TogetherPeople, container = c)
+        rule.onNodeWithText("Kumar").assertExists(); rule.onNodeWithText("Is Kumar").assertDoesNotExist()
+        rule.onNodeWithText("Kumar").performClick(); rule.waitForIdle(); rule.onNodeWithText("Choose a person").assertDoesNotExist()
+        assertFalse("demo_" in lifora.read.toString())
     }
 }

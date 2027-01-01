@@ -35,6 +35,24 @@ class SampleDataTest : ScreenTest() {
         }
     }
 
+    /** The example from Lifora is about sample people, adds up, and is what docs/together/SAMPLE.md says. So is our own half. */
+    @Test fun theStoryWithLiforaFits() {
+        val s = Snapshot(sampleItems(TODAY).associateByTo(LinkedHashMap()) { it.str("id") }.values.toList()); val f = sampleLifora(TODAY)
+        val doc = java.io.File("../docs/together/SAMPLE.md").readText()
+        fun says(line: String) = assertTrue(line, line in doc)
+        fun day(d: LocalDate?) = d?.let { daysBetween(TODAY, it).toString() }
+        f.tasks!!.forEach { t -> says("| ${t.title} | ${day(t.date) ?: "none"} | ${s.contact(t.people.single())!!.name.substringBefore(" ")} |") }
+        f.owed!!.forEach { o ->
+            assertTrue(s.contact(o.person)!!.name.startsWith(o.name))
+            assertEquals(o.balance.toInt(), o.last.sumOf { it.amount.toInt() * if (it.kind == "lent" || it.kind == "paid") 1 else -1 })
+            says("| ${o.name} | ${o.balance} | ${o.due?.let { "day " + day(it) } ?: "none"} | ${o.last.joinToString { "${it.kind} ${it.amount} on day ${day(it.date)}" }} |")
+        }
+        val shared = s.contacts.filter { it.id in doc }; assertEquals(6, shared.size)
+        shared.forEach { c -> says("| `${c.id}` | ${c.name} | ${c.birthday?.let { "day ${day(it.withYear(TODAY.year).let { d -> if (d < TODAY) it.withYear(TODAY.year + 1) else d })}, ${it.year}" } ?: "none"} |") }
+        val events = s.events.filter { "| ${it.title} |" in doc }; assertEquals(3, events.size)
+        events.forEach { e -> says("| ${e.title} | ${day(e.date)} | ${e.time} | ${e.place} |".replace("|  |", "| |").replace("|  |", "| |")) }
+    }
+
     @Test fun addAndRemoveKeepsOwnPeople() {
         open(Route.More, container = testContainer(Start(Sample.items())))
         val before = app.repo.snapshot.value!!.let { it.contacts.map { c -> c.id }.toSet() to it.interactions.size }

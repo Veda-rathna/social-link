@@ -17,7 +17,7 @@ import io.github.vedarathna.sociallink.ui.more.Buttons
 import io.github.vedarathna.sociallink.ui.more.buttonWidth
 import io.github.vedarathna.sociallink.ui.nav.*
 
-/** Tasks and money with this person, from Lifora. Nothing at all while the apps are not connected. */
+/** Tasks and money with this person, from Lifora. Nothing at all while the apps are not connected, except an example for sample people. */
 @Composable
 internal fun LiforaCard(c: Contact) {
     val app = LocalApp.current
@@ -27,13 +27,13 @@ internal fun LiforaCard(c: Contact) {
     val today = LocalRules.current.today
     val on = data.together?.on == true
     val received by together.file.collectAsState()
-    // In the test version the sample people show how it looks before anything is connected.
-    val example = !on && together.tie.test && c.id.startsWith(SAMPLE)
+    // The sample people always show an example, because the normal app never shares them with Lifora.
+    val example = c.id.startsWith(SAMPLE) && !(on && together.tie.test)
     val file = if (example) remember(today) { sampleLifora(today) } else received?.takeIf { on && it.state == TieState.ON }
     val view = remember(file, data) { file?.let { LiforaView(it, data) } } ?: return
     val owed = view.owed(c.id)
     val tasks = view.tasks(c.id)
-    val exampleText = stringResource(Res.string.tie_example_tap)
+    val exampleText = stringResource(if (on) Res.string.tie_example_on else Res.string.tie_example_tap)
     val missing = stringResource(Res.string.tie_missing)
     fun lifora(rest: String) { if (example) nav.say(exampleText) else if (!together.openLifora(rest)) nav.say(missing) }
 
