@@ -33,6 +33,7 @@ import io.github.vedarathna.sociallink.res.*
 import io.github.vedarathna.sociallink.time.hours24
 import io.github.vedarathna.sociallink.ui.AppRoot
 import io.github.vedarathna.sociallink.ui.Shared
+import io.github.vedarathna.sociallink.ui.kit.calmMotion
 import io.github.vedarathna.sociallink.ui.kit.stringResource
 import io.github.vedarathna.sociallink.ui.kit.text
 import io.github.vedarathna.sociallink.ui.kit.photoText
@@ -165,6 +166,7 @@ fun main(args: Array<String>) {
     useComputerWords()
     // Asking the system can take a moment, so it is asked once.
     is24Hour().let { h -> hours24 = { h } }
+    calmMotion = !animationsOn()
 
     application(exitProcessOnExit = true) {
         val it = remember {
@@ -198,11 +200,12 @@ private fun AppWindow(it: DesktopApp, painter: BitmapPainter, quit: () -> Unit) 
     var over by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Window({ if (!it.close()) quit() }, state, visible = it.shown, title = "Social Link", icon = painter, onPreviewKeyEvent = { e -> shortcut(e)?.let { t -> it.target = t; true } ?: false }) {
+        val bar = titleBar(window, painter)
         LaunchedEffect(Unit) { window.minimumSize = Dimension(420, 560); it.window = window }
         LaunchedEffect(it.calls) { if (it.calls > 0) { state.isMinimized = false; window.toFront(); window.requestFocus() } }
         LaunchedEffect(state) { snapshotFlow { listOf(state.size, state.position, state.placement) }.collect { _ -> delay(400); it.layout.keep(state) } }
         Box(Modifier.fillMaxSize().dropFiles({ o -> over = o }) { files -> scope.launch { it.take(files) } }) {
-            AppRoot(it.app, it.target, { it.target = null }, it.shared, { it.shared = null })
+            AppRoot(it.app, it.target, { it.target = null }, it.shared, { it.shared = null }, bar = bar)
             if (over) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).padding(24.dp).border(2.dp, Color.White, MaterialTheme.shapes.large), contentAlignment = Alignment.Center) {
                 Text(stringResource(Res.string.pc_drop), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
             }
@@ -223,6 +226,19 @@ internal fun shortcut(e: KeyEvent): String? {
         else -> null
     }
 }
+
+/** False when the person turned off animations in the settings of the system. */
+private fun animationsOn(): Boolean = when (Os.current) {
+    Os.WINDOWS -> WindowsFrame.animations()
+    Os.LINUX -> ask("gsettings", "get", "org.gnome.desktop.interface", "enable-animations") != "false"
+    Os.MAC -> ask("defaults", "read", "com.apple.universalaccess", "reduceMotion") != "1"
+}
+
+/** What a small program of the system answers, or null. */
+private fun ask(vararg command: String): String? = runCatching {
+    val p = ProcessBuilder(*command).redirectErrorStream(true).start()
+    if (p.waitFor(1, java.util.concurrent.TimeUnit.SECONDS)) p.inputReader().readText().trim() else { p.destroy(); null }
+}.getOrNull()
 
 /** Without this, a Linux desktop calls the window by the name of a Java class and shows it apart from the menu entry. */
 private fun nameWindows() {

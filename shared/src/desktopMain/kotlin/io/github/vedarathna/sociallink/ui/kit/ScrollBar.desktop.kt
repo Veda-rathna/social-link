@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-private fun look() = MaterialTheme.colorScheme.onSurfaceVariant.let { ScrollbarStyle(40.dp, 8.dp, CircleShape, 150, it.copy(alpha = 0.25f), it.copy(alpha = 0.6f)) }
+private fun look() = MaterialTheme.colorScheme.onSurfaceVariant.let { ScrollbarStyle(40.dp, 8.dp, CircleShape, 150, it.copy(alpha = 0.16f), it.copy(alpha = 0.6f)) }
 
 @Composable actual fun ScrollBar(state: LazyListState, modifier: Modifier) = VerticalScrollbar(rememberScrollbarAdapter(state), modifier.fillMaxHeight().padding(vertical = 4.dp), style = look())
 @Composable actual fun ScrollBar(state: ScrollState, modifier: Modifier) = VerticalScrollbar(rememberScrollbarAdapter(state), modifier.fillMaxHeight().padding(vertical = 4.dp), style = look())

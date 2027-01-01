@@ -113,31 +113,33 @@ fun PersonScreen(id: String) {
 @Composable
 private fun WidePerson(c: Contact, actions: @Composable RowScope.() -> Unit, onPhoto: () -> Unit, before: @Composable () -> Unit) {
     val nav = LocalNav.current
-    val beside = listBeside
-    val arrow = !(beside && nav.under(Route.Person(c.id)) == Route.People)
+    val beside = LocalBeside.current
+    val arrow = !beside
     val state = rememberLazyListState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val two = maxWidth >= TwoColumnsFrom
+        val three = maxWidth >= ThreeColumnsFrom
         // The list has its own margin on the side they share, so that the two make one gap between columns.
-        val start = if (beside) 12.dp else pageMargin
-        val end = pageMargin
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Page(if (two) TwoColumns else OneColumn) {
+        val start = pageStart
+        val end = pageEnd
+        Box(Modifier.fillMaxSize(), if (beside) Alignment.TopStart else Alignment.TopCenter) {
+            Page(if (three) ThreeColumns else if (two) TwoColumns else OneColumn) {
                 Column(Modifier.pageWidth().fillMaxSize()) {
                     if (arrow) ScreenBar("", onBack = { nav.back() }, margins = start to end, actions = actions)
-                    Row(Modifier.fillMaxWidth().padding(start = start, end = end, top = if (arrow) 0.dp else 16.dp).heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(start = start, end = end, top = if (arrow) 0.dp else 16.dp).rise().heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (c.photo.isNotEmpty()) { PersonPhoto(c, 72.dp, onPhoto); Spacer(Modifier.width(16.dp)) }
                         Name(c, MaterialTheme.typography.displaySmall, Modifier.weight(1f).padding(vertical = 8.dp))
-                        if (!arrow) { Spacer(Modifier.width(8.dp)); actions() }
+                        if (!arrow) { Spacer(Modifier.width(8.dp)); actions(); CloseButton({ nav.back() }) }
                     }
                     LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(start = start, end = end, top = 12.dp, bottom = 32.dp)) {
                         if (two) item("columns") {
                             Row(horizontalArrangement = Arrangement.spacedBy(ColumnGap)) {
-                                Column(Modifier.weight(1f)) { TalkCard(c); before() }
-                                Column(Modifier.weight(1f)) { Timeline(c); Memories(c); Closed(c) }
+                                Column(Modifier.weight(1f).rise(1)) { TalkCard(c); if (!three) before() }
+                                if (three) Column(Modifier.weight(1f).rise(2)) { before(); Memories(c) }
+                                Column(Modifier.weight(1f).rise(if (three) 3 else 2)) { Timeline(c); if (!three) Memories(c); Closed(c) }
                             }
                         } else item("column") {
-                            Column { TalkCard(c); before(); Timeline(c); Memories(c); Closed(c) }
+                            Column(Modifier.rise(1)) { TalkCard(c); before(); Timeline(c); Memories(c); Closed(c) }
                         }
                     }
                 }
@@ -149,6 +151,8 @@ private fun WidePerson(c: Contact, actions: @Composable RowScope.() -> Unit, onP
 
 /** From this width on, the page of a person has two columns. */
 private val TwoColumnsFrom = 860.dp
+/** And from this width on three, with what is coming in the middle. */
+private val ThreeColumnsFrom = 1360.dp
 
 /** The buttons of a person's page: star, and the menu with everything else. */
 @Composable
