@@ -70,6 +70,42 @@ class PeopleTest {
         onNodeWithTag("search").assertIsNotFocused()
     }
 
+    @Test fun aPersonOpensBesideTheListAndClosesAgain() = window(1915, 1000) {
+        // With nobody open the groups are next to each other.
+        fun card(name: String) = onAllNodesWithText(name, substring = true).onFirst().fetchSemanticsNode().boundsInRoot
+        assertTrue(card("Sanjay Rao").left > card("Geetha Senthil").right)
+        click("Divya Krishnan")
+        assertEquals(1, onAllNodes(isSelected() and hasText("Divya Krishnan")).fetchSemanticsNodes().size)
+        // Now they are one list, scrolled to the open person.
+        assertTrue(onNode(isSelected() and hasText("Divya Krishnan")).fetchSemanticsNode().boundsInRoot.right < 232 + 416)
+        onNodeWithContentDescription("Close").performClick()
+        waitForIdle()
+        assertEquals(0, onAllNodes(isSelected() and hasText("Divya Krishnan")).fetchSemanticsNodes().size)
+        assertTrue(card("Sanjay Rao").left > card("Geetha Senthil").right)
+    }
+
+    @Test fun theNextSettingTakesThePlaceOfTheOpenOne() = window(1240, 1000, start = listOf(Route.Today, Route.More)) {
+        click("Themes")
+        assertEquals(1, count("Colours"))
+        click("App lock")
+        assertEquals(0, count("Colours")); assertEquals(1, count("New PIN"))
+        onNodeWithContentDescription("Close").performClick()
+        waitForIdle()
+        assertEquals(0, count("New PIN")); assertEquals(1, count("Themes"))
+    }
+
+    @Test fun escapeClosesAFormButAsksFirstWhenSomethingWasTyped() = window(start = listOf(Route.Today, Route.Calendar, Route.EditEvent())) {
+        // The page stays in sight behind the form.
+        assertEquals(1, count("Add an event"))
+        onNodeWithText("Title").performClick()
+        onNode(isFocused() and hasSetTextAction()).performTextInput("Tea")
+        onNode(isFocused() and hasSetTextAction()).performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        picture("form-escape")
+        click("Discard")
+        assertEquals(0, count("New event")); assertEquals(1, count("Add an event"))
+    }
+
     @Test fun aPhoneWidthKeepsSearchBehindItsButton() = window(420, 800) {
         onNodeWithTag("search").assertDoesNotExist()
         onNodeWithContentDescription("Search").performClick()

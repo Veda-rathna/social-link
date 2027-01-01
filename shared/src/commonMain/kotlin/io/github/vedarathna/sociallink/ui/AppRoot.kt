@@ -174,7 +174,7 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
     val scenes = remember(listDetail, large) { if (large) listOf(DialogSceneStrategy<NavKey>(), listDetail) else listOf(listDetail) }
     val beside by rememberUpdatedState(list)
     val opened = remember { NavEntryDecorator<NavKey> { entry ->
-        val margins = beside?.let { if (entry.contentKey == it.toString()) 32.dp to 12.dp else 12.dp to 32.dp }
+        val margins = beside?.let { if (IS_LIST in entry.metadata) 32.dp to 12.dp else 12.dp to 32.dp }
         CompositionLocalProvider(LocalPageOpened provides remember { PageOpened() }, LocalPageMargins provides margins) { entry.Content() }
     } }
     val form = DialogSceneStrategy.dialog(DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false))
@@ -211,9 +211,9 @@ private fun Shell(nav: Nav, stack: MutableList<NavKey>, phone: PhoneSettings) {
                 predictivePopTransitionSpec = { slide(false, false) },
                 entryProvider = entryProvider {
                     entry<Route.Today> { TodayScreen() }
-                    entry<Route.People>(metadata = ListDetailSceneStrategy.listPane()) { PeopleScreen() }
+                    entry<Route.People>(metadata = ListDetailSceneStrategy.listPane() + (IS_LIST to true)) { PeopleScreen() }
                     entry<Route.Calendar> { CalendarScreen() }
-                    entry<Route.More>(metadata = ListDetailSceneStrategy.listPane(Route.More.toString())) { MoreScreen() }
+                    entry<Route.More>(metadata = ListDetailSceneStrategy.listPane(Route.More.toString()) + (IS_LIST to true)) { MoreScreen() }
                     entry<Route.Due> { DueScreen(it.filter) }
                     entry<Route.Person>(metadata = ListDetailSceneStrategy.detailPane()) { PersonScreen(it.id) }
                     entry<Route.EditPerson>(metadata = form) { EditPersonScreen(it.id, it.scan, it.card) }
@@ -261,6 +261,8 @@ private fun slide(forward: Boolean, tab: Boolean): ContentTransform {
 
 /** From this width on, a large window shows what was chosen beside the list it was chosen from. */
 internal const val TWO_PANES = 1080
+/** Marks the lists that something can stand beside. */
+private const val IS_LIST = "list"
 
 /** Forms are windows over the page in a large window. */
 private val NavKey.isForm get() = this is Route.EditPerson || this is Route.EditMemory || this is Route.LinkPeople || this is Route.EditEvent || this is Route.EditReminder || this is Route.EditCircle

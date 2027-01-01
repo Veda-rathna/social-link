@@ -40,6 +40,5 @@
     <string name="pc_minimize">Minimise</string>
     <string name="pc_maximize">Maximise</string>
     <string name="pc_restore">Restore</string>
-    <string name="people_choose">Choose someone from the list</string>
     <string name="pc_refresh">Refresh</string>
 </resources>
