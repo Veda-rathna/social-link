@@ -31,7 +31,8 @@ If you turn on **App lock**, you can also open the app with your fingerprint, fa
 
 Only in these cases:
 
-- **Google Drive, if you connect it.** The app saves a copy of its data in a hidden folder of your own Google Drive, and reads it on your other devices. It can open only that folder, not your other files. The app also keeps your Google account's email address on the device, to know which account to use. Google handles the copy under [its own privacy policy](https://policies.google.com/privacy).
+- **Google Drive, if you connect it.** The app saves a copy of its data in a hidden folder of your own Google Drive, and reads it on your other devices. It can open only that folder, not your other files, except what the next point says. The app also keeps your Google account's email address on the device, to know which account to use. Google handles the copy under [its own privacy policy](https://policies.google.com/privacy).
+- **Lifora, if you connect it.** Lifora is a separate app for tasks and money. If you have both and connect them in both apps, they share one folder in your own Google Drive, which you can see there. Social Link puts in the names of the people you share, and only if you allow each of them, their birthdays, reminders and events. Lifora puts in tasks and money that have to do with those people. Social Link can open only the files in that folder that it made or that you picked. You can disconnect at any time.
 - **Your calendar, if you turn on adding to it.** Your calendar app may copy those entries to its own service, such as Google Calendar.
 - **Apps you open from Social Link.** When you call, write an email or open WhatsApp, that app receives the phone number or address, and the text you prepared.
 - **A backup file you save.** It goes where you choose. You can give it a password, which encrypts it. Without one, anyone who has the file can read it.

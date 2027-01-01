@@ -1,0 +1,24 @@
+name: Public pages
+
+# The home page, privacy policy and terms that Google asks for before everyone may sign in, see docs/GOOGLE_DRIVE.md.
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", PRIVACY.md, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions: { contents: read, pages: write, id-token: write }
+
+concurrency: { group: pages }
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install --break-system-packages markdown==3.10 && python3 site/build.py _site
+      - uses: actions/upload-pages-artifact@v4
+      - id: deploy
+        uses: actions/deploy-pages@v4

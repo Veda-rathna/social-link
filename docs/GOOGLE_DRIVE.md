@@ -2,15 +2,17 @@
 
 There is no Social Link account and no server. The data is on the phone. When the person connects their Google account, a copy also goes to their own
 Google Drive, into the hidden app data folder that only this app opens (scope `drive.appdata`). The app cannot see their other files.
+When the person connects Lifora, the app also asks for `drive.file`: it then opens the files it made itself and the two that the person picks. See [together/FORMAT.md](together/FORMAT.md).
 
 ## One-time setup in Google Cloud (needed before "Continue with Google" works)
 
 Google only answers an app it knows. Until this is done the app says "Google sign-in is not set up for this version of Social Link yet" and works without Google.
 
 1. [Make a new project](https://console.cloud.google.com/projectcreate), for example "Social Link Android".
-2. [Enable the Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) for it.
-3. [Google Auth Platform](https://console.cloud.google.com/auth/overview): app name Social Link, your email, audience **External**. Under Data access add the scope
-   `https://www.googleapis.com/auth/drive.appdata`.
+2. [Enable the Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) and the
+   [Google Picker API](https://console.cloud.google.com/apis/library/picker.googleapis.com) for it.
+3. [Google Auth Platform](https://console.cloud.google.com/auth/overview): app name Social Link, your email, audience **External**. Under Data access add the scopes
+   `https://www.googleapis.com/auth/drive.appdata` and `https://www.googleapis.com/auth/drive.file`.
 4. [Clients](https://console.cloud.google.com/auth/clients), Create client, type **Android**:
    - Package name: `io.github.vedarathna.sociallink`
    - SHA-1: `16:BF:E3:E1:E3:92:3F:7E:FD:F0:C3:04:79:BD:15:09:DA:49:2C:12` (the key the releases are signed with)
@@ -19,9 +21,10 @@ Google only answers an app it knows. Until this is done the app says "Google sig
 No key or client ID goes into the app. Google recognises it by package name and signature.
 
 - **Testing or published:** while the project is in "Testing", only the test users can connect, and Google asks them to sign in again every 7 days. "Publish app" on the
-  Audience page ends that. The one scope the app uses is
-  [not a sensitive one](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), so it needs no scope review. To show the app's name and logo on its page, Google also
-  [checks the brand](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification): that needs a home page and a privacy policy on a domain the owner has proved to own. The text for the policy is in [PRIVACY.md](../PRIVACY.md).
+  Audience page ends that. The two scopes the app uses are
+  [not sensitive ones](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), so they need no scope review. To show the app's name and logo on its page, Google also
+  [checks the brand](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification): that needs a home page and a privacy policy on a domain the owner has proved to own. The text for the policy is in [PRIVACY.md](../PRIVACY.md). `site/` holds the home page and the terms, and the workflow
+  "Public pages" puts them online at `https://veda-rathna.github.io/social-link/`. They exist for Google only: the app and the README do not link to them.
 - **Google Play** signs the app with its own key. Add a second Android client with the SHA-1 from Play Console, App integrity.
 - **Debug builds** have another signature and package name, so they need a client of their own to connect.
 
