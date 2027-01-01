@@ -40,7 +40,7 @@ for a while, and what is coming up.
 <img src="docs/screenshots/today.webp" alt="Today, the rest of Today, its filter menu and a reminder" width="100%">
 
 - **Today** has birthdays, events, reminders and missed calls, each with one button
-- **Time to call** lists people you have not talked to within the goal you set
+- **Time to call** shows people you have not talked to within the goal you set, each as a block with the days in large numbers
 - **Reminders** have a day and an optional time, with their own notification
 - **Morning summary** is one notification a day, at the time you choose
 - **Home screen widget** shows today's list
@@ -49,7 +49,8 @@ for a while, and what is coming up.
 
 <img src="docs/screenshots/people.webp" alt="People, a person's page, logging a talk and a ready-made search" width="100%">
 
-- **Name bars** fill as days pass since you last talked, so one look tells you who is next
+- **Each group has its own colour,** everywhere in the app, and its people in one block
+- **Bars** fill as days pass since you last talked, so one look tells you who is next
 - **Swipe a bar** right to call or left to log a talk, or hold it for a quick menu
 - **Starred people** stay at the top
 - **A page for each person** has what is coming up, gift ideas, notes, a timeline and memories
@@ -131,12 +132,12 @@ The same screens, with a home screen widget and a share button. How it differs f
 
 ## Design
 
-Everything sits on plain cards, and each person is a bar with their name on it.
+Each group of people has a colour: family, close friends, school, office and so on. What is about a person has the colour of their group, and everything else sits on plain cards. On a list each person is a bar with their name on it.
 
 | The bar | What it means |
 | :-- | :-- |
 | Partly filled | Days are passing since you last talked |
-| Full, in the "time to call" colour | You have passed your goal, and a call button appears |
+| Dark, or the brightest bar in dark mode | You have passed your goal, and a call button appears |
 
 Main buttons are at the bottom, where a thumb reaches. Photos are optional, and no page needs one. The rules behind it
 are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#look).
@@ -306,7 +307,7 @@ shows how to draw them again.
 - [ ] Google Cloud setup, so that "Continue with Google" works
 - [ ] Google Play listing
 
-The app uses the Onest font under the [SIL Open Font License](licenses/Onest-OFL.txt).
+The app uses the Gabarito font under the [SIL Open Font License](licenses/Gabarito-OFL.txt), and icons from [Phosphor](https://phosphoricons.com) under the [MIT License](licenses/Phosphor-MIT.txt).
 
 ---
 

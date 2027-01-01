@@ -3,8 +3,6 @@ package io.github.vedarathna.sociallink.ui.calendar
 import io.github.vedarathna.sociallink.rules.meetingsAhead
 import io.github.vedarathna.sociallink.time.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier

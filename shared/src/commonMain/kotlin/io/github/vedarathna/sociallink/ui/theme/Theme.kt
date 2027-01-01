@@ -32,66 +32,67 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /*
- * "Name bars": warm paper (or a green near-black), white cards and one deep green.
- * primaryContainer fills a bar that still has time, tertiaryContainer fills one that is over its goal, surfaceVariant is the empty part.
- * Tertiary is the text colour for "time to call". Error is kept for mistakes and deleting.
+ * "Colour blocks": a pale page, white cards, deep ink, and a colour for each group of people (Cat.argb).
+ * The colours here are what is around the blocks. What stands on a block gets its colours from OnBlock in ui/kit/Blocks.kt.
+ * primary is the ink of buttons and of whatever is chosen. tertiary is the text colour for "time to call". Error is kept for mistakes and deleting.
  */
 private val Light = lightColorScheme(
-    primary = Color(0xFF1F5A41), onPrimary = Color.White, primaryContainer = Color(0xFFDCE9DE), onPrimaryContainer = Color(0xFF17432F),
-    secondary = Color(0xFF55625A), onSecondary = Color.White, secondaryContainer = Color(0xFFDCE9DE), onSecondaryContainer = Color(0xFF17432F),
-    tertiary = Color(0xFFA53D13), onTertiary = Color.White, tertiaryContainer = Color(0xFFF7CDB9), onTertiaryContainer = Color(0xFF8F330F),
-    error = Color(0xFFA8302C), onError = Color.White, errorContainer = Color(0xFFF9DEDB), onErrorContainer = Color(0xFF6A1714),
-    background = Color(0xFFEFECE2), onBackground = Color(0xFF1E2720), surface = Color(0xFFEFECE2), onSurface = Color(0xFF1E2720),
-    surfaceVariant = Color(0xFFF5F4EE), onSurfaceVariant = Color(0xFF59655B),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White, surfaceContainer = Color.White, surfaceContainerHigh = Color(0xFFFAF9F5), surfaceContainerHighest = Color(0xFFE1DDCF),
-    outline = Color(0xFF7D877E), outlineVariant = Color(0xFFDBD8CB),
-    inverseSurface = Color(0xFF26302A), inverseOnSurface = Color(0xFFF3F2EB), inversePrimary = Color(0xFF93CFAC),
+    primary = Color(0xFF261D57), onPrimary = Color.White, primaryContainer = Color(0xFFDDD9F7), onPrimaryContainer = Color(0xFF261D57),
+    secondary = Color(0xFF5B5675), onSecondary = Color.White, secondaryContainer = Color(0xFFE9EAF5), onSecondaryContainer = Color(0xFF261D57),
+    tertiary = Color(0xFFB0382C), onTertiary = Color.White, tertiaryContainer = Color(0xFFFFB9AF), onTertiaryContainer = Color(0xFF7A1D14),
+    error = Color(0xFFB3261E), onError = Color.White, errorContainer = Color(0xFFF9DEDB), onErrorContainer = Color(0xFF6A1714),
+    background = Color(0xFFEEF0F7), onBackground = Color(0xFF1B1733), surface = Color(0xFFEEF0F7), onSurface = Color(0xFF1B1733),
+    surfaceVariant = Color(0xFFEEF0F7), onSurfaceVariant = Color(0xFF5B5675),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White, surfaceContainer = Color.White, surfaceContainerHigh = Color(0xFFF8F8FC), surfaceContainerHighest = Color(0xFFE2E4F0),
+    outline = Color(0xFF7C7895), outlineVariant = Color(0xFFDFE1EC),
+    inverseSurface = Color(0xFF261D57), inverseOnSurface = Color.White, inversePrimary = Color(0xFFCFC6FF),
 )
 
 private val Dark = darkColorScheme(
-    primary = Color(0xFF93CFAC), onPrimary = Color(0xFF0B2B1B), primaryContainer = Color(0xFF2B4B39), onPrimaryContainer = Color(0xFFCBE9D6),
-    secondary = Color(0xFFB4C2B7), onSecondary = Color(0xFF1F2B23), secondaryContainer = Color(0xFF2B4B39), onSecondaryContainer = Color(0xFFCBE9D6),
-    tertiary = Color(0xFFFFAB80), onTertiary = Color(0xFF4A1B05), tertiaryContainer = Color(0xFF6E3820), onTertiaryContainer = Color(0xFFFFCDB4),
+    primary = Color(0xFFE6E1FF), onPrimary = Color(0xFF1B1540), primaryContainer = Color(0xFF3D356F), onPrimaryContainer = Color(0xFFEFEBFF),
+    secondary = Color(0xFFBDB7DC), onSecondary = Color(0xFF241E45), secondaryContainer = Color(0xFF363061), onSecondaryContainer = Color(0xFFEFEBFF),
+    tertiary = Color(0xFFFFA89C), onTertiary = Color(0xFF4A120B), tertiaryContainer = Color(0xFF7C342C), onTertiaryContainer = Color(0xFFFFD5CF),
     error = Color(0xFFF4B0AA), onError = Color(0xFF5F1512), errorContainer = Color(0xFF7A2A26), onErrorContainer = Color(0xFFFBDDDA),
-    background = Color(0xFF121713), onBackground = Color(0xFFECF0E9), surface = Color(0xFF121713), onSurface = Color(0xFFECF0E9),
-    surfaceVariant = Color(0xFF28302A), onSurfaceVariant = Color(0xFFAEB9AF),
-    surfaceContainerLowest = Color(0xFF0C100D), surfaceContainerLow = Color(0xFF1D241F), surfaceContainer = Color(0xFF252D27), surfaceContainerHigh = Color(0xFF252D27), surfaceContainerHighest = Color(0xFF354038),
-    outline = Color(0xFF85918A), outlineVariant = Color(0xFF39443C),
-    inverseSurface = Color(0xFFECF0E9), inverseOnSurface = Color(0xFF26302A), inversePrimary = Color(0xFF1F5A41),
+    background = Color(0xFF14112A), onBackground = Color(0xFFF4F2FF), surface = Color(0xFF14112A), onSurface = Color(0xFFF4F2FF),
+    surfaceVariant = Color(0xFF2E2956), onSurfaceVariant = Color(0xFFB8B2D8),
+    surfaceContainerLowest = Color(0xFF0E0B20), surfaceContainerLow = Color(0xFF211D3D), surfaceContainer = Color(0xFF2A254B), surfaceContainerHigh = Color(0xFF2A254B), surfaceContainerHighest = Color(0xFF3A3468),
+    outline = Color(0xFF8B85AD), outlineVariant = Color(0xFF3A3560),
+    inverseSurface = Color(0xFFF4F2FF), inverseOnSurface = Color(0xFF1B1733), inversePrimary = Color(0xFF4A3D9E),
 )
 
-/** Onest (Open Font License, see licenses/). Letters it does not have, such as Tamil, come from the phone's own font. */
+/** Gabarito (Open Font License, see licenses/). Letters it does not have, such as Tamil, come from the phone's own font. */
 @OptIn(ExperimentalTextApi::class)
 @Composable
-private fun onest() = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { Font(Res.font.onest, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight))) })
+private fun gabarito() = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { Font(Res.font.gabarito, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight))) })
 
 private class Sizes(private val font: FontFamily) {
     private fun type(size: Int, line: Int, w: FontWeight = FontWeight.Normal, spacing: Double = 0.0) = TextStyle(fontFamily = font, fontWeight = w, fontSize = size.sp, lineHeight = line.sp, letterSpacing = spacing.sp)
 
-    /** Few sizes, so that size always means something: 40 a person's name, 28 a screen, 20 a card, 16 names and reading, 14 details, 12 small labels. */
+    /** Few sizes, so that size always means something: 46 a person's name, 32 a screen, 22 a card, 17 names and reading, 15 details, 13 small labels. */
     val all = Typography(
-        displayLarge = type(40, 46, FontWeight.SemiBold, -1.2), displayMedium = type(28, 36, FontWeight.SemiBold, -0.7), displaySmall = type(28, 36, FontWeight.SemiBold, -0.7),
-        headlineLarge = type(28, 36, FontWeight.SemiBold, -0.7), headlineMedium = type(20, 28, FontWeight.SemiBold, -0.3), headlineSmall = type(20, 28, FontWeight.SemiBold, -0.3),
-        titleLarge = type(20, 28, FontWeight.SemiBold, -0.3), titleMedium = type(16, 22, FontWeight.SemiBold, -0.1), titleSmall = type(14, 20, FontWeight.SemiBold),
-        bodyLarge = type(16, 24), bodyMedium = type(14, 20), bodySmall = type(14, 20),
-        labelLarge = type(14, 20, FontWeight.SemiBold), labelMedium = type(12, 16, FontWeight.SemiBold), labelSmall = type(12, 16, FontWeight.SemiBold),
+        displayLarge = type(46, 46, FontWeight.Bold, -1.4), displayMedium = type(36, 40, FontWeight.Bold, -1.0), displaySmall = type(32, 38, FontWeight.Bold, -0.7),
+        headlineLarge = type(32, 38, FontWeight.Bold, -0.7), headlineMedium = type(24, 30, FontWeight.Bold, -0.3), headlineSmall = type(22, 28, FontWeight.Bold, -0.3),
+        titleLarge = type(22, 28, FontWeight.Bold, -0.3), titleMedium = type(17, 22, FontWeight.SemiBold), titleSmall = type(15, 20, FontWeight.SemiBold),
+        bodyLarge = type(17, 24), bodyMedium = type(15, 20), bodySmall = type(14, 20),
+        labelLarge = type(16, 20, FontWeight.SemiBold), labelMedium = type(13, 16, FontWeight.Medium), labelSmall = type(13, 16, FontWeight.Medium),
     )
 }
 
-private val Rounded = Shapes(extraSmall = RoundedCornerShape(12.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp))
+private val Rounded = Shapes(extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(14.dp), medium = RoundedCornerShape(16.dp), large = RoundedCornerShape(26.dp), extraLarge = RoundedCornerShape(30.dp))
 
 /**
- * The colours to choose from. Each one is the green look with its hue moved, so every pair of colours keeps the contrast it was checked for.
- * [late] is the hue of "time to call": orange with the green look, and a neighbour of the main colour with the others.
+ * The colours to choose from. Each one is the indigo look with its hue moved, so every pair of colours keeps the contrast it was checked for.
+ * [late] is the hue of "time to call": coral with the indigo look, orange with the green one, and a neighbour of the main colour with the others. The colours of the groups stay the same in all of them.
  */
 enum class Look(val key: String, val label: StringResource, private val hue: Float?, private val strength: Float = 1f, private val late: Float = 0f, private val lateStrength: Float = 1f) {
-    FOREST("forest", Res.string.look_forest, null), LAGOON("lagoon", Res.string.look_lagoon, 205f, late = 255f), OCEAN("ocean", Res.string.look_ocean, 255f, 1.25f, late = 305f),
-    VIOLET("violet", Res.string.look_violet, 300f, 1.25f, late = 350f), GRAPHITE("graphite", Res.string.look_graphite, 260f, 0.12f, late = 255f, lateStrength = 0.7f), PHONE("phone", Res.string.look_phone, null);
+    /** Its key is from when the first look was green. Everyone who never chose a look has it saved. */
+    INDIGO("forest", Res.string.look_indigo, null), FOREST("green", Res.string.look_forest, 158f, 0.8f, late = 48f), LAGOON("lagoon", Res.string.look_lagoon, 205f, late = 255f), OCEAN("ocean", Res.string.look_ocean, 255f, 1.25f, late = 305f),
+    VIOLET("violet", Res.string.look_violet, 325f, 1.1f, late = 5f), GRAPHITE("graphite", Res.string.look_graphite, 260f, 0.12f, late = 255f, lateStrength = 0.7f), PHONE("phone", Res.string.look_phone, null);
 
     fun colors(dark: Boolean): ColorScheme = when (this) {
-        FOREST -> if (dark) Dark else Light
+        INDIGO -> if (dark) Dark else Light
         PHONE -> deviceColor(dark).let { own ->
-            if (own == null) return FOREST.colors(dark)
+            if (own == null) return INDIGO.colors(dark)
             val (h, c) = hueOf(own)
             (if (dark) Dark else Light).turned(h, (c / hueOf(Light.primary).second).coerceIn(0.1f, 1.3f), h + 50f)
         }
@@ -101,7 +102,7 @@ enum class Look(val key: String, val label: StringResource, private val hue: Flo
     companion object {
         /** The device has colours of its own to offer, so [PHONE] is a choice. */
         val phoneHasColors get() = deviceColor(false) != null
-        fun of(key: String) = entries.find { it.key == key } ?: FOREST
+        fun of(key: String) = entries.find { it.key == key } ?: INDIGO
         private fun all(from: ColorScheme) = entries.filter { it.hue != null }.associateWith { from.turned(it.hue!!, it.strength, it.late, it.lateStrength) }
         private val lights by lazy { all(Light) }
         private val darks by lazy { all(Dark) }
@@ -145,5 +146,5 @@ fun isDark(theme: String?): Boolean = when (theme) { "light" -> false; "dark" ->
 
 /** [dark] follows the phone unless the person chose one in the settings. */
 @Composable
-fun SocialLinkTheme(dark: Boolean = isSystemInDarkTheme(), look: Look = Look.FOREST, content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = look.colors(dark).faded(), typography = onest().let { remember(it) { Sizes(it).all } }, shapes = Rounded, content = content)
+fun SocialLinkTheme(dark: Boolean = isSystemInDarkTheme(), look: Look = Look.INDIGO, content: @Composable () -> Unit) =
+    MaterialTheme(colorScheme = look.colors(dark).faded(), typography = gabarito().let { remember(it) { Sizes(it).all } }, shapes = Rounded, content = content)

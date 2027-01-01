@@ -4,7 +4,7 @@ description: Guidance for distinctive, intentional visual design when building n
 license: Complete terms in LICENSE.txt
 ---
 
-> **In Social Link** (added here, not in the original): the look is settled ("Look" in `docs/ARCHITECTURE.md`), and the owner wants an
+> **In Social Link** (added here, not in the original): the look, "Colour blocks", is settled ("Look" in `docs/ARCHITECTURE.md`), and the owner wants an
 > uncluttered app for everyday use, without gimmicks. In the app, use this for restraint, wording and checking your own
 > work, not for a new visual direction. A new direction is only for work outside the app, such as store pictures, or when
 > the owner asks for one.

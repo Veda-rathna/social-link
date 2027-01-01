@@ -34,13 +34,13 @@ class FilterAndRemindersTest : ScreenTest() {
         open(container = testContainer(Start(withReminders()))); shot("today_reminder")
         rule.onNodeWithContentDescription("Choose what to show").performClick(); settle(); shot("filter_menu")
         rule.onNode(hasText("Birthdays and dates") and hasAnyAncestor(isPopup())).performClick(); settle(); shot("filter_birthdays")
-        rule.onNodeWithText("Selvi Raman").assertExists(); rule.onNodeWithText("Dinner with friends").assertDoesNotExist()
+        rule.onNodeWithText("Selvi Raman turns", substring = true).assertExists(); rule.onNodeWithText("Dinner with friends").assertDoesNotExist()
         choose("Events"); shot("filter_events"); rule.onNodeWithText("Tea with John").assertExists()
         choose("Reminders"); shot("filter_reminders")
         rule.onNodeWithText("Return Priya's book").assertExists(); rule.onNodeWithText("Order the cake for Meena").assertExists()
         choose("Reconnect"); shot("filter_reconnect")
         rule.onNodeWithContentDescription("Show everything", useUnmergedTree = true).performClick(); settle()
-        rule.onNodeWithText("Selvi Raman").assertExists()
+        rule.onNodeWithText("Selvi Raman turns", substring = true).assertExists()
     }
 
     @Test fun clearAllAndUndo() {

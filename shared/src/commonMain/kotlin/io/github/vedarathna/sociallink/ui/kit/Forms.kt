@@ -13,8 +13,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,6 +29,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.vedarathna.sociallink.res.*
@@ -97,16 +96,17 @@ internal fun PickBox(text: String, label: String, onOpen: () -> Unit, modifier: 
     }
 }
 
-/** A chip that is on or off. The tick opens beside the text. */
+/** A chip that is on or off. The tick opens beside the text. Chosen, it is dark, or has [color] when it stands for a group. */
 @Composable
-fun PickChip(on: Boolean, text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun PickChip(on: Boolean, text: String, modifier: Modifier = Modifier, color: Color? = null, onClick: () -> Unit) {
     val taps = remember { MutableInteractionSource() }
+    val ink = if (color == null) MaterialTheme.colorScheme.onPrimary else BlockInk
     val buzz = rememberBuzz()
     FilterChip(
         on, { buzz.tick(); onClick() }, {
             AnimatedVisibility(on, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) { Icon(Icons.Rounded.Check, null, Modifier.padding(end = 8.dp).size(18.dp)) }
-            Text(text)
-        }, modifier.pressed(taps).heightIn(min = 40.dp), colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), interactionSource = taps,
+            Text(text, style = MaterialTheme.typography.titleSmall)
+        }, modifier.pressed(taps).heightIn(min = 40.dp), colors = FilterChipDefaults.filterChipColors(containerColor = color?.quiet() ?: MaterialTheme.colorScheme.surfaceContainerLow, labelColor = MaterialTheme.colorScheme.onSurface, selectedContainerColor = color ?: MaterialTheme.colorScheme.primary, selectedLabelColor = ink, selectedLeadingIconColor = ink), interactionSource = taps,
     )
 }
 

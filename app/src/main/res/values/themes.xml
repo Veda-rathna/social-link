@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="background">#EFECE2</color>
-    <color name="accent">#1F5A41</color>
+    <color name="background">#EEF0F7</color>
+    <color name="accent">#261D57</color>
     <color name="icon_background">#1F5A41</color>
     <style name="Theme.SocialLink" parent="Theme.SplashScreen.IconBackground">
         <item name="windowSplashScreenBackground">@color/background</item>

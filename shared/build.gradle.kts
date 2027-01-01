@@ -43,7 +43,6 @@ kotlin {
             api(libs.cmp.foundation)
             api(libs.cmp.ui)
             api(libs.cmp.material3)
-            api(libs.cmp.icons)
             api(libs.cmp.resources)
             api(libs.cmp.navigation3)
             api(libs.cmp.adaptive.nav3)

@@ -11,7 +11,7 @@ These win over any skill in `.claude/skills/`. Ask before changing one.
 
 - No server, no online database and no account. Data stays on the device, with an optional copy in the person's own Google Drive.
 - No AI features, news or social feeds.
-- The look is "name bars" on cards: uncluttered, for everyday use, no gimmicks. Photos are optional and sit at the end of a row.
+- The look is "Colour blocks": each group of people has its own colour, and large numbers show the days since a talk. Uncluttered, for everyday use, no gimmicks. Photos are optional and sit at the end of a row.
 - The app stands alone. Do not link to or mention a website in the app or the README.
 - New screens and texts go in `shared/`. Add to the sample data with each new feature.
 - The phone layout must not change when the large-window layout does.

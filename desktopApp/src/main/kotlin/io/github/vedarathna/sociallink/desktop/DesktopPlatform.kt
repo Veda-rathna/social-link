@@ -1,8 +1,7 @@
 package io.github.vedarathna.sociallink.desktop
 
+import io.github.vedarathna.sociallink.ui.kit.Icons
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment

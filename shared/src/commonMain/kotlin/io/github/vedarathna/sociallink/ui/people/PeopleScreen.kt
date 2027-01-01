@@ -18,8 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -203,7 +201,7 @@ fun PeopleScreen() {
                                 if (g.people.size > FIRST + 1) MoreRow(if (open) stringResource(Res.string.show_less) else pluralStringResource(if (g.late <= FIRST) Res.plurals.people_more_fine else Res.plurals.people_more, rest, rest), { openGroups = if (open) openGroups - g.cat.key else openGroups + g.cat.key }, open = open)
                                 if (g.cat == Cat.FAMILY) MoreRow(stringResource(Res.string.family_title), { nav.open(Route.FamilyTree()) }, forward = true)
                             } },
-                            divider = false,
+                            divider = false, color = g.cat.color,
                         ) { c -> PersonBar(c, chosen = c.id == chosen) { openPerson(c) } }
                     }
                     if (groups.isEmpty() && results.isNotEmpty()) cardItems("list", results, { it.id }, title = { Spacer(Modifier.height(5.dp)) }, divider = false, columns = columns) { c -> PersonBar(c, detail = flatDetail(c, sort), chosen = c.id == chosen) { openPerson(c) } }
@@ -226,7 +224,7 @@ fun PeopleScreen() {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 used.forEach { c ->
                     val on = c.key in cats
-                    PickChip(on, c.label) { cats = if (on) cats - c.key else cats + c.key }
+                    PickChip(on, c.label, color = c.color) { cats = if (on) cats - c.key else cats + c.key }
                 }
             }
             SwitchRow(stringResource(Res.string.people_late_only), lateOnly, { lateOnly = it })
@@ -267,12 +265,17 @@ private fun placeOf(id: String, groups: List<Group>, starred: List<Contact>, ope
 
 /** The widest the search field gets. */
 private val SearchWidth = 560.dp
-/** How many more people a card of [Groups] shows with each click. */
+/** How many more people a block of [Groups] shows with each click. */
 private const val MORE = 20
-/** The narrowest card of [Groups], in dp. */
-private const val CardWidth = 340
+/** The narrowest column of [Groups], in dp. */
+private const val CardWidth = 250
 
-/** The groups as cards in as many columns as fit, for a large window with nobody open. */
+/** A block on the page of [Groups]: how many columns it takes, and how many columns of people are in it. Without a group it is the card of the starred. */
+private class Place(val group: Group?, val wide: Int)
+
+/**
+ * The groups as blocks in their colours, for a large window with nobody open. A group with many people takes more columns than one with few, and the blocks of a row end at the same height.
+ */
 @Composable
 private fun Groups(groups: List<Group>, starred: List<Contact>, onOpen: (Contact) -> Unit) {
     val nav = LocalNav.current
@@ -281,45 +284,73 @@ private fun Groups(groups: List<Group>, starred: List<Contact>, onOpen: (Contact
     val taps = nav.topTaps
     val before = remember { taps }
     LaunchedEffect(taps) { if (taps != before) scroll.animateScrollTo(0) }
-    // A high window shows more of each group.
-    val first = ((windowHeight - 320) / 72).toInt().coerceIn(FIRST, 12)
-    val cards = (if (starred.isEmpty()) listOf() else listOf<Group?>(null)) + groups
-    val n = ((pageRoom.coerceAtMost(ThreeColumns.value + 64) - 64 + 24) / (CardWidth + 24)).toInt().coerceIn(1, cards.size)
-    // Each card goes where the column is shortest. Opening a card does not count, so that no card changes its column.
-    val columns = remember(cards, n, first) {
-        val high = IntArray(n)
-        List(n) { mutableListOf<IndexedValue<Group?>>() }.also { all ->
-            cards.forEachIndexed { i, g ->
-                val at = high.indices.minBy { high[it] }
-                all[at] += IndexedValue(i, g)
-                high[at] += 1 + (g?.people?.size?.coerceAtMost(first + 1) ?: starred.size) + if (g != null && (g.people.size > first + 1 || g.cat == Cat.FAMILY)) 1 else 0
-            }
-        }
-    }
+    val n = ((pageRoom.coerceAtMost(ThreeColumns.value + 40) - 40 + 12) / (CardWidth + 12)).toInt().coerceIn(1, 6)
+    // A high window shows more rows of each group.
+    val rows = ((windowHeight - 320) / 72).toInt().coerceIn(FIRST, 9)
+    val lines = remember(groups, starred, n, rows) { arrange(groups, starred, n, rows) }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Row(Modifier.fillMaxSize().verticalScroll(scroll).wrapContentWidth().pageWidth().fillMaxWidth().padding(pagePadding()), Arrangement.spacedBy(ColumnGap)) {
-            for (column in columns) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(CardGap)) {
-                for ((i, g) in column) key(g?.cat?.key) {
-                    Panel(Modifier.rise(i).then(if (lively) Modifier.animateContentSize() else Modifier), PaddingValues(top = 4.dp, bottom = 8.dp)) {
-                        if (g == null) {
-                            CardTitle(stringResource(Res.string.star_group))
-                            starred.forEach { c -> key(c.id) { PersonBar(c) { onOpen(c) } } }
-                        } else {
-                            val most = first + (shownOf[g.cat.key] ?: 0)
-                            // One more is shown rather than a row that says "1 more".
-                            val shown = if (g.people.size <= most + 1) g.people else g.people.take(most)
-                            val rest = g.people.size - shown.size
-                            CardTitle(stringResource(Res.string.people_group, g.cat.label, g.people.size), if (g.late > 0) pluralStringResource(Res.plurals.people_to_call, g.late, g.late) else stringResource(Res.string.people_all_fine), urgent = g.late > 0)
-                            shown.forEach { c -> key(c.id) { PersonBar(c) { onOpen(c) } } }
-                            if (rest > 0) MoreRow(pluralStringResource(if (g.late <= shown.size) Res.plurals.people_more_fine else Res.plurals.people_more, rest, rest), { shownOf = shownOf + (g.cat.key to most - first + MORE) })
-                            else if (g.people.size > first + 1) MoreRow(stringResource(Res.string.show_less), { shownOf = shownOf - g.cat.key }, open = true)
-                            if (g.cat == Cat.FAMILY) MoreRow(stringResource(Res.string.family_title), { nav.open(Route.FamilyTree()) }, forward = true)
-                        }
-                    }
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).wrapContentWidth().pageWidth().fillMaxWidth().padding(pagePadding()), verticalArrangement = Arrangement.spacedBy(CardGap)) {
+            var at = 0
+            for (line in lines) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(ColumnGap)) {
+                for (stack in line) Column(Modifier.weight(stack.maxOf { it.wide } + 0.001f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(CardGap)) {
+                    stack.forEachIndexed { i, place -> key(place.group?.cat?.key) {
+                        // The last block of a column fills what is left, so that a row has one lower edge.
+                        val fill = if (i == stack.lastIndex) Modifier.weight(1f) else Modifier
+                        GroupBlock(place, starred, rows, shownOf, { shownOf = it }, fill.rise(at++), onOpen)
+                    } }
                 }
             }
         }
         ScrollBar(scroll, Modifier.align(Alignment.CenterEnd))
+    }
+}
+
+/** Puts the blocks in rows, and where one is much higher than the next ones, puts those on top of each other beside it. */
+private fun arrange(groups: List<Group>, starred: List<Contact>, n: Int, rows: Int): List<List<List<Place>>> {
+    val all = listOfNotNull(Place(null, 1).takeIf { starred.isNotEmpty() }) + groups.map { g -> Place(g, ((g.people.size + rows - 1) / rows).coerceIn(1, (n - 1).coerceAtLeast(1)).let { if (it == 1 && g.people.size > 4 && n >= 4) 2 else it }) }
+    fun high(p: Place): Int { val people = p.group?.people?.size ?: starred.size; return 1 + minOf((people + p.wide - 1) / p.wide, rows + 1) + if (p.group?.cat == Cat.FAMILY || people > rows * p.wide + 1) 1 else 0 }
+    val lines = mutableListOf<List<List<Place>>>()
+    val left = all.toMutableList()
+    while (left.isNotEmpty()) {
+        val line = mutableListOf<MutableList<Place>>()
+        var room = n
+        // The highest block that fits decides how much can stand on top of each other beside it.
+        val top = left.take(n).maxOf { high(it) }
+        while (left.isNotEmpty() && left.first().wide <= room) {
+            val p = left.removeAt(0)
+            val stack = mutableListOf(p); var used = high(p)
+            while (true) { val next = left.find { it.wide == p.wide && used + high(it) <= top } ?: break; left -= next; used += high(next); stack += next }
+            line += stack; room -= p.wide
+        }
+        lines += line
+    }
+    return lines
+}
+
+@Composable
+private fun GroupBlock(place: Place, starred: List<Contact>, rows: Int, shownOf: Map<String, Int>, onShow: (Map<String, Int>) -> Unit, modifier: Modifier, onOpen: (Contact) -> Unit) {
+    val nav = LocalNav.current
+    val g = place.group
+    val moving = modifier.then(if (lively) Modifier.animateContentSize() else Modifier)
+    val padding = PaddingValues(top = 4.dp, bottom = 8.dp)
+    val people: @Composable (List<Contact>) -> Unit = { list ->
+        list.chunked(place.wide).forEach { some -> Row(Modifier.padding(horizontal = if (place.wide > 1) 6.dp else 0.dp)) {
+            some.forEach { c -> key(c.id) { Box(Modifier.weight(1f)) { PersonBar(c, flush = place.wide > 1) { onOpen(c) } } } }
+            if (some.size < place.wide) Spacer(Modifier.weight((place.wide - some.size).toFloat()))
+        } }
+    }
+    if (g == null) return Panel(moving, padding) { CardTitle(stringResource(Res.string.star_group)); people(starred) }
+    val first = rows * place.wide
+    val most = first + (shownOf[g.cat.key] ?: 0)
+    Block(g.cat.color, moving, padding) {
+        // One more is shown rather than a row that says "1 more".
+        val shown = if (g.people.size <= most + 1) g.people else g.people.take(most)
+        val rest = g.people.size - shown.size
+        CardTitle(stringResource(Res.string.people_group, g.cat.label, g.people.size), if (g.late > 0) pluralStringResource(Res.plurals.people_to_call, g.late, g.late) else stringResource(Res.string.people_all_fine), urgent = g.late > 0)
+        people(shown)
+        if (rest > 0) MoreRow(pluralStringResource(if (g.late <= shown.size) Res.plurals.people_more_fine else Res.plurals.people_more, rest, rest), { onShow(shownOf + (g.cat.key to most - first + MORE)) })
+        else if (g.people.size > first + 1) MoreRow(stringResource(Res.string.show_less), { onShow(shownOf - g.cat.key) }, open = true)
+        if (g.cat == Cat.FAMILY) MoreRow(stringResource(Res.string.family_title), { nav.open(Route.FamilyTree()) }, forward = true)
     }
 }
 

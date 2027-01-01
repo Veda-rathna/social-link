@@ -33,14 +33,14 @@ const pictures = {
   iphone: `<main class="phones">${['iphone-today', 'iphone-people', 'iphone-calendar', 'iphone-dark'].map(n => `<figure>${other(n)}</figure>`).join('')}</main>`,
 }
 const style = `
-@font-face{font-family:Onest;src:url(${read('font/ttf', 'shared/src/commonMain/composeResources/font/onest.ttf')});font-weight:100 900}
-*{box-sizing:border-box;margin:0}body{width:1800px;font-family:Onest;background:transparent}
-main{width:1800px;border-radius:44px;overflow:hidden;background:radial-gradient(900px 700px at 78% 100%,#2f7a59,transparent 70%),radial-gradient(800px 600px at 0% 0%,#1f5a41,transparent 72%),#12271d;display:flex}
-figure{border-radius:46px;border:9px solid #0b120e;outline:2px solid #ffffff30;overflow:hidden;box-shadow:0 34px 60px #0009}img{display:block;width:100%}
+@font-face{font-family:Gabarito;src:url(${read('font/ttf', 'shared/src/commonMain/composeResources/font/gabarito.ttf')});font-weight:400 900}
+*{box-sizing:border-box;margin:0}body{width:1800px;font-family:Gabarito;background:transparent}
+main{width:1800px;border-radius:44px;overflow:hidden;background:#c3acff;display:flex}
+figure{border-radius:46px;border:9px solid #1b1733;overflow:hidden}img{display:block;width:100%}
 .phones{gap:42px;padding:62px 72px 100px;align-items:flex-start}.phones figure{flex:1}.phones figure:nth-child(even){margin-top:40px}
 .tablets{gap:40px;padding:68px 52px}.tablets figure{flex:1;border-radius:32px;align-self:flex-start}
-.hero{height:900px;gap:36px;padding:0 70px 0 100px;align-items:flex-start}.hero div{flex:1;align-self:center;color:#fff;white-space:nowrap}.hero figure{width:326px;margin-top:118px}.hero figure:nth-of-type(2){margin-top:56px}
-svg{width:132px;border-radius:34px;background:#1f5a41;outline:2px solid #ffffff26}h1{font-size:104px;letter-spacing:-5px;font-weight:650;margin:34px 0 18px}p{font-size:36px;line-height:1.4;color:#cbe9d6}`
+.hero{height:900px;gap:36px;padding:0 70px 0 100px;align-items:flex-start}.hero div{flex:1;align-self:center;color:#1b1733;white-space:nowrap}.hero figure{width:326px;margin-top:118px}.hero figure:nth-of-type(2){margin-top:56px}
+svg{width:132px;border-radius:34px;background:#1f5a41;}h1{font-size:104px;letter-spacing:-5px;font-weight:650;margin:34px 0 18px}p{font-size:36px;line-height:1.4;color:#1b1733}`
 
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1800, height: 900 } })

@@ -1,9 +1,6 @@
 package io.github.vedarathna.sociallink.ui
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import io.github.vedarathna.sociallink.platform.PickedFile

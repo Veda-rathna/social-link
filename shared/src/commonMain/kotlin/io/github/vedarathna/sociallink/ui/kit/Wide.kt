@@ -16,7 +16,10 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.vedarathna.sociallink.ui.nav.LocalApp
@@ -24,7 +27,7 @@ import io.github.vedarathna.sociallink.ui.nav.LocalApp
 /*
  * How the app uses a large window. Everything here is only for computers, in windows of 900 dp and more; phones and tablets keep their own layout.
  *
- * Spacing in a large window: 32 dp around a page, 24 dp between columns and between the title and the cards, CardGap between cards.
+ * Spacing in a large window: 20 dp around a page, and 12 dp between blocks, next to each other and below each other.
  * The title of a page starts where its cards start.
  */
 
@@ -32,7 +35,7 @@ import io.github.vedarathna.sociallink.ui.nav.LocalApp
 val roomy: Boolean @Composable get() = !LocalApp.current.platform.features.touch && windowWidth >= 900 && LocalDensity.current.fontScale <= 1.3f
 
 /** The space around a page. */
-val pageMargin: Dp @Composable get() = if (roomy) 32.dp else 12.dp
+val pageMargin: Dp @Composable get() = if (roomy) 20.dp else 12.dp
 /** The space at the start and the end of a page where the two differ: a list and the page beside it make one gap between columns. */
 val LocalPageMargins = staticCompositionLocalOf<Pair<Dp, Dp>?> { null }
 val pageStart: Dp @Composable get() = LocalPageMargins.current?.first ?: pageMargin
@@ -54,12 +57,15 @@ val pageRoom: Float @Composable get() = windowWidth - (if (roomy) SideBarWidth.v
 val pageColumns: Int @Composable get() = if (!roomy) 1 else ((pageRoom - 64) / 400).toInt().coerceIn(1, 3)
 
 /** The program's own title bar, drawn in the top [height] of the window, above everything else. Null where the system draws one. */
-class TitleBar(val height: Dp, val content: @Composable () -> Unit)
+class TitleBar(val height: Dp, val content: @Composable TitleBar.() -> Unit) {
+    /** False while the side bar next to it says the name in large letters. */
+    var named by mutableStateOf(true)
+}
 val LocalTitleBar = staticCompositionLocalOf<TitleBar?> { null }
 /** What the title bar takes from the height of the window. */
 val titleBarHeight: Dp @Composable get() = LocalTitleBar.current?.height ?: 0.dp
 /** The space between two columns of a page. */
-val ColumnGap = 24.dp
+val ColumnGap = 12.dp
 /** How wide a page gets: settings and other single columns, and pages with two columns. */
 val OneColumn = 720.dp
 private val BesideColumn = 840.dp
@@ -95,6 +101,23 @@ fun Lists(vararg lists: LazyListScope.() -> Unit, firstShare: Float = 1f, topOnT
                 LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp), content = list)
                 ScrollBar(state, Modifier.align(Alignment.CenterEnd).offset(x = 14.dp))
             }
+        }
+    }
+
+/**
+ * Two parts of a page next to each other. They are as high as [main], or as high as [side] when that needs more, so a block beside a list ends where the list ends.
+ * [share] is the part of the width that [main] gets, and [mainFirst] puts it at the start.
+ */
+@Composable
+fun SideBySide(share: Float, mainFirst: Boolean, modifier: Modifier = Modifier, main: @Composable () -> Unit, side: @Composable () -> Unit) =
+    Layout({ Box(propagateMinConstraints = true) { main() }; Box(propagateMinConstraints = true) { side() } }, modifier.fillMaxWidth()) { (a, b), limits ->
+        val gap = ColumnGap.roundToPx()
+        val wide = ((limits.maxWidth - gap) * share).roundToInt()
+        val first = a.measure(Constraints.fixedWidth(wide))
+        val second = b.measure(Constraints(limits.maxWidth - gap - wide, limits.maxWidth - gap - wide, first.height))
+        layout(limits.maxWidth, maxOf(first.height, second.height)) {
+            first.placeRelative(if (mainFirst) 0 else second.width + gap, 0)
+            second.placeRelative(if (mainFirst) first.width + gap else 0, 0)
         }
     }
 
