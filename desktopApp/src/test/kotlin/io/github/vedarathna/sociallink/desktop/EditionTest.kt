@@ -12,6 +12,6 @@ class EditionTest {
         for (os in Os.entries) assertNotEquals(AppDirs.folder(os, emptyMap(), "/home/a", normal), AppDirs.folder(os, emptyMap(), "/home/a", test))
         // These are on people's computers already. A change would lose their data or their links.
         assertEquals(listOf("Social Link", "sociallink", "io.github.vedarathna.sociallink", "social-link"), listOf(normal.name, normal.scheme, normal.id, normal.unix))
-        assertEquals("/home/a/.local/share/social-link", AppDirs.folder(Os.LINUX, emptyMap(), "/home/a", normal).path)
+        assertEquals("/home/a/.local/share/social-link", AppDirs.folder(Os.LINUX, emptyMap(), "/home/a", normal).invariantSeparatorsPath)
     }
 }
