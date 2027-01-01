@@ -19,7 +19,7 @@
     <string name="tie_wait_title">One more step in Lifora</string>
     <string name="tie_wait_text">Open Lifora and choose Connect there. Google then shows two files: tick both.</string>
     <string name="tie_open">Open Lifora</string>
-    <string name="tie_missing">Lifora is not on this device. Open it where you use it.</string>
+    <string name="tie_missing">Lifora did not open. Please open it yourself, here or where you use it.</string>
     <string name="tie_on_title">Connected with Lifora</string>
     <string name="tie_heard">Last news from Lifora: %1$s</string>
     <string name="tie_offline">Google Drive is not connected, so nothing new arrives.</string>
