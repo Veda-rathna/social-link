@@ -48,7 +48,7 @@ Lists: Social Link has `people`, `reminders`, `events`, `joined`. Lifora has `ta
 
 ### Social Link's lists
 
-- `people`: `id`, `name`, `nick`?, `birthday`?. A birthday is `1991-02-10`, or `--02-10` without a year. Social Link keeps unknown years as 1900 or 1896. Those never go into the file.
+- `people`: `id`, `name`, `nick`?, `birthday`?. A birthday is `1991-02-10`, or `--02-10` without a year. Social Link keeps unknown years as 1900 or 1896. Those never go into the file. Both apps show a birthday on 29 February on 1 March in other years.
 - `joined`: `{ "from", "to" }` for two entries that were made one. Lifora moves its links from `from` to `to`. Kept for a year.
 - `reminders`: `id`, `title`, `people`, `date`, `time`?, `done`. Done ones stay until 30 days after their date.
 - `events`: `id`, `title`, `people`, `date`, `time`?, `place`?. From 30 days ago to 180 days ahead.
@@ -59,6 +59,8 @@ Lists: Social Link has `people`, `reminders`, `events`, `joined`. Lifora has `ta
 - `tasks`: `id`, `title`, `people`, `date`?, `time`?, `done`, `tick`. Only tasks with at least one person. Done ones stay for 30 days. `tick` is false when Lifora has to ask something first, such as how a bill was paid. The other app then opens Lifora.
 - `owed`: `id`, `name`, `person`? (Social Link's id, once matched), `balance`, `currency`, `due`?, `last` (at most 5 entries: `date`, `kind`, `amount`, `note`?).
 - `names`: `{ "key", "name", "from" }`, people Lifora knows and that are not matched yet, for the matching page. `from` is `owed` or `trip`.
+  The same name in Money owed and on trips is sent once, with the key from Money owed, and a match counts for all of them. Two entries in Money owed with the same name are sent as two.
+  A match for someone who is only on a trip is kept at the trip member in Lifora. Social Link shows nothing for it, because trips are not shared.
 - **Amounts are text with a point and no currency sign**, such as `"500"` or `"-12.50"`. Plus means they owe the user. They are in Lifora's main currency, a three-letter code.
 - `kind` is `lent`, `repaid`, `borrowed` or `paid`, as in Lifora.
 
@@ -83,8 +85,10 @@ A tick in the other app, or a match, is a request: `{ "id", "at", "do", "of", ..
 - **Only once:** the home keeps the ids of carried-out requests in its own synced data for 90 days, and answers a known id again without doing it again.
 - **Two devices of the home** may do the same request at the same moment. What they add gets an id made from the request's id, so the merge keeps one.
 - **Order:** by `at`, then `id`.
-- **Repeating tasks:** when `date` is not the task's present date, the answer is `ok: false, why: "moved"`, so a late tick never finishes the next time.
-- Other `why` values: `gone`, `ask` (must be opened in the home), `off` (not shared), `unknown` (this version does not know the request). The sender then takes back what it showed, and says so in one short line.
+- **Repeating tasks:** when the `date` of a `tick` is not the task's present date, the answer is `ok: false, why: "moved"`, so a late tick never finishes the next time.
+- **`untick` names the date that was ticked**, also when a repeating task has moved on since. The home takes it back when that was the last time done. Otherwise the answer is `moved`.
+- A match for a name that already belongs to someone else in Lifora changes nothing: `taken`.
+- Other `why` values: `gone`, `ask` (must be opened in the home, for example to untick a paid bill), `off` (not shared), `unknown` (this version does not know the request). The sender then takes back what it showed, and says so in one short line.
 - Undo before an answer takes the request away. Undo after it sends `untick`.
 - Ticking something that is already done is `ok: true`.
 
@@ -96,6 +100,7 @@ Every device of an app may write that app's file. So that an old phone does not 
 2. Read the file. When its `basis` is higher than that of the newest hidden copy this device knows, sync again. When the hidden copy really is at a lower number, because it was restored, write anyway.
 3. Write only when something other than `basis` and `written` changed. Otherwise two devices would write for ever.
 4. Write the whole file.
+5. Never write more than the limits below allow. When a file would be over 2 MB, Lifora drops notes, then the older entries in `last`. Social Link drops places, then events that are over.
 
 When: about 3 seconds after a change, on opening the app, and before jumping to the other app. Read: on opening, every one or two minutes while open, and with the background sync.
 
@@ -106,6 +111,7 @@ Without Google Drive, or offline, requests and changes wait in the app's own dat
 Anything in the other file is data from outside. Check it like a file from a stranger.
 
 - Not readable, too large, wrong `format`, `app`, `pair` or `test`: keep what was there before, and say that the connection has a problem. Never take it for an empty list.
+- A list with more than its limit makes the whole file unreadable. A cut list would look as if the rest had been deleted. In `last`, only the first 5 are read.
 - `version` higher than known: keep what was there, and ask for an update of this app.
 - Unknown fields, kinds and lists are ignored. An item that fails the check is left out, the others stay.
 - Limits: 5,000 people, 2,000 of each other list, 200 characters for a name or title, 120 for an id.
@@ -116,6 +122,7 @@ Anything in the other file is data from outside. Check it like a file from a str
 
 - An exact match is the same name without regard to capitals, accents and extra spaces, and it is the only one with that name on both sides. It is offered ticked, and the person confirms.
 - Everything else is asked. Nothing is matched or added silently.
+- Matches stay in Lifora after a disconnect, unless the person asks there to remove them. Social Link's ids do not change, so they count again after connecting again.
 - A match is saved in Lifora, at the person in Money owed (`person`) or in the task (`people`).
 - When a person is no longer in `people`, Lifora keeps the last name it saw and takes the link away.
 
@@ -129,7 +136,8 @@ Anything in the other file is data from outside. Check it like a file from a str
 | `lifora://open?action=task&person=<id>` | a new task with that person. `person` is new |
 | `lifora://open?tab=money&focus=<owed id>` | that person's money. Works today on Android and iPhone |
 
-Lifora for computers does not answer links yet. Any app can send such a link, so a link only opens a page. It never connects, ticks or saves by itself.
+Lifora for computers does not answer links yet. The two ids in `files` may come in any order: the field `app` in each file says whose it is.
+Any app can send such a link, so a link only opens a page. It never connects, ticks or saves by itself.
 
 The test versions use their own beginnings, see below.
 
@@ -156,6 +164,6 @@ The prototype is built only as a test version, installed beside the normal app, 
 1. The app sets `state` to `off`, removes all lists and requests, and writes its file.
 2. It asks whether to remove what came from the other app. Its own records stay in any case, and so do people the user added.
 3. The other app sees `off` and stops too, with one line to the user.
-4. Connecting again makes a new `pair`. Matches that still fit are offered again.
+4. Connecting again makes a new folder, new files and a new `pair`. The old files stay, without lists, and the person may delete them. Matches that still fit are offered again.
 
 A missing or deleted file is not a disconnect: the app keeps what it has, shows a problem, and offers to connect again.

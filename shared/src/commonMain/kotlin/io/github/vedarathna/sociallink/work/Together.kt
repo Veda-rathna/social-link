@@ -140,7 +140,7 @@ class Together(private val app: AppContainer, val tie: Tie) {
         val there = mine?.takeIf { it.first == info.sum && info.sum.isNotEmpty() }?.second
             ?: if (info.size > TOGETHER_MAX) null else runCatching { AppJson.parseToJsonElement(drive.download(c.mine).decodeToString()) as? JsonObject }.onFailure { if (it is NetError || it is CancellationException) throw it }.getOrNull()
         val basis = repo.basis()
-        val next = socialLinkFile(repo.snapshot.value!!, c, tie.test, basis, stamp(), app.today(), nowMillis(), _file.value)
+        val next = fitting(socialLinkFile(repo.snapshot.value!!, c, tie.test, basis, stamp(), app.today(), nowMillis(), _file.value), app.today())
         if (there != null && sameFile(there, next)) { behind = false; mine = info.sum to there; remember(next); return }
         if (there != null && there.str("pair") == c.pair && (there.long("basis") ?: 0) > basis && !behind) { behind = true; return }
         behind = false

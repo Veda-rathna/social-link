@@ -55,6 +55,8 @@ fun readLifora(text: String, pair: String, test: Boolean): LiforaRead {
     if (o.str("format") != TOGETHER_FORMAT || o.str("app") != "lifora" || o.str("pair") != pair || pair.isEmpty() || o.flag("test") != test) return LiforaRead.Bad
     val version = (o["version"] as? JsonPrimitive)?.longOrNull ?: return LiforaRead.Bad
     if (version > TOGETHER_VERSION) return LiforaRead.Newer
+    // A cut list would look as if the rest had been deleted.
+    if (listOf("tasks", "owed", "names", "requests", "answers").any { ((o[it] as? JsonArray)?.size ?: 0) > MAX_LIST }) return LiforaRead.Bad
     val state = when (o.str("state")) { "new" -> TieState.NEW; "on" -> TieState.ON; "off" -> TieState.OFF; else -> return LiforaRead.Bad }
     return LiforaRead.Good(LiforaFile(
         state, o.line("written", 40),

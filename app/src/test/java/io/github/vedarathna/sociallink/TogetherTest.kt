@@ -217,6 +217,8 @@ class TogetherTest {
         val f = (readLifora(text, "p", false) as LiforaRead.Good).file
         assertEquals(listOf("t", "u"), f.tasks!!.map { it.id }); assertEquals(200, f.tasks!![1].title.length); assertTrue(f.tasks!![1].title.startsWith("A b x")); assertNull(f.tasks!![1].date); assertEquals("", f.tasks!![1].time)
         assertEquals(listOf("n"), f.owed!!.map { it.id }); assertNull(f.names)
+        val many = obj("format" to "social-link-lifora", "version" to 1, "app" to "lifora", "pair" to "p", "state" to "on", "names" to List(2001) { obj("key" to "k$it", "name" to "N") }).toString()
+        assertSame(LiforaRead.Bad, readLifora(many, "p", false))
         assertSame(LiforaRead.Bad, readLifora(text, "p", true)); assertSame(LiforaRead.Bad, readLifora(text, "", false))
     }
 

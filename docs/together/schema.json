@@ -108,7 +108,7 @@
      },
      "why": {
       "enum": [
-       "moved",
+       "moved", "taken",
        "gone",
        "ask",
        "off",

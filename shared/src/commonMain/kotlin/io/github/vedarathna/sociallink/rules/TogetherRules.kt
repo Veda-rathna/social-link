@@ -9,6 +9,7 @@ import io.github.vedarathna.sociallink.data.long
 import io.github.vedarathna.sociallink.data.str
 import io.github.vedarathna.sociallink.time.plusDays
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
 // What Social Link writes into the folder it shares with Lifora, and what it does with Lifora's wishes. See docs/together/FORMAT.md.
@@ -55,6 +56,14 @@ private fun JsonObject.age(k: String, now: Long) = (now - (long(k) ?: 0)) / DAY
 
 /** The app keeps birthdays without a year in 1900 or 1896. Those years must not leave it. */
 fun birthdayText(d: LocalDate): String = if (d.year == 1900 || d.year == 1896) "--" + d.toString().takeLast(5) else d.toString()
+
+/** Makes the file small enough: places go first, then events that are over. */
+fun fitting(file: JsonObject, today: LocalDate): JsonObject {
+    fun JsonObject.fits() = toString().encodeToByteArray().size <= TOGETHER_MAX
+    if (file.fits()) return file
+    val events = (file["events"] as? JsonArray).orEmpty().map { (it as JsonObject).edit("place" to null) }
+    return file.edit("events" to events.takeIf { "events" in file }).takeIf { it.fits() } ?: file.edit("events" to events.filter { it.str("date") >= today.toString() }.takeIf { "events" in file })
+}
 
 /** True when the files say the same. Two devices would otherwise write in turns for ever. */
 fun sameFile(a: JsonObject, b: JsonObject) = a - setOf("basis", "written") == b - setOf("basis", "written")
